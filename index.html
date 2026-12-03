@@ -249,9 +249,9 @@ h2{font-size:18px;margin:22px 0 10px}
 a.btn{text-decoration:none}
 .bell{position:relative}.bell i{position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #0a0910}
 .thumbs{display:flex;gap:8px;justify-content:center;margin-top:-4px}
-.th{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card);flex:none}
-.th img{width:100%;height:100%;object-fit:cover}.th button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;background:#000a;color:#fff;font-size:16px;line-height:1}
-.th.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;color:var(--mute);border-style:dashed}.th.add svg{width:20px;height:20px}
+.thb{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card);flex:none}
+.thb img{width:100%;height:100%;object-fit:cover}.thb button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;background:#000a;color:#fff;font-size:16px;line-height:1}
+.thb.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;color:var(--mute);border-style:dashed}.thb.add svg{width:20px;height:20px}
 .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:6px 0 14px;border-radius:16px}
 .gi{position:relative;flex:0 0 100%;scroll-snap-align:center;aspect-ratio:1;max-height:280px;border-radius:16px;overflow:hidden;background:#fff}
 .gi img{width:100%;height:100%;object-fit:cover}.cnt{position:absolute;right:10px;bottom:10px;background:#000a;color:#fff;padding:2px 9px;border-radius:99px;font-size:12px}
@@ -512,7 +512,7 @@ function fillResult(){const s=cur(),p=byId(s.pid),a=analyze(p,+s.cost||0);
 V.addinv=s=>{header(s.dup?'Duplicate Item':s.edit?'Edit Item':'Add to Inventory');const p=byId(s.pid),it=s.item||{};
  if(!s.photos)s.photos=it.photos?[...it.photos]:(s.photo?[s.photo]:[]);
  return `<div class="art big" style="max-width:170px">${art(p,s.photos[0])}</div>
- <div class="thumbs">${s.photos.map((ph,i)=>`<span class="th"><img src="${esc(ph)}" alt="Photo ${i+1}"><button type="button" data-a="rmPhoto" data-v="${i}" aria-label="Remove photo ${i+1}">×</button></span>`).join('')}${s.photos.length<3?`<button type="button" class="th add" data-a="addPhoto">${I('cam')}<span>Add photo</span></button>`:''}</div>
+ <div class="thumbs">${s.photos.map((ph,i)=>`<span class="thb"><img src="${esc(ph)}" alt="Photo ${i+1}"><button type="button" data-a="rmPhoto" data-v="${i}" aria-label="Remove photo ${i+1}">×</button></span>`).join('')}${s.photos.length<3?`<button type="button" class="thb add" data-a="addPhoto">${I('cam')}<span>Add photo</span></button>`:''}</div>
  <p class="small dim" style="text-align:center;margin:4px 0 0">Up to 3 photos. The first one is the main picture.</p>
  <form id="invf" novalidate><label class="lbl" for="fn">Item name</label><input class="inp" id="fn" required value="${esc(it.name||p.name)}">
  <div class="two"><div><label class="lbl" for="fc">Purchase price ($)</label><input class="inp" id="fc" type="number" inputmode="decimal" min="0" step="0.01" required value="${esc(it.cost??s.cost??'')}"></div>
