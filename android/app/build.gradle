@@ -26,4 +26,8 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation 'androidx.activity:activity:1.9.3' }
+dependencies {
+    implementation 'androidx.activity:activity:1.9.3'
+    // Align Kotlin stdlib versions pulled in by AndroidX (avoids duplicate-class errors)
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.9.24')
+}
