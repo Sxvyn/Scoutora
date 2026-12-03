@@ -393,7 +393,7 @@ function analyze(p,cost,cond='New'){const m=market(p),resale=+(m.avg*(COND[cond]
  let s=clamp(c.roi/200,0,1)*35+clamp(c.net/40,0,1)*15+(p.demand-1)/2*15+(p.speed-1)/2*15+clamp((m.trend+30)/60,0,1)*12+(3-p.comp)/2*8;
  if(c.net<=0)s=Math.min(s,25);if(m.trend<-25)s=Math.min(s,59);
  s=Math.round(clamp(s,1,99));
- const v=s>=80?['buy','Buy It!','Strong demand and profit potential.']:s>=60?['good','Good Deal','Solid profit, worth a look.']:s>=40?['risky','Risky','Thin margin or a falling price.']:['avoid','Avoid',c.net<=0?'Likely to lose money after fees.':m.trend<-10?'Price is falling and profit is thin.':'Too little profit for the risk.'];
+ let v=s>=80?['buy','Buy It!','Strong demand and profit potential.']:s>=60?['good','Good Deal','Solid profit, worth a look.']:s>=40?['risky','Risky','Thin margin or a falling price.']:['avoid','Avoid',c.net<=0?'Likely to lose money after fees.':m.trend<-10?'Price is falling and profit is thin.':'Too little profit for the risk.'];
  if(p.custom&&s<80&&c.net>0&&c.roi>=50){s=Math.max(s,65);v=['good','Good Deal','Good margin. Demand unknown, so check eBay sold.']}
  return{...c,m,score:s,v}}
 const VCOL={buy:'#1f9d55',good:'#2f8a52',risky:'#a88310',avoid:'#b3343a'};
