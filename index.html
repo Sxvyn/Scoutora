@@ -339,17 +339,17 @@ const LVL=['','Low','Medium','High'];
 /* REAL TRENDING PRODUCTS (researched Dec 3 2026). msrp/shelf/end = researched; start = earlier researched price where known.
    Price history between start and end is SIMULATED. demand/speed/comp are Scoutora estimates. */
 const PRODUCTS=[
- {id:'dr-etb',img:'https://media.gamestop.com/i/gamestop/20037568',name:'Pokémon TCG Delta Reign Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • released Nov 6, 2026',cat:'Trading cards',upc:'',msrp:49.99,shelf:49.99,start:95,end:80.35,demand:3,speed:3,comp:3,rate:'High volume, newest set',hue:140,shape:'box',src:'TCGplayer market $80.35 on Nov 29, 2026 (NerdSnack)'},
- {id:'dr-pc',name:'Delta Reign Pokémon Center Elite Trainer Box',brand:'Pokémon',variant:'Pokémon Center exclusive',cat:'Trading cards',upc:'',msrp:59.99,shelf:59.99,start:369.48,end:139.07,demand:3,speed:2,comp:2,rate:'Strong, cooling from launch',hue:150,shape:'box',src:'TCGplayer market $139.07 on Nov 29, 2026; peaked near $369 (NerdSnack)',stores:[],online:'Pokémon Center (pokemoncenter.com) only'},
- {id:'dr-bb',img:'https://media.gamestop.com/i/gamestop/20037566',name:'Delta Reign Booster Bundle (6 packs)',brand:'Pokémon',variant:'Mega Evolution',cat:'Trading cards',upc:'',msrp:26.94,shelf:26.94,start:66.46,end:42.10,demand:3,speed:3,comp:3,rate:'High volume',hue:130,shape:'card',src:'TCGplayer market $42.10 on Nov 16, 2026; launch high $66.46 (NerdSnack)'},
- {id:'dr-box',img:'https://media.gamestop.com/i/gamestop/20037565',name:'Delta Reign Booster Box (36 packs)',brand:'Pokémon',variant:'Mega Evolution',cat:'Trading cards',upc:'',msrp:161.64,shelf:161.64,start:238.91,end:184.63,demand:2,speed:2,comp:3,rate:'Steady',hue:120,shape:'box',src:'TCGplayer market about $184.63 on Nov 16, 2026 (NerdSnack)'},
- {id:'pf-etb',img:'https://media.gamestop.com/i/gamestop/20027391',name:'Pokémon TCG Phantasmal Flames Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Nov 2025',cat:'Trading cards',upc:'',msrp:49.99,shelf:54.99,start:110,end:146.72,demand:3,speed:2,comp:2,rate:'Strong, rising',hue:12,shape:'box',src:'TCGplayer market $146.72 on Nov 29, 2026 (NerdSnack); Target listed $54.99',prices:{target:54.99}},
- {id:'ah-etb',img:'https://media.gamestop.com/i/gamestop/20030564',name:'Pokémon TCG Ascended Heroes Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Jan 2026',cat:'Trading cards',upc:'',msrp:49.99,shelf:49.99,start:105,end:129.01,demand:3,speed:2,comp:2,rate:'Strong',hue:48,shape:'box',src:'TCGplayer market $129.01 on Nov 29, 2026 (NerdSnack)'},
- {id:'pb-etb',img:'https://media.gamestop.com/i/gamestop/20034819',name:'Pokémon TCG Pitch Black Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Jul 2026',cat:'Trading cards',upc:'196214157422',msrp:49.99,shelf:49.99,start:60,end:69.64,demand:2,speed:2,comp:3,rate:'Moderate',hue:275,shape:'box',src:'TCGplayer market $69.64 on Nov 29, 2026 (NerdSnack); UPC from GameStop'},
- {id:'po-etb',img:'https://media.gamestop.com/i/gamestop/20031957',name:'Pokémon TCG Perfect Order Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Mar 2026',cat:'Trading cards',upc:'',msrp:49.99,shelf:49.99,start:58,end:64.36,demand:2,speed:2,comp:3,rate:'Moderate',hue:200,shape:'box',src:'TCGplayer market $64.36 on Nov 29, 2026, cheapest ETB (NerdSnack)'},
+ {id:'dr-etb',tcg:712102,img:'https://media.gamestop.com/i/gamestop/20037568',name:'Pokémon TCG Delta Reign Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • released Nov 6, 2026',cat:'Trading cards',upc:'',msrp:49.99,shelf:49.99,start:95,end:80.35,demand:3,speed:3,comp:3,rate:'High volume, newest set',hue:140,shape:'box',src:'TCGplayer market $80.35 on Nov 29, 2026 (NerdSnack)'},
+ {id:'dr-pc',tcg:712104,name:'Delta Reign Pokémon Center Elite Trainer Box',brand:'Pokémon',variant:'Pokémon Center exclusive',cat:'Trading cards',upc:'',msrp:59.99,shelf:59.99,start:369.48,end:139.07,demand:3,speed:2,comp:2,rate:'Strong, cooling from launch',hue:150,shape:'box',src:'TCGplayer market $139.07 on Nov 29, 2026; peaked near $369 (NerdSnack)',stores:[],online:'Pokémon Center (pokemoncenter.com) only'},
+ {id:'dr-bb',tcg:712097,img:'https://media.gamestop.com/i/gamestop/20037566',name:'Delta Reign Booster Bundle (6 packs)',brand:'Pokémon',variant:'Mega Evolution',cat:'Trading cards',upc:'',msrp:26.94,shelf:26.94,start:66.46,end:42.10,demand:3,speed:3,comp:3,rate:'High volume',hue:130,shape:'card',src:'TCGplayer market $42.10 on Nov 16, 2026; launch high $66.46 (NerdSnack)'},
+ {id:'dr-box',tcg:712094,img:'https://media.gamestop.com/i/gamestop/20037565',name:'Delta Reign Booster Box (36 packs)',brand:'Pokémon',variant:'Mega Evolution',cat:'Trading cards',upc:'',msrp:161.64,shelf:161.64,start:238.91,end:184.63,demand:2,speed:2,comp:3,rate:'Steady',hue:120,shape:'box',src:'TCGplayer market about $184.63 on Nov 16, 2026 (NerdSnack)'},
+ {id:'pf-etb',tcg:654136,img:'https://media.gamestop.com/i/gamestop/20027391',name:'Pokémon TCG Phantasmal Flames Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Nov 2025',cat:'Trading cards',upc:'',msrp:49.99,shelf:54.99,start:110,end:146.72,demand:3,speed:2,comp:2,rate:'Strong, rising',hue:12,shape:'box',src:'TCGplayer market $146.72 on Nov 29, 2026 (NerdSnack); Target listed $54.99',prices:{target:54.99}},
+ {id:'ah-etb',tcg:668496,img:'https://media.gamestop.com/i/gamestop/20030564',name:'Pokémon TCG Ascended Heroes Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Jan 2026',cat:'Trading cards',upc:'',msrp:49.99,shelf:49.99,start:105,end:129.01,demand:3,speed:2,comp:2,rate:'Strong',hue:48,shape:'box',src:'TCGplayer market $129.01 on Nov 29, 2026 (NerdSnack)'},
+ {id:'pb-etb',tcg:692947,img:'https://media.gamestop.com/i/gamestop/20034819',name:'Pokémon TCG Pitch Black Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Jul 2026',cat:'Trading cards',upc:'196214157422',msrp:49.99,shelf:49.99,start:60,end:69.64,demand:2,speed:2,comp:3,rate:'Moderate',hue:275,shape:'box',src:'TCGplayer market $69.64 on Nov 29, 2026 (NerdSnack); UPC from GameStop'},
+ {id:'po-etb',tcg:672401,img:'https://media.gamestop.com/i/gamestop/20031957',name:'Pokémon TCG Perfect Order Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Mar 2026',cat:'Trading cards',upc:'',msrp:49.99,shelf:49.99,start:58,end:64.36,demand:2,speed:2,comp:3,rate:'Moderate',hue:200,shape:'box',src:'TCGplayer market $64.36 on Nov 29, 2026, cheapest ETB (NerdSnack)'},
  {id:'sb-sapph',img:'https://images.stockx.com/images/2025-Topps-Chrome-Spongebob-Sapphire-Edition-Hobby-Box.jpg',name:'Topps Chrome SpongeBob Sapphire Hobby Box',brand:'Topps',variant:'2025 Sapphire Edition',cat:'Trading cards',upc:'',msrp:320,shelf:320,start:464,end:615,demand:2,speed:2,comp:2,rate:'Collector demand',hue:205,shape:'card',src:'StockX last sale $615; 12-month range $464–$843',stores:[],online:'Topps / EQL raffle only'},
  {id:'sb-value',img:'https://images.stockx.com/images/2025-Topps-Chrome-SpongeBob-25th-Anniversary-Blaster-Box.jpg',name:'Topps Chrome SpongeBob 25th Anniversary Value Box',brand:'Topps',variant:'2025 • 28 cards',cat:'Trading cards',upc:'',msrp:40,shelf:40,start:120,end:160,demand:2,speed:2,comp:2,rate:'Collector demand',hue:55,shape:'card',src:'eBay sale $163.99; StockX 12-month range $54–$236; $40 retail (Resell Calendar)'},
- {id:'beast',name:'Disney Lorcana Beast Gift Box',brand:'Ravensburger',variant:'Released Nov 13, 2026',cat:'Trading cards',upc:'',msrp:29.99,shelf:29.99,start:45,end:54,demand:2,speed:1,comp:3,rate:'Thin: listings near retail',hue:20,shape:'box',src:'TCGplayer market $54 on Nov 27, 2026, but lowest listing $27.92 (Shonen TCG)'},
+ {id:'beast',tcg:719729,name:'Disney Lorcana Beast Gift Box',brand:'Ravensburger',variant:'Released Nov 13, 2026',cat:'Trading cards',upc:'',msrp:29.99,shelf:29.99,start:45,end:54,demand:2,speed:1,comp:3,rate:'Thin: listings near retail',hue:20,shape:'box',src:'TCGplayer market $54 on Nov 27, 2026, but lowest listing $27.92 (Shonen TCG)'},
  {id:'needoh-adv',img:'https://images.stockx.com/images/NeeDoh-Advent-Calendar-Squishy-Fidget-Toy.jpg',name:'NeeDoh Advent Calendar 2026',brand:'Schylling',variant:'24 mini squishes',cat:'Toys',upc:'',msrp:25,shelf:25,start:65,end:50,demand:3,speed:3,comp:3,rate:'Sold out at Five Below',hue:330,shape:'box',src:'Five Below $25 (Nov 14); eBay listings $25–$80 as of Nov 20 (Money Talks News)',stores:['fivebelow','target','walmart','tjmaxx','marshalls']},
  {id:'needoh-fuzz',name:'NeeDoh Fuzz Ball "The Velvet Squeeze"',brand:'Schylling',variant:'Pink',cat:'Toys',upc:'',msrp:7.59,shelf:7.59,start:30,end:21.95,demand:2,speed:2,comp:3,rate:'214 recent eBay sales',hue:340,shape:'plush',src:'eBay sold median $21.95 across 214 sales (Underpriced AI); Target NeeDoh $5.99–$7.59'},
  {id:'labubu',img:'https://images.stockx.com/images/Pop-Mart-Labubu-The-Monsters-Big-into-Energy-Series-Vinyl-Plush-Pendant-Single-Blind-Box-Product.jpg',name:'Labubu Big Into Energy Blind Box',brand:'Pop Mart',variant:'Plush pendant',cat:'Collectibles',upc:'',msrp:26.99,shelf:26.99,start:55,end:24,demand:1,speed:2,comp:3,rate:'Cooling fast',hue:30,shape:'plush',src:'Stadium Goods listing $24 vs $26.99 retail on Nov 24, 2026 (Original Pricing); resale down by more than half',stores:['target','marshalls','tjmaxx'],online:'Pop Mart stores and app'},
@@ -372,13 +372,15 @@ function makeCustom(o){const id='c-'+(o.upc||uid());const p={id,name:o.name,bran
 const SOLD=(q,cat)=>{const e=encodeURIComponent(q);const L=[[`https://www.ebay.com/sch/i.html?_nkw=${e}&LH_Sold=1&LH_Complete=1`,'eBay sold']];if(cat==='Trading cards')L.push([`https://www.tcgplayer.com/search/all/product?q=${e}`,'TCGplayer']);if(cat==='Shoes'||cat==='Collectibles'||cat==='Electronics')L.push([`https://stockx.com/search?s=${e}`,'StockX']);L.push([`https://www.google.com/search?q=${e}`,'Google']);return L};
 const soldLinks=(q,cat)=>`<div class="links"><span class="small mute">Check real sold prices:</span><div class="chips">${SOLD(q,cat).map(([u,l])=>`<a class="chip" href="${esc(u)}" target="_blank" rel="noopener">${l} ↗</a>`).join('')}</div></div>`;
 let RANK=null;
-function ranked(){if(RANK)return RANK;RANK=PRODUCTS.map(p=>({p,a:analyze(p,p.shelf)})).sort((x,y)=>y.a.score-x.a.score||y.a.net-x.a.net);RANK.forEach((x,i)=>x.rank=i+1);return RANK}
-const updatedAt=()=>{const d=new Date();if(d.getHours()<9)d.setDate(d.getDate()-1);d.setHours(9,0,0,0);return d.toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})};
+function ranked(){if(RANK)return RANK;RANK=PRODUCTS.filter(p=>p.shelf>0).map(p=>({p,a:analyze(p,p.shelf)})).sort((x,y)=>y.a.score-x.a.score||y.a.net-x.a.net);RANK.forEach((x,i)=>x.rank=i+1);return RANK}
+const updatedAt=()=>{if(FEED)return new Date(FEED.updated).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});const d=new Date();if(d.getHours()<9)d.setDate(d.getDate()-1);d.setHours(9,0,0,0);return d.toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})};
 /* seeded sample price history: 365 daily points */
 function rng(seed){let s=0;for(const c of seed)s=(s*31+c.charCodeAt(0))>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 const HIST={};
-function history(p){if(HIST[p.id])return HIST[p.id];const r=rng(p.id),out=[],N=365,now=new Date();for(let i=0;i<N;i++){const t=i/(N-1);const base=p.start+(p.end-p.start)*t;const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(N-1-i));out.push({d,v:+(base*(1+(r()-.5)*.14)).toFixed(2)})}return HIST[p.id]=out}
-function market(p){if(p.custom)return{avg:p.est,hi:p.est,lo:p.est,trend:0,recent:[]};const h=history(p),l30=h.slice(-30),avg=l30.reduce((a,b)=>a+b.v,0)/l30.length,h90=h.slice(-90);const t0=h90.slice(0,10).reduce((a,b)=>a+b.v,0)/10,t1=h90.slice(-10).reduce((a,b)=>a+b.v,0)/10;return{avg:+avg.toFixed(2),hi:Math.max(...l30.map(x=>x.v)),lo:Math.min(...l30.map(x=>x.v)),trend:(t1-t0)/t0*100,recent:h.slice(-3).map(x=>x.v).reverse()}}
+function history(p){if(HIST[p.id])return HIST[p.id];if(p.liveH)return HIST[p.id]=p.liveH.map(([d,v])=>{const [y,m,dd]=d.split('-').map(Number);return{d:new Date(y,m-1,dd),v}});const r=rng(p.id),out=[],N=365,now=new Date();for(let i=0;i<N;i++){const t=i/(N-1);const base=p.start+(p.end-p.start)*t;const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(N-1-i));out.push({d,v:+(base*(1+(r()-.5)*.14)).toFixed(2)})}return HIST[p.id]=out}
+function win(p,days){const h=history(p);if(!p.liveH)return h.slice(-days);const cut=Date.now()-days*864e5,w=h.filter(x=>+x.d>=cut);return w.length>=2?w:h.slice(-2)}
+function market(p){if(p.custom)return{avg:p.est,hi:p.est,lo:p.est,trend:0,recent:[]};
+ if(p.liveH){const h=history(p),w=win(p,30).map(x=>x.v),last=h[h.length-1].v;return{avg:last,hi:Math.max(...w),lo:Math.min(...w),trend:p.c90??p.c30??0,recent:h.slice(-3).map(x=>x.v).reverse()}}const h=history(p),l30=h.slice(-30),avg=l30.reduce((a,b)=>a+b.v,0)/l30.length,h90=h.slice(-90);const t0=h90.slice(0,10).reduce((a,b)=>a+b.v,0)/10,t1=h90.slice(-10).reduce((a,b)=>a+b.v,0)/10;return{avg:+avg.toFixed(2),hi:Math.max(...l30.map(x=>x.v)),lo:Math.min(...l30.map(x=>x.v)),trend:(t1-t0)/t0*100,recent:h.slice(-3).map(x=>x.v).reverse()}}
 
 /* ---------- money + scoring ---------- */
 const DEF_SET={fee:13,ship:5};
@@ -479,7 +481,7 @@ V.identify=s=>{header('Identify Item');return `${s.photo?`<div class="art big">$
  ${s.photo?(settings.gkey?`<button class="btn pri" data-a="aiId" id="aiBtn">${I('search')}Identify with AI</button>`:`<div class="card small mute">Add your free Google Gemini key in <button class="lnk" data-a="settings">Settings</button> and Scoutora will identify photos for you automatically.</div>`):''}
  <button class="btn out" data-a="manual" style="margin-top:10px">${I('edit')}Type the product name instead</button>
  <h2>Or pick a trending product</h2>
- <div class="pick">${PRODUCTS.filter(p=>!p.gen).map(p=>`<button data-a="pick" data-id="${p.id}"><span class="art">${art(p)}</span>${esc(p.name)}</button>`).join('')}</div>`};
+ <div class="pick">${PRODUCTS.filter(p=>!p.feedRank).map(p=>`<button data-a="pick" data-id="${p.id}"><span class="art">${art(p)}</span>${esc(p.name)}</button>`).join('')}</div>`};
 
 V.barcode=s=>{header('Scan Barcode');return `<button class="btn pri" data-a="camScan" style="margin-top:8px">${I('bar')}Scan with Camera</button>
  <p class="sub" style="margin-top:12px">Or type the UPC/EAN printed under the barcode.</p>
@@ -501,9 +503,9 @@ V.result=s=>{const p=byId(s.pid);header('Scan Result');
  <div class="stack" style="margin-top:8px"><button class="btn pri" data-a="addInv">${I('plus')}Add to Inventory</button>
  <div class="two"><button class="btn out" data-a="saveLater">${I('star')}Save for Later</button><button class="btn out" data-a="share">${I('share')}Share</button></div>
  <div class="two"><button class="btn out" data-a="stores">${I('cart')}Find in Stores</button><button class="btn out" data-a="scan">${I('cam')}Scan Another</button></div></div>`};
-function fillResult(){const s=cur(),p=byId(s.pid),a=analyze(p,+s.cost||0);
- $('#rv').innerHTML=`<div class="verdict v-${a.v[0]}">${I('cart')}<div class="sp"><b>${a.v[1]}</b><span class="small">${a.v[2]}</span></div><div class="score"><small>Buying Score</small><span style="background:${VCOL[a.v[0]]}">${a.score}<em>/100</em></span></div></div>
- <div class="nums"><div><small>Your Cost</small><div class="costin">$<input id="cost" type="number" inputmode="decimal" min="0" step="0.01" value="${(+s.cost).toFixed(2)}" aria-label="Your cost"></div></div><div><small>Est. Resale</small><b>${money(a.resale)}</b></div><div><small>Est. Profit</small><b class="${a.net>=0?'g':'r'}">${money(a.net)}</b><div class="small ${a.net>=0?'g':'r'}">(${Math.round(a.roi)}% ROI)</div></div></div>
+function fillResult(){const s=cur(),p=byId(s.pid),a=analyze(p,+s.cost||0),noCost=!(+s.cost>0);
+ $('#rv').innerHTML=`${noCost?`<div class="verdict" style="background:#1a1530;border:1px solid #4a3c7a">${I('tag','style="color:var(--vio2)"')}<div class="sp"><b style="color:var(--ink);font-size:19px">Enter what you'd pay</b><span class="small">Type the price below to get a buy score. Aim for ${money(a.maxBuy)} or less.</span></div></div>`:`<div class="verdict v-${a.v[0]}">${I('cart')}<div class="sp"><b>${a.v[1]}</b><span class="small">${a.v[2]}</span></div><div class="score"><small>Buying Score</small><span style="background:${VCOL[a.v[0]]}">${a.score}<em>/100</em></span></div></div>`}
+ <div class="nums"><div><small>Your Cost</small><div class="costin">$<input id="cost" type="number" inputmode="decimal" min="0" step="0.01" value="${noCost?'':(+s.cost).toFixed(2)}" placeholder="0.00" aria-label="Your cost"></div></div><div><small>Est. Resale</small><b>${money(a.resale)}</b></div><div><small>Est. Profit</small><b class="${a.net>=0?'g':'r'}">${money(a.net)}</b><div class="small ${a.net>=0?'g':'r'}">(${Math.round(a.roi)}% ROI)</div></div></div>
  <div class="small dim" style="text-align:center">After ~${settings.fee}% fees (${money(a.fees)}) and ${money(a.ship)} shipping · Buy at ${money(a.maxBuy)} or less</div>`;
  $('#rx').innerHTML=`<div class="mini"><div class="card">${I('bars','style="color:var(--grn)"')}<div><span class="small mute">Market Demand</span><b class="${p.demand>2?'g':p.demand>1?'y':'r'}">${LVL[p.demand]}</b></div></div><div class="card">${I('bolt','style="color:var(--yel)"')}<div><span class="small mute">Selling Speed</span><b class="${p.speed>2?'g':p.speed>1?'y':'r'}">${p.speed>2?'Fast':p.speed>1?'Medium':'Slow'}</b><span class="small dim">${esc(p.rate)}</span></div></div></div>
  ${a.m.trend<-15?`<div class="warn">${I('alert')}Average resale price has dropped ${Math.round(-a.m.trend)}% in 90 days.</div>`:''}`;
@@ -555,7 +557,7 @@ V.item=s=>{const it=inv.find(i=>i.id===s.id);if(!it){stack.pop();return V[cur().
  <button class="btn out" data-a="delItem" style="color:var(--red)">${I('trash')}Delete Item</button></div>`};
 
 V.mkt=s=>{header('Marketplace Scanner');return `<p class="sub">Paste or type a listing you found online and see if it's a good deal.</p>
- <form id="mf"><label class="lbl" for="mp">Product</label><select class="inp" id="mp">${PRODUCTS.filter(p=>!p.gen).map(p=>`<option value="${p.id}" ${s.pid===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+ <form id="mf"><label class="lbl" for="mp">Product</label><select class="inp" id="mp">${PRODUCTS.filter(p=>!p.feedRank).map(p=>`<option value="${p.id}" ${s.pid===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
  <div class="two"><div><label class="lbl" for="mpr">Listing price ($)</label><input class="inp" id="mpr" type="number" inputmode="decimal" min="0" step="0.01" required value="${esc(s.price??'')}" placeholder="0.00"></div>
  <div><label class="lbl" for="mc">Condition</label><select class="inp" id="mc">${Object.keys(COND).map(c=>`<option ${s.cond===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
  <label class="lbl" for="ms">Where</label><select class="inp" id="ms">${['Facebook Marketplace','OfferUp','eBay','Mercari','Craigslist','Other'].map(c=>`<option ${s.src===c?'selected':''}>${c}</option>`).join('')}</select>
@@ -576,17 +578,24 @@ V.discover=s=>{header();const t=s.t||'top10';
  <div class="seg">${[['top10','Top 10'],['top500','Top 500'],['cats','Categories']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="dTab" data-v="${k}">${l}</button>`).join('')}</div>
  ${t==='top10'?top10():t==='top500'?top500(s):cats()}`};
 function top10(){return `<div class="card hot">${I('fire','class="fire"')}<div><b>Top 10 to Watch</b><div class="mute small">The best resale opportunities right now.</div><div class="small dim" style="margin-top:6px">Updated: ${updatedAt()} · refreshes every 24 hours</div></div></div>
- ${sampleNote('Ranked from researched resale prices (early Dec 2026). Automatic daily refresh needs the market-data backend (Phase 6).')}
+ ${FEED?`<div class="sample"><b class="g">● Live</b> Trading card prices update every day from TCGplayer (via TCGCSV). Shoes, toys, electronics and home goods use prices researched in early Dec 2026.</div>`:sampleNote('Ranked from researched resale prices (early Dec 2026). Live prices load in the installed app.')}
  <div class="stack">${ranked().slice(0,10).map(({p,a,rank})=>`<button class="t10" data-a="detail" data-id="${p.id}"><span class="rk">#${rank}</span><span class="art">${art(p)}</span><span class="sp"><b>${esc(p.name)}</b>
  <span class="kv"><span>Est. profit</span><b class="g">${money(a.net,1)}</b><span>Buy target</span><b>≤ ${money(a.maxBuy)}</b><span>Resale</span><b>${money(a.resale)}</b></span>
  <span class="small mute">${LVL[p.demand]} demand · ${SPD(p.speed)} seller</span></span><span class="tr ${a.m.trend>=0?'up':'dn'}">${I(a.m.trend>=0?'up':'down')}</span></button>`).join('')}</div>
  <p class="small mute" style="text-align:center">Try to buy each one at or under its buy target.</p>`}
-function top500(s){return `<h2 style="margin-top:14px">Top 500 Trending Products</h2><p class="sub">${PRODUCTS.length} real products researched so far. The full 500 fills in once a live market-data feed is connected.</p>
- <div class="row" style="gap:8px"><div class="srch sp">${I('search')}<input class="inp" id="dq" type="search" placeholder="Search the Top 500…" value="${esc(s.q||'')}" aria-label="Search the Top 500"></div><button class="ib fbtn" data-a="filters" aria-label="Filter and sort">${I('menu')}</button></div>
+function top500(s){return `<h2 style="margin-top:14px">Top 500 Trending Products</h2><p class="sub">${FEED?`<b class="g">● Live</b> sealed Pokémon, Lorcana and One Piece products, ranked by how fast their market price is rising. Updated ${esc(updatedAt())}.`:`${PRODUCTS.length} researched products. Live prices load in the installed app.`}</p>
+ <div class="row" style="gap:8px"><div class="srch sp">${I('search')}<input class="inp" id="dq" type="search" placeholder="Search the Top 500…" value="${esc(s.q||'')}" aria-label="Search the Top 500"></div><button class="ib fbtn" data-a="${FEED?'lfilters':'filters'}" aria-label="Filter and sort">${I('menu')}</button></div>
  <div class="chips" style="margin:10px 0 4px" id="fchips"></div>
- <div class="tbl"><div class="th"><span>#</span><span>Product</span><span>Est. Profit</span><span>Trend</span></div><div id="dlist"></div></div>
+ <div class="tbl"><div class="th"><span>#</span><span>Product</span><span>${FEED?'Market':'Est. Profit'}</span><span>${FEED?'30d':'Trend'}</span></div><div id="dlist"></div></div>
  <div id="dmore"></div>${sampleNote()}`}
-function fillTop500(){const s=cur(),q=(s.q||'').toLowerCase().trim(),cat=s.cat||'All',sort=s.sort||'rank';
+function fillLive(){const s=cur(),q=(s.q||'').toLowerCase().trim(),g=s.game||'All',sort=s.lsort||'trend';
+ let L=FEEDLIST.map((p,i)=>({p,rank:i+1})).filter(x=>(g==='All'||x.p.brand===g)&&(!q||(x.p.name+' '+x.p.variant).toLowerCase().includes(q)));
+ const ch=p=>p.c30??p.c7??-999;L.sort({trend:(a,b)=>a.rank-b.rank,price:(a,b)=>b.p.end-a.p.end,c30:(a,b)=>ch(b.p)-ch(a.p),c7:(a,b)=>(b.p.c7??-999)-(a.p.c7??-999),drop:(a,b)=>ch(a.p)-ch(b.p)}[sort]);
+ const n=s.n||40;
+ $('#fchips').innerHTML=`<span class="chip on">${esc(g==='All'?'All games':g)}</span><span class="chip">Sort: ${{trend:'Trending',price:'Price',c30:'30-day rise',c7:'7-day rise',drop:'Biggest drops'}[sort]}</span><span class="small dim" style="align-self:center">${L.length} items</span>`;
+ $('#dlist').innerHTML=L.length?L.slice(0,n).map(({p,rank})=>{const c=p.c30??p.c7;return `<button class="tr5" data-a="detail" data-id="${p.id}"><span class="mute">${rank}</span><span class="row" style="gap:10px"><span class="art">${art(p)}</span><span><span class="nm">${esc(p.name)}</span><span class="small dim">${esc(p.brand)} · ${esc(p.variant)}</span></span></span><b class="nw">${money(p.end)}</b><span class="small nw ${c==null?'mute':c>=0?'g':'r'}">${c==null?'—':(c>=0?'+':'')+Math.round(c)+'%'}</span></button>`}).join(''):`<div class="empty" style="margin:10px">No products match.</div>`;
+ $('#dmore').innerHTML=L.length>n?`<button class="btn out" data-a="more500" style="margin-top:10px">Show more (${L.length-n} left)</button>`:''}
+function fillTop500(){if(FEED)return fillLive();const s=cur(),q=(s.q||'').toLowerCase().trim(),cat=s.cat||'All',sort=s.sort||'rank';
  let L=ranked().filter(x=>(cat==='All'||x.p.cat===cat)&&(!q||x.p.name.toLowerCase().includes(q)||x.p.cat.toLowerCase().includes(q)||x.p.brand.toLowerCase().includes(q)));
  const f={profit:(a,b)=>b.a.net-a.a.net,demand:(a,b)=>b.p.demand-a.p.demand||a.rank-b.rank,speed:(a,b)=>b.p.speed-a.p.speed||a.rank-b.rank,rank:(a,b)=>a.rank-b.rank}[sort];L=[...L].sort(f);
  const n=s.n||40;
@@ -596,18 +605,20 @@ function fillTop500(){const s=cur(),q=(s.q||'').toLowerCase().trim(),cat=s.cat||
 function cats(){const R=ranked();return `<div class="cgrid" style="margin-top:14px">${['All',...CATS].map(c=>{const L=R.filter(x=>c==='All'||x.p.cat===c),best=L[0];return `<button class="cat" data-a="openCat" data-v="${esc(c)}">${best?`<span class="art">${art(best.p)}</span>`:''}<b>${esc(c==='All'?'All products':c)}</b><span class="small mute">${L.length} trending</span></button>`}).join('')}</div>`}
 
 V.detail=s=>{const p=byId(s.pid),a=analyze(p,p.shelf),buy=analyze(p,a.maxBuy),m=a.m,w=watch.some(x=>x.pid===p.id);header();
- const h=history(p),h90=h.slice(-90),from=h90.slice(0,7).reduce((x,y)=>x+y.v,0)/7,to=h90.slice(-7).reduce((x,y)=>x+y.v,0)/7;
+ const h90=win(p,90),k=p.liveH?1:7,from=h90.slice(0,k).reduce((x,y)=>x+y.v,0)/Math.min(k,h90.length),to=h90.slice(-k).reduce((x,y)=>x+y.v,0)/Math.min(k,h90.length),nr=!(p.shelf>0),c30=p.c30??p.c7;
  return `<div class="card"><div class="prod"><span class="art">${art(p)}</span><div class="sp"><h3>${esc(p.name)}</h3><div class="mute small">${esc(p.brand)} • ${esc(p.variant)}</div><div class="mute small" style="margin-top:4px">${I('bar','width="14" height="14" style="vertical-align:-2px"')} ${p.upc?'UPC: '+esc(p.upc):'No UPC on file'}</div></div>
  <button class="ib star ${w?'on':''}" data-a="toggleWatch" aria-label="${w?'Remove from':'Save to'} watchlist" aria-pressed="${w}">${I('star')}</button></div>
- <div class="verdict v-${a.v[0]}">${I('cart')}<div class="sp"><b>${a.v[1]}</b><span class="small">${a.v[2]}</span></div><div class="score"><small>Buying Score</small><span style="background:${VCOL[a.v[0]]}">${a.score}<em>/100</em></span></div></div>
- <div class="nums"><div><small>Retail Price</small><b>${money(p.msrp)}</b></div><div><small>Avg. Resale</small><b>${money(m.avg)}</b></div><div><small>Est. Profit</small><b class="${a.net>=0?'g':'r'}">${money(a.net)}</b><div class="small ${a.net>=0?'g':'r'}">(${Math.round(a.roi)}% ROI)</div></div></div>
- <div class="small dim" style="text-align:center">Profit assumes you pay ${money(p.shelf)} in store</div></div>
+ ${nr?`<div class="verdict v-good" style="background:#1a1530;border-color:#4a3c7a">${I('tag','style="color:var(--vio2)"')}<div class="sp"><b style="color:var(--ink);font-size:19px">Pay ${money(a.maxBuy)} or less</b><span class="small">No store price on file. Tap My Price to get a buy score for what you'd pay.</span></div></div>
+ <div class="nums"><div><small>Market price</small><b>${money(m.avg)}</b></div><div><small>30-day change</small><b class="${c30==null?'':c30>=0?'g':'r'}">${c30==null?'—':(c30>=0?'+':'')+Math.round(c30)+'%'}</b></div><div><small>Lowest listing</small><b>${p.lo?money(p.lo):'—'}</b></div></div></div>`
+ :`<div class="verdict v-${a.v[0]}">${I('cart')}<div class="sp"><b>${a.v[1]}</b><span class="small">${a.v[2]}</span></div><div class="score"><small>Buying Score</small><span style="background:${VCOL[a.v[0]]}">${a.score}<em>/100</em></span></div></div>
+ <div class="nums"><div><small>Retail Price</small><b>${money(p.msrp)}</b></div><div><small>${p.live?'Market price':'Avg. Resale'}</small><b>${money(m.avg)}</b></div><div><small>Est. Profit</small><b class="${a.net>=0?'g':'r'}">${money(a.net)}</b><div class="small ${a.net>=0?'g':'r'}">(${Math.round(a.roi)}% ROI)</div></div></div>
+ <div class="small dim" style="text-align:center">Profit assumes you pay ${money(p.shelf)} in store</div></div>`}
  ${srcNote(p)}${soldLinks(p.name,p.cat)}
  ${m.trend<-15?`<div class="warn">${I('alert')}Average resale price has dropped ${Math.round(-m.trend)}% (from ${money(from)} to ${money(to)} over 90 days).</div>`:''}
- <div class="card" style="margin-top:12px"><div class="row"><b class="sp">Price History (Recently Sold)</b><span class="small dim">simulated</span></div>
+ <div class="card" style="margin-top:12px"><div class="row"><b class="sp">${p.live?'Market Price History':'Price History (Recently Sold)'}</b><span class="small ${p.live?'g':'dim'}">${p.live?'● live':'simulated'}</span></div>
  <div class="seg sm">${['7D','30D','90D','1Y'].map(r=>`<button class="${(s.r||'30D')===r?'on':''}" data-a="range" data-v="${r}">${r}</button>`).join('')}</div>
  <div class="fig" id="chart"><svg id="csvg"></svg><div class="tip" id="tip" hidden></div></div>
- <div class="legend small"><span><i style="background:var(--vio2)"></i>Sold price</span><span><i class="dash"></i>Retail (MSRP)</span></div>
+ <div class="legend small"><span><i style="background:var(--vio2)"></i>Sold price</span>${p.msrp>0?'<span><i class="dash"></i>Retail (MSRP)</span>':''}</div>
  <div class="hl3" id="cstats"></div></div>
  <h2>${I('bars','width="20" height="20" style="vertical-align:-3px;color:var(--vio2)"')} Market Insights</h2>
  <div class="ins"><div class="card"><small>Market Demand</small><b class="${p.demand>2?'g':p.demand>1?'y':'r'}">${LV(p.demand)} ${LVL[p.demand]}</b></div>
@@ -615,21 +626,21 @@ V.detail=s=>{const p=byId(s.pid),a=analyze(p,p.shelf),buy=analyze(p,a.maxBuy),m=
  <div class="card"><small>Price Trend</small><b class="${m.trend>=0?'g':'r'}">${m.trend>=0?'▲ Up':'▼ Down'} ${Math.abs(Math.round(m.trend))}%</b><span class="small dim">${money(from)} → ${money(to)}</span></div>
  <div class="card"><small>Competition</small><b class="${p.comp<2?'g':p.comp<3?'y':'r'}">${LVL[p.comp]}</b><span class="small dim">estimate</span></div></div>
  <div class="card" style="margin-top:12px"><div class="row" style="margin-bottom:4px">${I('coins','width="22" height="22"')}<b style="font-size:17px">Resale Breakdown</b></div>
- <div class="bk"><div><span>Retail Price (MSRP)</span><b>${money(p.msrp)}</b></div>
+ <div class="bk">${p.msrp>0?`<div><span>Retail Price (MSRP)</span><b>${money(p.msrp)}</b></div>`:''}
  <div class="hlrow"><span>Recommended Buy Price</span><b class="g">≤ ${money(a.maxBuy)}</b></div>
- <div><span>Average Resale Price (30D)</span><b>${money(m.avg)}</b></div>
+ <div><span>${p.live?'Market Price (now)':'Average Resale Price (30D)'}</span><b>${money(m.avg)}</b></div>
  <div><span>Estimated Fees (~${settings.fee}%)</span><b>-${money(buy.fees)}</b></div>
  <div><span>Estimated Shipping</span><b>-${money(buy.ship)}</b></div>
  <div class="tot2"><span>Est. Profit at buy price</span><b class="g">${money(buy.net)}</b></div></div>
  <p class="small dim" style="margin:6px 0 0">The recommended buy price leaves about a 50% return after fees and shipping. Change fees in More → Fees &amp; Shipping.</p></div>
  <div class="stack" style="margin-top:12px"><button class="btn pri" data-a="detailAdd">${I('plus')}Add to Inventory</button>
  <div class="two"><button class="btn out" data-a="detailCheck">${I('tag')}My Price</button><button class="btn out" data-a="stores">${I('cart')}Find in Stores</button></div></div>`};
-function drawChart(){const s=cur(),el=$('#chart'),svg=$('#csvg');if(!el||!svg)return;const p=byId(s.pid),r=s.r||'30D',days={'7D':7,'30D':30,'90D':90,'1Y':365}[r],bk={'7D':1,'30D':1,'90D':3,'1Y':7}[r];
- const raw=history(p).slice(-days),pts=[];for(let i=raw.length;i>0;i-=bk){const c=raw.slice(Math.max(0,i-bk),i);pts.unshift({d:c[c.length-1].d,v:+(c.reduce((x,y)=>x+y.v,0)/c.length).toFixed(2)})}
+function drawChart(){const s=cur(),el=$('#chart'),svg=$('#csvg');if(!el||!svg)return;const p=byId(s.pid),r=s.r||'30D',days={'7D':7,'30D':30,'90D':90,'1Y':365}[r];let bk={'7D':1,'30D':1,'90D':3,'1Y':7}[r];
+ const raw=win(p,days),pts=[];if(p.liveH)bk=1;for(let i=raw.length;i>0;i-=bk){const c=raw.slice(Math.max(0,i-bk),i);pts.unshift({d:c[c.length-1].d,v:+(c.reduce((x,y)=>x+y.v,0)/c.length).toFixed(2)})}
  const vals=raw.map(x=>x.v),avg=vals.reduce((x,y)=>x+y,0)/vals.length,hi=Math.max(...vals),lo=Math.min(...vals),n5=Math.max(1,Math.round(vals.length/5)),t0=vals.slice(0,n5).reduce((x,y)=>x+y,0)/n5,t1=vals.slice(-n5).reduce((x,y)=>x+y,0)/n5,tr=(t1-t0)/t0*100;
  $('#cstats').innerHTML=`<div><small>High</small><b>${money(hi)}</b></div><div><small>Low</small><b>${money(lo)}</b></div><div><small>Avg. (${r})</small><b>${money(avg)}</b></div><div><small>Trend</small><b>${trendTag(tr)}</b></div>`;
  const W=el.clientWidth,H=el.clientHeight,nar=W<330,L=nar?36:42,R=12,T=14,B=24;
- let ymin=Math.min(lo,p.msrp),ymax=Math.max(hi,p.msrp);const pad=(ymax-ymin)*.12||5;ymin=Math.max(0,ymin-pad);ymax+=pad;
+ const showR=p.msrp>0;let ymin=showR?Math.min(lo,p.msrp):lo,ymax=showR?Math.max(hi,p.msrp):hi;const pad=(ymax-ymin)*.12||5;ymin=Math.max(0,ymin-pad);ymax+=pad;
  const X=i=>L+(W-L-R)*(pts.length<2?.5:i/(pts.length-1)),Y=v=>T+(H-T-B)*(1-(v-ymin)/(ymax-ymin));
  const fmtD=d=>d.toLocaleDateString('en-US',r==='1Y'?{month:'short'}:{month:'short',day:'numeric'});
  let g='';const nt=4;for(let i=0;i<=nt;i++){const v=ymin+(ymax-ymin)*i/nt,y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#2a2638"/><text x="${L-6}" y="${y+4}" text-anchor="end" fill="#8a85a0" font-size="11">$${v>=100?Math.round(v):v.toFixed(0)}</text>`}
@@ -639,10 +650,10 @@ function drawChart(){const s=cur(),el=$('#chart'),svg=$('#csvg');if(!el||!svg)re
  const lab=(x,y,t,c,anchor)=>{const w=t.length*6.6+12,xx=clamp(anchor==='end'?x-w:x-w/2,L,W-R-w);return `<rect x="${xx}" y="${y-11}" width="${w}" height="20" rx="6" fill="${c}"/><text x="${xx+w/2}" y="${y+3}" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">${t}</text>`};
  svg.innerHTML=`<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".45"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient></defs>${g}
  <path d="${line}L${X(pts.length-1)},${H-B}L${X(0)},${H-B}Z" fill="url(#cg)"/>
- <line x1="${L}" x2="${W-R}" y1="${ry}" y2="${ry}" stroke="#e8e4f2" stroke-dasharray="5 5" stroke-opacity=".7"/>
+ ${showR?`<line x1="${L}" x2="${W-R}" y1="${ry}" y2="${ry}" stroke="#e8e4f2" stroke-dasharray="5 5" stroke-opacity=".7"/>`:''}
  <path d="${line}" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round"/>
  ${pts.length<=31?pts.map((q,i)=>`<circle cx="${X(i)}" cy="${Y(q.v)}" r="${pts.length<=8?4:2.5}" fill="#c4b5fd"/>`).join(''):''}
- ${lab(L+4+(nar?40:60),ry+(ry<T+30?20:-16),'Retail: '+money(p.msrp),'#3a3550')}
+ ${showR?lab(L+4+(nar?40:60),ry+(ry<T+30?20:-16),'Retail: '+money(p.msrp),'#3a3550'):''}
  ${mi!==pts.length-1?lab(X(mi),Math.max(T+10,Y(pts[mi].v)-16),money(pts[mi].v),'#6d3cf0'):''}
  <circle cx="${X(pts.length-1)}" cy="${Y(last.v)}" r="5" fill="${tr>=0?'#3ee07a':'#ff5a5f'}"/>
  ${lab(X(pts.length-1),Y(last.v)+(Y(last.v)>H-B-26?-18:20),money(last.v),tr>=0?'#1b7a42':'#a0262c','end')}
@@ -857,12 +868,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Summary copied to clipboard'),()=>sheet(`<b>Copy this summary</b><textarea class="inp" rows="4" style="margin-top:10px">${esc(txt)}</textarea><button class="btn out" data-x style="margin-top:10px">Close</button>`));return}
  case 'dTab':s.t=t.dataset.v;return render();
  case 'more500':s.n=(s.n||40)+60;return fillTop500();
+ case 'lfilters':{const g=s.game||'All',so=s.lsort||'trend';sheet(`<b style="font-size:18px">Filter &amp; sort</b><span class="lbl">Game</span><div class="chips">${['All',...FEED.games].map(c=>`<button class="chip ${c===g?'on':''}" data-fg="${esc(c)}">${esc(c==='All'?'All games':c)}</button>`).join('')}</div><span class="lbl">Sort by</span><div class="chips">${[['trend','Trending'],['c30','30-day rise'],['c7','7-day rise'],['drop','Biggest drops'],['price','Price']].map(([k,l])=>`<button class="chip ${k===so?'on':''}" data-fs="${k}">${l}</button>`).join('')}</div><button class="btn pri" data-x style="margin-top:16px">Show results</button>`,el=>el.addEventListener('click',ev=>{const c=ev.target.closest('[data-fg]'),f=ev.target.closest('[data-fs]');if(c){s.game=c.dataset.fg;el.querySelectorAll('[data-fg]').forEach(b=>b.classList.toggle('on',b===c))}if(f){s.lsort=f.dataset.fs;el.querySelectorAll('[data-fs]').forEach(b=>b.classList.toggle('on',b===f))}if(c||f){s.n=40;fillLive()}}));return}
  case 'openCat':Object.assign(s,{t:'top500',cat:t.dataset.v,q:'',n:40});return render();
  case 'detail':return go('detail',{pid:t.dataset.id,r:'30D'});
  case 'range':s.r=t.dataset.v;document.querySelectorAll('[data-a=range]').forEach(b=>b.classList.toggle('on',b===t));return drawChart();
  case 'toggleWatch':{const p=byId(s.pid),on=watch.some(w=>w.pid===p.id);watch=on?watch.filter(w=>w.pid!==p.id):[{pid:p.id,cost:p.shelf,photo:null},...watch];store.set('watch',watch);t.classList.toggle('on',!on);t.setAttribute('aria-pressed',String(!on));return toast(on?'Removed from Watchlist':'Saved to Watchlist')}
  case 'detailAdd':{const p=byId(s.pid);return go('addinv',{pid:p.id,cost:p.shelf})}
- case 'detailCheck':{const p=byId(s.pid);return go('result',{pid:p.id,cost:p.shelf})}
+ case 'detailCheck':{const p=byId(s.pid);return go('result',{pid:p.id,cost:p.shelf||0})}
  case 'stores':return go('stores',{pid:s.pid});
  case 'stSort':s.sort=t.dataset.v;return render();
  case 'stOnly':s.only=!s.only;return render();
@@ -927,6 +939,19 @@ document.addEventListener('submit',e=>{const f=e.target,s=cur();e.preventDefault
  if(f.id==='sf'){const fee=parseFloat($('#sfee').value),ship=parseFloat($('#sship').value);if(!(fee>=0&&fee<=50)||!(ship>=0)){toast('Fees must be 0–50% and shipping $0 or more');return}settings={...settings,fee,ship,gkey:$('#sgk').value.trim(),gmodel:$('#sgm').value.trim()||'gemini-flash-latest'};RANK=null;store.set('settings',settings);back();toast('Settings saved')}
 });
 
+/* ---------- LIVE PRICE FEED (data/feed.json, rebuilt daily by GitHub Actions) ---------- */
+let FEED=null,FEEDLIST=[];
+const RETAIL=it=>{if(it.game!=='Pokémon'||!it.pub||Date.now()-new Date(it.pub)>400*864e5)return 0;const n=it.name;if(/Case|Half|International|Costco|Sam's|Display|Bundle \[/i.test(n))return 0;if(/Pokemon Center Elite Trainer Box/i.test(n))return 59.99;if(/Elite Trainer Box$/i.test(n))return 49.99;return 0};
+function applyFeed(f){if(!f||!Array.isArray(f.items))return;FEED=f;const ud=new Date(f.updated).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+ const byTcg={};PRODUCTS.forEach(p=>{if(p.tcg)byTcg[p.tcg]=p});FEEDLIST=[];
+ f.items.forEach(it=>{if(!it||!Array.isArray(it.h)||!it.h.length)return;const src=`TCGplayer market price ${money(it.m)}, live, updated ${ud} (via TCGCSV)`;
+  const common={liveH:it.h,live:true,c7:it.c7,c30:it.c30,c90:it.c90,lo:it.lo,src};const c=byTcg[it.id];
+  if(c){Object.assign(c,common,{end:it.m});if(!c.img)c.img=it.img;delete HIST[c.id];FEEDLIST.push(c);return}
+  const id='t'+it.id;let p=PMAP[id];if(!p){const r=RETAIL(it);const c30=it.c30??0;
+   p={id,name:String(it.name),brand:String(it.game),variant:String(it.set),cat:'Trading cards',upc:'',msrp:r,shelf:r,start:it.m,end:it.m,demand:c30>10?3:c30>-10?2:1,speed:2,comp:2,rate:'Estimate from live market data',hue:200,shape:'box',img:String(it.img||''),feedRank:true};PRODUCTS.push(p);PMAP[id]=p}
+  Object.assign(p,common,{end:it.m});delete HIST[id];FEEDLIST.push(p)});
+ RANK=null;render()}
+fetch('data/feed.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(applyFeed).catch(()=>{});
 render();
 }
 </script>
