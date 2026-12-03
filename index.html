@@ -266,6 +266,8 @@ a.btn{text-decoration:none}
 .aim{position:absolute;left:12%;right:12%;top:38%;bottom:38%;border:3px solid var(--vio2);border-radius:12px;box-shadow:0 0 0 999px #0006}
 .lnk{color:var(--vio2);text-decoration:underline;padding:0;font-size:inherit}
 a{color:var(--vio2)}
+.comp{flex:none;width:136px;display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:8px;scroll-snap-align:start}
+.comp .art{width:100%;height:96px;margin-bottom:4px;background:#fff}.comp .ct{font-size:12px;line-height:1.25;max-height:30px;overflow:hidden}
 /* Product detail */
 .star{color:var(--vio2);border:1px solid #4a3c7a;flex:none;align-self:flex-start}.star.on svg{fill:var(--vio2)}
 .fig{position:relative;height:230px;margin-top:6px;touch-action:pan-y}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -377,7 +379,7 @@ const updatedAt=()=>{if(FEED)return new Date(FEED.updated).toLocaleString('en-US
 /* seeded sample price history: 365 daily points */
 function rng(seed){let s=0;for(const c of seed)s=(s*31+c.charCodeAt(0))>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 const HIST={};
-function history(p){if(HIST[p.id])return HIST[p.id];if(p.liveH)return HIST[p.id]=p.liveH.map(([d,v])=>{const [y,m,dd]=d.split('-').map(Number);return{d:new Date(y,m-1,dd),v}});const r=rng(p.id),out=[],N=365,now=new Date();for(let i=0;i<N;i++){const t=i/(N-1);const base=p.start+(p.end-p.start)*t;const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(N-1-i));out.push({d,v:+(base*(1+(r()-.5)*.14)).toFixed(2)})}return HIST[p.id]=out}
+function history(p){if(HIST[p.id])return HIST[p.id];if(p.liveH)return HIST[p.id]=p.liveH.map(([d,v])=>{const [y,m,dd]=d.slice(0,10).split('-').map(Number);const hh=d.length>10?+d.slice(11,13):12;return{d:new Date(Date.UTC(y,m-1,dd,hh)),v}});const r=rng(p.id),out=[],N=365,now=new Date();for(let i=0;i<N;i++){const t=i/(N-1);const base=p.start+(p.end-p.start)*t;const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(N-1-i));out.push({d,v:+(base*(1+(r()-.5)*.14)).toFixed(2)})}return HIST[p.id]=out}
 function win(p,days){const h=history(p);if(!p.liveH)return h.slice(-days);const cut=Date.now()-days*864e5,w=h.filter(x=>+x.d>=cut);return w.length>=2?w:h.slice(-2)}
 function market(p){if(p.custom)return{avg:p.est,hi:p.est,lo:p.est,trend:0,recent:[]};
  if(p.liveH){const h=history(p),w=win(p,30).map(x=>x.v),last=h[h.length-1].v;return{avg:last,hi:Math.max(...w),lo:Math.min(...w),trend:p.c90??p.c30??0,recent:h.slice(-3).map(x=>x.v).reverse()}}const h=history(p),l30=h.slice(-30),avg=l30.reduce((a,b)=>a+b.v,0)/l30.length,h90=h.slice(-90);const t0=h90.slice(0,10).reduce((a,b)=>a+b.v,0)/10,t1=h90.slice(-10).reduce((a,b)=>a+b.v,0)/10;return{avg:+avg.toFixed(2),hi:Math.max(...l30.map(x=>x.v)),lo:Math.min(...l30.map(x=>x.v)),trend:(t1-t0)/t0*100,recent:h.slice(-3).map(x=>x.v).reverse()}}
@@ -392,6 +394,7 @@ function analyze(p,cost,cond='New'){const m=market(p),resale=+(m.avg*(COND[cond]
  if(c.net<=0)s=Math.min(s,25);if(m.trend<-25)s=Math.min(s,59);
  s=Math.round(clamp(s,1,99));
  const v=s>=80?['buy','Buy It!','Strong demand and profit potential.']:s>=60?['good','Good Deal','Solid profit, worth a look.']:s>=40?['risky','Risky','Thin margin or a falling price.']:['avoid','Avoid',c.net<=0?'Likely to lose money after fees.':m.trend<-10?'Price is falling and profit is thin.':'Too little profit for the risk.'];
+ if(p.custom&&s<80&&c.net>0&&c.roi>=50){s=Math.max(s,65);v=['good','Good Deal','Good margin. Demand unknown, so check eBay sold.']}
  return{...c,m,score:s,v}}
 const VCOL={buy:'#1f9d55',good:'#2f8a52',risky:'#a88310',avoid:'#b3343a'};
 
@@ -438,7 +441,7 @@ const go=(v,p={})=>{stack.push({v,...p});render();scrollTo(0,0)};
 const tab=v=>{stack=[{v}];render();scrollTo(0,0)};
 const back=()=>{if(stack.length>1)stack.pop();render();scrollTo(0,0)};
 const sampleNote=t=>`<div class="sample"><b>Not live data</b> ${esc(t||'Current resale prices come from public sources as of early Dec 2026. Price history lines, demand and speed are estimates.')}</div>`;
-const srcNote=p=>`<div class="src">${I('tag','width="14" height="14"')}<span><b>Resale source:</b> ${esc(p.src)}</span></div>`;
+const srcNote=p=>`<div class="src">${I('tag','width="14" height="14"')}<span><b>Resale source:</b> ${esc(p.src)}${!p.live&&!p.custom?' <b class="y">Not live:</b> researched Dec 1–3; switches to live eBay pricing once your eBay keys are added.':''}</span></div>`;
 
 function header(title){const s=cur(),root=stack.length===1;
  $('#top').innerHTML=`${root?'<span></span>':`<button class="ib" data-a="back" aria-label="Back">${I('back')}</button>`}
@@ -474,7 +477,7 @@ V.scan=()=>{header();return `<h1 style="text-align:center">Scan an Item</h1><p c
  <button class="opt" data-a="lib">${I('img')}Choose from Photos<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="barcode">${I('bar')}Scan Barcode<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="glasses" style="min-height:66px">${I('glass')}<span>Scan with Meta Glasses<br><span class="small" style="font-weight:500;color:var(--dim)">● Not connected</span></span><span class="sp"></span>${I('chev')}</button>
- </div><p class="small dim" style="margin-top:14px">In this prototype, photos are kept with the item but identification is a sample step: you pick which product the photo shows. AI photo ID comes in Phase 6.</p>`};
+ </div><p class="small dim" style="margin-top:14px">${settings.gkey||settings.ebayProxy?'Take a photo and Scoutora identifies it and prices it automatically. Include the price tag in the shot to get your profit instantly.':'Tip: add your free Gemini key in More → Settings and photos get identified and priced automatically.'}</p>`};
 
 V.identify=s=>{header('Identify Item');return `${s.photo?`<div class="art big">${art(null,s.photo)}</div>`:''}
  ${s.msg?`<div class="warn">${I('alert')}${esc(s.msg)}</div>`:''}
@@ -499,12 +502,12 @@ V.result=s=>{const p=byId(s.pid);header('Scan Result');
  <div id="rv"></div></div>
  <div id="rx"></div>
  ${p.custom?'':`<div class="card" style="margin-top:10px"><div class="row">${I('tag','width="24" height="24"')}<div class="sp"><b>Recent Sold Prices</b><div class="sold">${market(p).recent.map(v=>`<span>${money(v)}</span>`).join('')}</div><div class="small dim" style="margin-top:6px">Recent points are simulated around the researched price.</div></div></div></div>`}
- ${soldLinks(p.upc&&p.custom?p.upc:p.name,p.cat)}${srcNote(p)}${p.custom?'':sampleNote()}
+ ${compsCard(p)}${soldLinks(p.upc&&p.custom?p.upc:p.name,p.cat)}${srcNote(p)}${p.custom?'':sampleNote()}
  <div class="stack" style="margin-top:8px"><button class="btn pri" data-a="addInv">${I('plus')}Add to Inventory</button>
  <div class="two"><button class="btn out" data-a="saveLater">${I('star')}Save for Later</button><button class="btn out" data-a="share">${I('share')}Share</button></div>
  <div class="two"><button class="btn out" data-a="stores">${I('cart')}Find in Stores</button><button class="btn out" data-a="scan">${I('cam')}Scan Another</button></div></div>`};
 function fillResult(){const s=cur(),p=byId(s.pid),a=analyze(p,+s.cost||0),noCost=!(+s.cost>0);
- $('#rv').innerHTML=`${noCost?`<div class="verdict" style="background:#1a1530;border:1px solid #4a3c7a">${I('tag','style="color:var(--vio2)"')}<div class="sp"><b style="color:var(--ink);font-size:19px">Enter what you'd pay</b><span class="small">Type the price below to get a buy score. Aim for ${money(a.maxBuy)} or less.</span></div></div>`:`<div class="verdict v-${a.v[0]}">${I('cart')}<div class="sp"><b>${a.v[1]}</b><span class="small">${a.v[2]}</span></div><div class="score"><small>Buying Score</small><span style="background:${VCOL[a.v[0]]}">${a.score}<em>/100</em></span></div></div>`}
+ $('#rv').innerHTML=`${noCost?`<div class="verdict" style="background:#1a1530;border:1px solid #4a3c7a">${I('tag','style="color:var(--vio2)"')}<div class="sp"><b style="color:var(--ink);font-size:19px">Pay ${money(a.maxBuy)} or less</b><span class="small">That leaves about a 50% return after fees and shipping. Enter the store price below for a buy score.</span></div></div>`:`<div class="verdict v-${a.v[0]}">${I('cart')}<div class="sp"><b>${a.v[1]}</b><span class="small">${a.v[2]}</span></div><div class="score"><small>Buying Score</small><span style="background:${VCOL[a.v[0]]}">${a.score}<em>/100</em></span></div></div>`}
  <div class="nums"><div><small>Your Cost</small><div class="costin">$<input id="cost" type="number" inputmode="decimal" min="0" step="0.01" value="${noCost?'':(+s.cost).toFixed(2)}" placeholder="0.00" aria-label="Your cost"></div></div><div><small>Est. Resale</small><b>${money(a.resale)}</b></div><div><small>Est. Profit</small><b class="${a.net>=0?'g':'r'}">${money(a.net)}</b><div class="small ${a.net>=0?'g':'r'}">(${Math.round(a.roi)}% ROI)</div></div></div>
  <div class="small dim" style="text-align:center">After ~${settings.fee}% fees (${money(a.fees)}) and ${money(a.ship)} shipping · Buy at ${money(a.maxBuy)} or less</div>`;
  $('#rx').innerHTML=`<div class="mini"><div class="card">${I('bars','style="color:var(--grn)"')}<div><span class="small mute">Market Demand</span><b class="${p.demand>2?'g':p.demand>1?'y':'r'}">${LVL[p.demand]}</b></div></div><div class="card">${I('bolt','style="color:var(--yel)"')}<div><span class="small mute">Selling Speed</span><b class="${p.speed>2?'g':p.speed>1?'y':'r'}">${p.speed>2?'Fast':p.speed>1?'Medium':'Slow'}</b><span class="small dim">${esc(p.rate)}</span></div></div></div>
@@ -578,12 +581,12 @@ V.discover=s=>{header();const t=s.t||'top10';
  <div class="seg">${[['top10','Top 10'],['top500','Top 500'],['cats','Categories']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="dTab" data-v="${k}">${l}</button>`).join('')}</div>
  ${t==='top10'?top10():t==='top500'?top500(s):cats()}`};
 function top10(){return `<div class="card hot">${I('fire','class="fire"')}<div><b>Top 10 to Watch</b><div class="mute small">The best resale opportunities right now.</div><div class="small dim" style="margin-top:6px">Updated: ${updatedAt()} · refreshes every 24 hours</div></div></div>
- ${FEED?`<div class="sample"><b class="g">● Live</b> Trading card prices update every day from TCGplayer (via TCGCSV). Shoes, toys, electronics and home goods use prices researched in early Dec 2026.</div>`:sampleNote('Ranked from researched resale prices (early Dec 2026). Live prices load in the installed app.')}
+ ${FEED?`<div class="sample"><b class="${(Date.now()-new Date(FEED.updated))/36e5>6?'y':'g'}">● Live</b> Prices refresh every 5 hours · last update ${ago(FEED.updated)}. ${FEED.ebay&&FEED.ebay.length?'Cards: TCGplayer · everything else: eBay.':'Cards: TCGplayer. Other items show “not live” until eBay keys are added.'}</div>`:sampleNote('Ranked from researched resale prices (early Dec 2026). Live prices load in the installed app.')}
  <div class="stack">${ranked().slice(0,10).map(({p,a,rank})=>`<button class="t10" data-a="detail" data-id="${p.id}"><span class="rk">#${rank}</span><span class="art">${art(p)}</span><span class="sp"><b>${esc(p.name)}</b>
  <span class="kv"><span>Est. profit</span><b class="g">${money(a.net,1)}</b><span>Buy target</span><b>≤ ${money(a.maxBuy)}</b><span>Resale</span><b>${money(a.resale)}</b></span>
  <span class="small mute">${LVL[p.demand]} demand · ${SPD(p.speed)} seller</span></span><span class="tr ${a.m.trend>=0?'up':'dn'}">${I(a.m.trend>=0?'up':'down')}</span></button>`).join('')}</div>
  <p class="small mute" style="text-align:center">Try to buy each one at or under its buy target.</p>`}
-function top500(s){return `<h2 style="margin-top:14px">Top 500 Trending Products</h2><p class="sub">${FEED?`Everything Scoutora tracks, ranked by how fast prices are rising. <b class="g">Live</b> = trading cards, updated daily (${esc(updatedAt())}). Shoes, consoles, toys and home goods use prices researched in early Dec.`:`${PRODUCTS.length} researched products. Live prices load in the installed app.`}</p>
+function top500(s){return `<h2 style="margin-top:14px">Top 500 Trending Products</h2><p class="sub">${FEED?`Everything Scoutora tracks, ranked by how fast prices are rising. Prices refresh every 5 hours (last update ${esc(ago(FEED.updated))}).`:`${PRODUCTS.length} researched products. Live prices load in the installed app.`}</p>
  <div class="row" style="gap:8px"><div class="srch sp">${I('search')}<input class="inp" id="dq" type="search" placeholder="Search the Top 500…" value="${esc(s.q||'')}" aria-label="Search the Top 500"></div><button class="ib fbtn" data-a="${FEED?'lfilters':'filters'}" aria-label="Filter and sort">${I('menu')}</button></div>
  <div class="chips" style="margin:10px 0 4px" id="fchips"></div>
  <div class="tbl"><div class="th"><span>#</span><span>Product</span><span>${FEED?'Price':'Est. Profit'}</span><span>${FEED?'Change':'Trend'}</span></div><div id="dlist"></div></div>
@@ -598,7 +601,7 @@ function fillLive(){const s=cur(),q=(s.q||'').toLowerCase().trim(),g=s.game||'Al
  const ch=p=>chg(p)??-999;L.sort({trend:(a,b)=>a.rank-b.rank,price:(a,b)=>market(b.p).avg-market(a.p).avg,c30:(a,b)=>ch(b.p)-ch(a.p),c7:(a,b)=>(b.p.c7??-999)-(a.p.c7??-999),drop:(a,b)=>ch(a.p)-ch(b.p),profit:(a,b)=>(b.p.shelf>0?analyze(b.p,b.p.shelf).net:-1e9)-(a.p.shelf>0?analyze(a.p,a.p.shelf).net:-1e9)}[sort]);
  const n=s.n||40;
  $('#fchips').innerHTML=`<span class="chip on">${esc(g==='All'?'Everything':g)}</span><span class="chip">Sort: ${{trend:'Trending',price:'Price',c30:'30-day rise',c7:'7-day rise',drop:'Biggest drops',profit:'Profit'}[sort]}</span><span class="small dim" style="align-self:center">${L.length} items</span>`;
- $('#dlist').innerHTML=L.length?L.slice(0,n).map(({p,rank})=>{const c=chg(p);return `<button class="tr5" data-a="detail" data-id="${p.id}"><span class="mute">${rank}</span><span class="row" style="gap:10px"><span class="art">${art(p)}</span><span><span class="nm">${esc(p.name)}</span><span class="small dim">${esc(grp(p))} · ${p.live?'<span class="g">live</span>':'researched'}</span></span></span><b class="nw">${money(market(p).avg)}</b><span class="small nw ${c==null?'mute':c>=0?'g':'r'}">${c==null?'—':(c>=0?'+':'')+Math.round(c)+'%'}</span></button>`}).join(''):`<div class="empty" style="margin:10px">No products match.</div>`;
+ $('#dlist').innerHTML=L.length?L.slice(0,n).map(({p,rank})=>{const c=chg(p);return `<button class="tr5" data-a="detail" data-id="${p.id}"><span class="mute">${rank}</span><span class="row" style="gap:10px"><span class="art">${art(p)}</span><span><span class="nm">${esc(p.name)}</span><span class="small dim">${esc(grp(p))} · ${p.live?'<span class="g">live</span>':'<span class="y">not live</span>'}</span></span></span><b class="nw">${money(market(p).avg)}</b><span class="small nw ${c==null?'mute':c>=0?'g':'r'}">${c==null?'—':(c>=0?'+':'')+Math.round(c)+'%'}</span></button>`}).join(''):`<div class="empty" style="margin:10px">No products match.</div>`;
  $('#dmore').innerHTML=L.length>n?`<button class="btn out" data-a="more500" style="margin-top:10px">Show more (${L.length-n} left)</button>`:''}
 function fillTop500(){if(FEED)return fillLive();const s=cur(),q=(s.q||'').toLowerCase().trim(),cat=s.cat||'All',sort=s.sort||'rank';
  let L=ranked().filter(x=>(cat==='All'||x.p.cat===cat)&&(!q||x.p.name.toLowerCase().includes(q)||x.p.cat.toLowerCase().includes(q)||x.p.brand.toLowerCase().includes(q)));
@@ -745,6 +748,10 @@ V.settings=()=>{header('Settings');return `<form id="sf"><label class="lbl" for=
  <p class="small mute" style="margin-top:-4px">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and paste it here. It's saved only on this device. On Google's free tier, photos you send may be used to improve their products.</p>
  <label class="lbl" for="sgk">Gemini API key</label><input class="inp" id="sgk" type="password" autocomplete="off" value="${esc(settings.gkey||'')}" placeholder="Paste key">
  <label class="lbl" for="sgm">Model</label><input class="inp" id="sgm" value="${esc(settings.gmodel||'gemini-flash-latest')}">
+ <h2>eBay listings (optional, free)</h2>
+ <p class="small mute" style="margin-top:-4px">Your eBay comps server address (Cloudflare Worker) and its app key. Setup steps are in the repo's <b>ebay-worker</b> folder.</p>
+ <label class="lbl" for="seu">eBay server URL</label><input class="inp" id="seu" inputmode="url" autocomplete="off" value="${esc(settings.ebayProxy||'')}" placeholder="https://scoutora-ebay.yourname.workers.dev">
+ <label class="lbl" for="sek">App key</label><input class="inp" id="sek" type="password" autocomplete="off" value="${esc(settings.ebayKey||'')}">
  <button class="btn pri" type="submit" style="margin-top:14px">Save Settings</button></form>`};
 
 V.more=()=>{header();return `<h1>More</h1><div class="stack">
@@ -809,7 +816,7 @@ V.lookup=s=>{header(s.code?'Barcode Lookup':s.ai?'AI Result':'Add a Product');
  <div class="two"><div><label class="lbl" for="lkp">Your cost ($)</label><input class="inp" id="lkp" type="number" inputmode="decimal" min="0" step="0.01"></div><div><label class="lbl" for="lke">Usually sells for ($)</label><input class="inp" id="lke" type="number" inputmode="decimal" min="0" step="0.01"></div></div>
  <p id="lkerr" class="r small" role="alert"></p><button class="btn pri" type="submit">${I('search')}Check Profit</button></form>`};
 async function lookupCode(s){s.loading=true;for(const h of ['world.openproductsfacts.org','world.openfoodfacts.org']){try{const r=await fetch(`https://${h}/api/v2/product/${encodeURIComponent(s.code)}.json?fields=product_name,brands,image_front_url`);if(!r.ok)continue;const j=await r.json();if(j.status===1&&j.product&&j.product.product_name){s.found={name:j.product.product_name,brand:j.product.brands||'',img:j.product.image_front_url||'',db:h.includes('food')?'Open Food Facts':'Open Products Facts'};break}}catch(e){}}
- s.loading=false;if(cur()===s)render()}
+ s.loading=false;if(cur()!==s)return;if(settings.ebayProxy){stack.pop();return go('auto',{code:s.code,found:s.found})}render()}
 function matchCatalog(q){const t=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2);const qa=new Set(t(q));if(!qa.size)return[];
  return PRODUCTS.map(p=>{const pa=t(p.name+' '+p.brand);const hit=pa.filter(w=>qa.has(w)).length;return{p,sc:hit/Math.max(3,Math.min(pa.length,qa.size))}}).filter(x=>x.sc>=.34).sort((a,b)=>b.sc-a.sc).slice(0,3).map(x=>x.p)}
 async function aiIdentify(s){const b=$('#aiBtn');if(b){b.disabled=true;b.textContent='Identifying…'}
@@ -820,6 +827,54 @@ async function aiIdentify(s){const b=$('#aiBtn');if(b){b.disabled=true;b.textCon
   if(exact){stack.pop();return go('analyzing',{pid:exact.id,photo:s.photo,cost:exact.shelf})}
   stack.pop();go('lookup',{photo:s.photo,ai,matches:matchCatalog((ai.name||'')+' '+(ai.brand||'')),code:bc&&bc.length>=8?bc:''})}
  catch(e){toast('AI could not identify it: '+String(e.message||e).slice(0,80));if(b){b.disabled=false;b.textContent='Identify with AI'}}}
+/* ---------- AUTO SCAN: photo -> identify -> price -> profit (no typing) ---------- */
+const EBAY_CUT=.85; // asking prices run above sold prices; estimate conservatively
+async function gemini(parts){const model=(settings.gmodel||'gemini-flash-latest').trim();
+ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})});
+ const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('AI error '+r.status));return JSON.parse(j.candidates[0].content.parts[0].text)}
+async function ebay(path,opt){const base=(settings.ebayProxy||'').replace(/\/+$/,'');if(!base)return null;
+ const r=await fetch(base+path,{...opt,headers:{'Content-Type':'application/json','X-App-Key':settings.ebayKey||'',...(opt&&opt.headers||{})}});const j=await r.json();if(!r.ok)throw new Error(j.error||('eBay '+r.status));return j}
+function compStats(items){const ps=items.map(i=>i.price+(i.ship||0)).filter(v=>v>0).sort((a,b)=>a-b);if(!ps.length)return null;
+ const lo=Math.floor(ps.length*.1),hi=Math.ceil(ps.length*.9),core=ps.slice(lo,Math.max(hi,lo+1));const med=core[Math.floor(core.length/2)];
+ return{n:ps.length,low:core[0],med,high:core[core.length-1],est:+(med*EBAY_CUT).toFixed(2)}}
+function strongMatch(q){const t=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2);const qa=new Set(t(q));if(qa.size<2)return null;
+ let best=null;for(const p of PRODUCTS){if(p.custom)continue;const pa=t(p.name);const hit=pa.filter(w=>qa.has(w)).length,sc=hit/Math.max(pa.length,1);if(sc>=.75&&hit>=3&&(!best||sc>best.sc))best={p,sc}}return best&&best.p}
+V.auto=s=>{header();if(!s.started){s.started=true;setTimeout(()=>autoRun(s),50)}
+ return `${s.photo?`<div class="art big" style="max-width:150px;margin-top:10px">${art(null,s.photo)}</div>`:'<div class="ring">'+I('box','style="color:var(--vio2)"')+'</div>'}<h1 style="text-align:center;font-size:26px">Analyzing Item…</h1>
+ <div class="card steps" style="margin-top:16px">${['Identifying item',settings.ebayProxy?'Pulling eBay listings':'Estimating resale value','Reading the price tag','Calculating profit'].map(t=>`<div><span class="dot"></span>${t}</div>`).join('')}</div><p class="small dim" style="text-align:center" id="amsg"></p>`};
+async function autoRun(s){const tick=i=>{const d=document.querySelectorAll('.steps div')[i];if(d){d.classList.add('ok');d.querySelector('.dot').innerHTML=I('check')}};
+ const live=()=>cur()===s;
+ try{let ai=null,comps=null,name='',brand='',cat='Other',code=s.code||'';
+  const b64=s.photo?s.photo.split(',')[1]:null;
+  const tasks=[];
+  if(b64&&settings.gkey)tasks.push(gemini([{text:'You help a reseller price items. Look at the photo and reply with JSON only: {"name": the exact product name including edition, set, model, size or colorway when visible (short, how it would be titled on eBay), "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if a barcode is readable else "", "price_tag": the store price on a visible price tag or sticker as a number, else null, "resale_low": typical recent eBay SOLD price in USD for this item in the pictured condition (number), "resale_high": number, "confidence": 0-1}.'},{inline_data:{mime_type:'image/jpeg',data:b64}}]).then(r=>ai=r).catch(e=>{if(!settings.ebayProxy)throw e}));
+  if(b64&&settings.ebayProxy)tasks.push(ebay('/image',{method:'POST',body:JSON.stringify({image:b64})}).then(r=>comps=r).catch(()=>{}));
+  if(code&&settings.ebayProxy)tasks.push(ebay('/search?gtin='+encodeURIComponent(code)).then(r=>{if(r&&r.items&&r.items.length)comps=r}).catch(()=>{}));
+  await Promise.all(tasks);
+  if(ai){name=ai.name||'';brand=ai.brand||'';cat=CATS_ALL.includes(ai.category)?ai.category:'Other';const bc=String(ai.barcode||'').replace(/\D/g,'');if(bc.length>=8)code=code||bc}
+  if(!name&&s.found)name=s.found.name,brand=s.found.brand||'';
+  if(!name&&comps&&comps.items&&comps.items[0])name=comps.items[0].title;
+  if(!name)throw new Error('Could not tell what this is. Try a clearer photo of the front or the barcode.');
+  tick(0);if(!live())return;
+  // a known product? use Scoutora's own (live) prices
+  const known=(code&&PRODUCTS.find(p=>p.upc===code))||strongMatch(name+' '+brand);
+  if(settings.ebayProxy&&(!comps||!comps.items||!comps.items.length)){try{comps=await ebay('/search?q='+encodeURIComponent(name))}catch(e){}}
+  tick(1);
+  const tag=ai&&+ai.price_tag>0?+ai.price_tag:0;tick(2);
+  if(known&&!(comps&&comps.items&&comps.items.length)){tick(3);if(!live())return;stack.pop();return go('result',{pid:known.id,photo:s.photo,cost:tag||known.shelf||0,fresh:true})}
+  const st=comps&&comps.items?compStats(comps.items):null;
+  let est=0,src='';
+  if(st){est=st.est;src=`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`}
+  else if(ai&&+ai.resale_low>0){est=+(((+ai.resale_low)+(+ai.resale_high||+ai.resale_low))/2).toFixed(2);src=`AI estimate (Gemini): usually sells for ${money(ai.resale_low)}–${money(ai.resale_high||ai.resale_low)}. Check eBay sold before buying.`}
+  else{src='No price found automatically. Check eBay sold.'}
+  const p=makeCustom({name,brand,cat,upc:code,cost:tag,est,img:(comps&&comps.items&&comps.items[0]&&comps.items[0].img)||'',src});
+  p.comps=comps&&comps.items?comps.items.slice(0,12):null;p.stats=st;p.aiConf=ai&&ai.confidence;CUSTOM[p.id]=p;saveCustom();
+  tick(3);if(!live())return;await new Promise(r=>setTimeout(r,250));stack.pop();go('result',{pid:p.id,photo:s.photo,cost:tag,fresh:true})}
+ catch(e){if(!live())return;const m=$('#amsg');if(m)m.textContent=String(e.message||e).slice(0,140);toast('Could not finish automatically');setTimeout(()=>{if(live()){stack.pop();go(s.code?'lookup':'identify',{photo:s.photo,code:s.code,msg:String(e.message||e).slice(0,140)})}},1800)}}
+const compsCard=p=>p.comps&&p.comps.length?`<div class="card" style="margin-top:10px"><div class="row"><b class="sp">eBay listings right now</b>${p.stats?`<span class="small mute">${p.stats.n} found</span>`:''}</div>
+ ${p.stats?`<div class="hl3" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Low</small><b>${money(p.stats.low)}</b></div><div><small>Typical</small><b>${money(p.stats.med)}</b></div><div><small>High</small><b>${money(p.stats.high)}</b></div></div>`:''}
+ <div class="hscroll" style="margin-top:10px">${p.comps.map(c=>`<a class="comp" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(c.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(c.price)}</b><span class="small mute">${c.ship?'+'+money(c.ship)+' ship':'Free ship'}</span><span class="ct">${esc(c.title)}</span><span class="small dim">${esc(c.cond||'')}</span></a>`).join('')}</div>
+ <p class="small dim" style="margin:6px 0 0">Asking prices, not sold prices.</p></div>`:'';
 /* ---------- CAMERA BARCODE ---------- */
 let camStop=null;
 async function camScan(){const el=sheet(`<b style="font-size:18px">Point at the barcode</b><div class="cam"><video id="cv" playsinline muted></video><i class="aim"></i></div><p class="small mute" id="cmsg">Starting camera…</p><button class="btn out" data-x id="cclose">Cancel</button>`);
@@ -853,7 +908,7 @@ function render(){const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main
 function readPhoto(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const m=480,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
 $('#fPh').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const s=cur();if(!f||s.v!=='addinv')return;try{const ph=await readPhoto(f);keepForm(s);s.photos=[...(s.photos||[]),ph].slice(0,3);render()}catch(err){toast('Could not read that image.')}});
 $('#fBk').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>doRestore(String(r.result));r.onerror=()=>toast('Could not read that file.');r.readAsText(f)});
-['#fCam','#fLib'].forEach(id=>$(id).addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const ph=await readPhoto(f);go('identify',{photo:ph})}catch(err){toast('Could not read that image.')}}));
+['#fCam','#fLib'].forEach(id=>$(id).addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const ph=await readPhoto(f);go(settings.gkey||settings.ebayProxy?'auto':'identify',{photo:ph})}catch(err){toast('Could not read that image.')}}));
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-tab]');if(!t)return;if(t.dataset.tab)return tab(t.dataset.tab);const a=t.dataset.a,s=cur();
@@ -944,12 +999,13 @@ document.addEventListener('submit',e=>{const f=e.target,s=cur();e.preventDefault
   const fd=s.found||{};const pr=makeCustom({name,brand:fd.brand||(s.ai&&s.ai.brand)||'',cat,upc:s.code||'',cost,est,img:fd.img||'',src:'Resale value is your estimate'+(s.code?' · barcode '+s.code:'')+(fd.name?' · product info from '+fd.db:s.ai?' · name from AI (check it)':'')});
   stack.pop();return go('result',{pid:pr.id,photo:s.photo,cost,fresh:true})}
  if(f.id==='mf'){const price=parseFloat($('#mpr').value);if(!(price>=0)){$('#merr').textContent='Enter the listing price.';return}$('#merr').textContent='';Object.assign(s,{pid:$('#mp').value,price,cond:$('#mc').value,src:$('#ms').value});mktResult();$('#mres').scrollIntoView({behavior:'smooth',block:'start'});return}
- if(f.id==='sf'){const fee=parseFloat($('#sfee').value),ship=parseFloat($('#sship').value);if(!(fee>=0&&fee<=50)||!(ship>=0)){toast('Fees must be 0–50% and shipping $0 or more');return}settings={...settings,fee,ship,gkey:$('#sgk').value.trim(),gmodel:$('#sgm').value.trim()||'gemini-flash-latest'};RANK=null;store.set('settings',settings);back();toast('Settings saved')}
+ if(f.id==='sf'){const fee=parseFloat($('#sfee').value),ship=parseFloat($('#sship').value);if(!(fee>=0&&fee<=50)||!(ship>=0)){toast('Fees must be 0–50% and shipping $0 or more');return}settings={...settings,fee,ship,gkey:$('#sgk').value.trim(),gmodel:$('#sgm').value.trim()||'gemini-flash-latest',ebayProxy:$('#seu').value.trim(),ebayKey:$('#sek').value.trim()};RANK=null;store.set('settings',settings);back();toast('Settings saved')}
 });
 
 /* ---------- LIVE PRICE FEED (data/feed.json, rebuilt daily by GitHub Actions) ---------- */
 let FEED=null,FEEDLIST=[];
 const RETAIL=it=>{if(it.game!=='Pokémon'||!it.pub||Date.now()-new Date(it.pub)>400*864e5)return 0;const n=it.name;if(/Case|Half|International|Costco|Sam's|Display|Bundle \[/i.test(n))return 0;if(/Pokemon Center Elite Trainer Box/i.test(n))return 59.99;if(/Elite Trainer Box$/i.test(n))return 49.99;return 0};
+const ago=iso=>{const h=(Date.now()-new Date(iso))/36e5;return h<1?'just now':h<24?Math.round(h)+' hr ago':Math.round(h/24)+' days ago'};
 function applyFeed(f){if(!f||!Array.isArray(f.items))return;FEED=f;const ud=new Date(f.updated).toLocaleDateString('en-US',{month:'short',day:'numeric'});
  const byTcg={};PRODUCTS.forEach(p=>{if(p.tcg)byTcg[p.tcg]=p});FEEDLIST=[];
  f.items.forEach(it=>{if(!it||!Array.isArray(it.h)||!it.h.length)return;const src=`TCGplayer market price ${money(it.m)}, live, updated ${ud} (via TCGCSV)`;
@@ -958,6 +1014,8 @@ function applyFeed(f){if(!f||!Array.isArray(f.items))return;FEED=f;const ud=new 
   const id='t'+it.id;let p=PMAP[id];if(!p){const r=RETAIL(it);const c30=it.c30??0;
    p={id,name:String(it.name),brand:String(it.game),variant:String(it.set),cat:'Trading cards',upc:'',msrp:r,shelf:r,start:it.m,end:it.m,demand:c30>10?3:c30>-10?2:1,speed:2,comp:2,rate:'Estimate from live market data',hue:200,shape:'box',img:String(it.img||''),feedRank:true};PRODUCTS.push(p);PMAP[id]=p}
   Object.assign(p,common,{end:it.m});delete HIST[id];FEEDLIST.push(p)});
+ (f.ebay||[]).forEach(e=>{const p=PMAP[e.id];if(!p||!Array.isArray(e.h)||!e.h.length)return;
+  Object.assign(p,{live:true,liveH:e.h,end:e.est,c7:e.c7,c30:e.c30,c90:null,lo:e.low,ebay:e,src:`eBay live: ${e.n} listings, typical asking ${money(e.ask)} (shown as ${money(e.est)} likely sold). Updated ${ago(f.updated)}.`});delete HIST[p.id]});
  RANK=null;render()}
 fetch('data/feed.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(applyFeed).catch(()=>{});
 render();

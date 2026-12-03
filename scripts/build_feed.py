@@ -3,7 +3,7 @@ Runs daily on GitHub Actions (free). Pulls TCGplayer market prices for sealed
 trading-card products from TCGCSV (https://tcgcsv.com, free, no key), keeps a
 price history, and writes data/feed.json for the app.
 """
-import json, os, time, math, datetime as dt, urllib.request, io
+import json, os, time, math, base64, datetime as dt, urllib.request, urllib.parse, io
 
 GAMES = {3: "Pokémon", 71: "Lorcana", 68: "One Piece"}
 SINCE = "2023-01-01"           # sets published on/after this date
@@ -11,11 +11,15 @@ MIN_PRICE = 15                 # ignore cheap sealed items
 KEEP = 500                     # products in the feed
 HIST_DAYS = 400
 # Products also shown in the app's hand-picked Discover list: always include them
+TCG_UPDATED = ""
 PINS = {712102, 712104, 712097, 712094, 654136, 668496, 692947, 672401, 719729}
 UA = {"User-Agent": "Scoutora-feed/1.0 (github.com/Sxvyn/Scoutora)"}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HFILE = os.path.join(ROOT, "data", "history.json")
 FFILE = os.path.join(ROOT, "data", "feed.json")
+WFILE = os.path.join(ROOT, "data", "watchlist.json")
+EFILE = os.path.join(ROOT, "data", "ebay_history.json")
+EBAY_CUT = 0.85   # asking prices run above sold prices; store a conservative "likely sold" estimate
 
 def get(url, binary=False, tries=3):
     for i in range(tries):
@@ -71,7 +75,56 @@ def archive_prices(day, want):
                 if pid in want and x.get("marketPrice"): out[pid] = x["marketPrice"]
     return out
 
+
+def ebay_token():
+    cid, sec = os.getenv("EBAY_CLIENT_ID", ""), os.getenv("EBAY_CLIENT_SECRET", "")
+    if not cid or not sec: return None
+    req = urllib.request.Request("https://api.ebay.com/identity/v1/oauth2/token", method="POST",
+        data=b"grant_type=client_credentials&scope=" + urllib.parse.quote("https://api.ebay.com/oauth/api_scope", safe="").encode(),
+        headers={"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " + base64.b64encode(f"{cid}:{sec}".encode()).decode()})
+    with urllib.request.urlopen(req, timeout=30) as r: return json.loads(r.read())["access_token"]
+
+def ebay_prices(now):
+    """Live eBay asking prices for everything in data/watchlist.json (needs EBAY_CLIENT_ID/SECRET secrets)."""
+    token = ebay_token()
+    if not token or not os.path.exists(WFILE):
+        print("eBay: no keys yet, skipping"); return None
+    watch = json.load(open(WFILE))
+    hist = json.load(open(EFILE)) if os.path.exists(EFILE) else {}
+    stamp = now.strftime("%Y-%m-%dT%H:%M")
+    out = []
+    for w in watch:
+        p = {"limit": "50", "filter": "buyingOptions:{FIXED_PRICE},priceCurrency:USD,conditionIds:{1000}"}
+        if w.get("gtin"): p["gtin"] = w["gtin"]
+        else: p["q"] = w["q"]
+        req = urllib.request.Request("https://api.ebay.com/buy/browse/v1/item_summary/search?" + urllib.parse.urlencode(p),
+                                     headers={"Authorization": "Bearer " + token, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r: data = json.loads(r.read())
+        except Exception as e:
+            print("eBay fail", w["id"], e); continue
+        ps = sorted(float(i["price"]["value"]) + float(((i.get("shippingOptions") or [{}])[0].get("shippingCost") or {}).get("value", 0) or 0)
+                    for i in data.get("itemSummaries", []) if i.get("price"))
+        if len(ps) < 3: continue
+        core = ps[int(len(ps) * .1): max(int(len(ps) * .9), int(len(ps) * .1) + 1)]
+        med = core[len(core) // 2]
+        h = hist.setdefault(w["id"], {}); h[stamp] = round(med * EBAY_CUT, 2)
+        keys = sorted(h)[-400:]; hist[w["id"]] = h = {k: h[k] for k in keys}
+        def ch(hours):
+            target = (now - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M")
+            past = [k for k in keys if k <= target]
+            return round((h[keys[-1]] - h[past[-1]]) / h[past[-1]] * 100, 1) if past else None
+        out.append({"id": w["id"], "est": h[keys[-1]], "ask": round(med, 2), "low": round(core[0], 2), "high": round(core[-1], 2),
+                    "n": data.get("total", len(ps)), "c7": ch(24 * 7), "c30": ch(24 * 30), "h": [[k, h[k]] for k in keys]})
+        time.sleep(0.2)
+    json.dump(hist, open(EFILE, "w"), separators=(",", ":"))
+    print("eBay priced:", len(out))
+    return out
+
 def main():
+    global TCG_UPDATED
+    try: TCG_UPDATED = urllib.request.urlopen(urllib.request.Request("https://tcgcsv.com/last-updated.txt", headers=UA), timeout=20).read().decode().strip()
+    except Exception: TCG_UPDATED = ""
     today = dt.date.today()
     prods, prices = catalog()
     print("sealed products with prices:", len(prices))
@@ -116,7 +169,13 @@ def main():
     items = items[:KEEP] + [i for i in items[KEEP:] if i["id"] in PINS]
     os.makedirs(os.path.dirname(FFILE), exist_ok=True)
     json.dump({str(k): v for k, v in hist.items()}, open(HFILE, "w"), separators=(",", ":"))
-    json.dump({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+    now = dt.datetime.now(dt.timezone.utc)
+    try: eb = ebay_prices(now)
+    except Exception as e: print("eBay error", e); eb = None
+    if eb is None and os.path.exists(FFILE):   # keep the last eBay prices if this run couldn't refresh them
+        try: eb = json.load(open(FFILE)).get("ebay")
+        except Exception: eb = None
+    json.dump({"updated": now.strftime("%Y-%m-%dT%H:%MZ"), "tcg_source_updated": TCG_UPDATED, "ebay": eb or [],
                "source": "TCGplayer market prices via TCGCSV (tcgcsv.com)", "games": list(GAMES.values()),
                "items": items}, open(FFILE, "w"), separators=(",", ":"), ensure_ascii=False)
     print("feed items:", len(items))
