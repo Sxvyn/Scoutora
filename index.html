@@ -747,7 +747,8 @@ V.more=()=>{header();return `<h1>More</h1><div class="stack">
  <button class="opt" data-a="profit">${I('bars')}Profit Tracker<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="mkt">${I('monitor')}Marketplace Scanner<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="backup">${I('copy')}Back Up &amp; Restore<span class="sp"></span>${I('chev')}</button>
- ${isInstalled()?'':`<button class="opt pri" data-a="install">${I('plus')}Install Scoutora on this phone<span class="sp"></span>${I('chev')}</button>`}
+ ${inApp?'':`<a class="opt pri" href="${APK}" style="text-decoration:none">${I('plus')}<span>Download Android app (APK)<br><span class="small" style="font-weight:500;opacity:.85">Free · open the file and tap Install</span></span><span class="sp"></span>${I('chev')}</a>`}
+ ${isInstalled()?'':`<button class="opt" data-a="install">${I('home')}Or add to home screen<span class="sp"></span>${I('chev')}</button>`}
  <button class="opt" data-a="settings">${I('gear')}Settings<span class="sp"></span><span class="mute small">${settings.fee}% · ${money(settings.ship)}</span>${I('chev')}</button>
  <div class="opt">${I('glass')}<span>Meta Glasses<br><span class="small dim" style="font-weight:500">Not connected · coming later</span></span></div>
  <button class="opt" data-a="reset" style="color:var(--red)">${I('trash')}Reset to example data<span class="sp"></span></button></div>
@@ -828,7 +829,9 @@ async function camScan(){const el=sheet(`<b style="font-size:18px">Point at the 
  }catch(e){done=true;camStop&&camStop();msg.textContent="Camera isn't available here. It works in the installed app on your phone (allow camera access when asked). You can still type the barcode."}}
 /* ---------- INSTALL ---------- */
 let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
-const isInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const inApp=/ScoutoraApp/.test(navigator.userAgent);
+const isInstalled=()=>inApp||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const APK='https://github.com/Sxvyn/Scoutora/releases/latest/download/Scoutora.apk';
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$|netlify\.app$|pages\.dev$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
 /* ---------- sheets ---------- */

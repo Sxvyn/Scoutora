@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.sxvyn.scoutora'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.sxvyn.scoutora'
+        minSdk 24
+        targetSdk 35
+        versionCode((project.findProperty('versionCode') ?: '1') as int)
+        versionName "1.0." + (project.findProperty('versionCode') ?: '1')
+    }
+    signingConfigs {
+        release {
+            // Key comes from GitHub secrets (never stored in the repo). See .github/workflows/android.yml
+            def ks = System.getenv('SCOUTORA_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('SCOUTORA_KEY_PASSWORD')
+                keyAlias 'scoutora'
+                keyPassword System.getenv('SCOUTORA_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig System.getenv('SCOUTORA_KEYSTORE') ? signingConfigs.release : signingConfigs.debug }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.activity:activity:1.9.3' }
