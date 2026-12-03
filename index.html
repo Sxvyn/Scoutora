@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scoutora</title>
+<meta name="theme-color" content="#0a0910">
+<meta name="description" content="Free resale sourcing assistant: scan, check profit, track inventory.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scoutora">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: premium dark resale tool, fast to read in a store aisle
+   IDEA: the user's own Scoutora reference screens, rebuilt as a working app
+   PICTURE: each screen's main card (scan button, buy verdict, totals) is the picture
+   COLOUR and TYPE: black/charcoal, violet accent, green profit, red drops; Inter
+   LAYOUT: phone column, sticky header, 5-tab bottom nav */
+:root{color-scheme:dark;--bg:#07060b;--bg2:#0f0d16;--card:#15131d;--card2:#1c1927;--line:#2a2638;--ink:#f4f2fa;--mute:#a7a2b8;--dim:#736e86;--vio:#8b5cf6;--vio2:#a78bfa;--vioD:#5b2fd6;--grn:#3ee07a;--grnD:#0f3b22;--yel:#f5c542;--red:#ff5a5f;--redD:#3d1416}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 60% at 50% 0%,#1a1030 0%,var(--bg) 55%);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--vio2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:440px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;position:relative;background:linear-gradient(180deg,rgba(20,14,34,.9),rgba(7,6,11,.96) 340px);box-shadow:0 0 0 1px #1d1a27}
+.top{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:10px 12px;background:rgba(9,8,14,.86);backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:22px;letter-spacing:-.01em}
+.brand svg{width:28px;height:28px}
+.ttl{text-align:center;font-weight:700;font-size:18px}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink)}
+.ib:hover{background:var(--card)}
+.ib svg{width:22px;height:22px}
+main{flex:1;padding:6px 16px 110px;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:rgba(10,9,15,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border-radius:14px;color:var(--mute);font-size:11.5px;font-weight:500}
+.nav button svg{width:22px;height:22px}
+.nav button.on{color:#fff;background:linear-gradient(180deg,#6d3cf0,#4c22c4);box-shadow:0 0 18px rgba(139,92,246,.45)}
+h1{font-size:30px;line-height:1.1;margin:10px 0 6px;letter-spacing:-.02em}
+h2{font-size:18px;margin:22px 0 10px}
+.sub{color:var(--mute);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.glow{border-color:#5b3bb0;box-shadow:0 0 0 1px rgba(139,92,246,.25),0 0 24px rgba(139,92,246,.18)}
+.row{display:flex;align-items:center;gap:12px}
+.sp{flex:1}
+.mute{color:var(--mute)}.dim{color:var(--dim)}.g{color:var(--grn)}.r{color:var(--red)}.y{color:var(--yel)}
+.small{font-size:12.5px}
+.nw{white-space:nowrap}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:14px;font-weight:600;font-size:16px;padding:0 16px}
+.btn svg{width:20px;height:20px}
+.pri{background:linear-gradient(180deg,#7c4dff,#5b2fd6);color:#fff;box-shadow:0 6px 22px rgba(124,77,255,.35)}
+.pri:active{transform:scale(.99)}
+.out{border:1.5px solid #3a3550;color:var(--ink);background:transparent}
+.out:hover{border-color:var(--vio2)}
+.stack>*+*{margin-top:10px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-g{background:#1b5e35;color:#c9ffd9}.p-v{background:#4b2aa8;color:#e7dcff}.p-y{background:#5a4610;color:#ffe9a8}.p-r{background:#5e1b1e;color:#ffd0d1}.p-n{background:#2a2638;color:var(--mute)}
+.lbl{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
+.inp{width:100%;min-height:48px;border-radius:12px;border:1px solid #34304a;background:#110f18;padding:10px 14px;font-size:16px}
+.inp:focus{border-color:var(--vio);outline:0}
+.sample{font-size:11.5px;color:var(--dim);display:flex;gap:6px;align-items:center;margin:8px 0}
+.sample b{color:var(--yel);font-weight:600;white-space:nowrap;flex:none}
+.sample{align-items:flex-start}
+.src{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#110f18;border:1px solid var(--line);font-size:12.5px;color:var(--mute)}.src svg{flex:none;margin-top:2px;color:var(--vio2)}.src b{color:var(--ink);font-weight:600}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);opacity:0;background:#241f35;border:1px solid #4a3c7a;padding:10px 16px;border-radius:12px;font-weight:500;transition:.25s;z-index:20;pointer-events:none;max-width:90%}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.sheet{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:440px;background:var(--bg2);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+.art{border-radius:14px;overflow:hidden;flex:none;background:#eee;display:block}
+.art{position:relative}.art img,.art svg{width:100%;height:100%;object-fit:cover;display:block}
+.art img.real{position:absolute;inset:0;object-fit:contain;background:#fff;padding:6%}
+</style>
+
+<div class="app">
+  <header class="top" id="top"></header>
+  <main id="main"><p class="mute">Loading Scoutora…</p></main>
+  <nav class="nav" id="nav" aria-label="Main"></nav>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fLib" accept="image/*" hidden>
+<input type="file" id="fPh" accept="image/*" hidden>
+<input type="file" id="fBk" accept=".json,application/json,text/plain" hidden>
+
+<style>
+/* Home */
+.hero{display:block;width:100%;text-align:center;padding:22px 16px;border-radius:22px;background:linear-gradient(160deg,#8b5cf6,#5a2bd0 70%);box-shadow:0 0 0 1px #a98bff55,0 12px 34px rgba(124,77,255,.35);color:#fff}
+.hero .h{display:flex;align-items:center;justify-content:center;gap:12px;font-size:26px;font-weight:700}
+.hero svg{width:36px;height:36px}
+.hero p{margin:6px 0 0;opacity:.88}
+.mkt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;margin-top:12px;padding:16px;border-radius:20px;background:linear-gradient(160deg,#2a1a52,#1a1230);border:1px solid #5b3bb0}
+.mkt svg{width:40px;height:40px;flex:none}
+.mkt b{font-size:19px;display:block}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:94px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-weight:500}
+.tile svg{width:28px;height:28px}
+.tile.hl{border:1.5px solid #9a7bff;box-shadow:0 0 18px rgba(139,92,246,.3)}
+.badge{position:absolute;top:-8px;right:12px;background:var(--vio);color:#fff;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.stats>div+div{border-left:1px solid var(--line)}
+.stats small{display:block;color:var(--mute);font-size:12px}
+.stats b{font-size:clamp(16px,5vw,20px)}
+.hscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.hscroll>button{flex:none;width:118px;scroll-snap-align:start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.hscroll .art{width:100%;height:84px;margin-bottom:6px}
+.hscroll b{display:block;font-size:12.5px;font-weight:600;line-height:1.25;height:32px;overflow:hidden}
+.empty{padding:18px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:14px}
+</style>
+
+<style>
+/* Scan */
+.frame{position:relative;width:190px;height:170px;margin:18px auto 22px;display:grid;place-items:center;border-radius:24px;background:radial-gradient(circle,#2a1b4d 0%,transparent 70%)}
+.frame svg.cam{width:78px;height:78px}
+.frame i{position:absolute;width:46px;height:46px;border:4px solid var(--vio2);filter:drop-shadow(0 0 8px var(--vio))}
+.frame i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+.frame i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+.frame i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 14px}
+.frame i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 14px 0}
+.opt{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:0 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:16px;text-align:left}
+.opt svg{width:26px;height:26px;flex:none}
+.opt.pri{border:0}
+.opt .sp+svg{width:18px;height:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 12px;border-radius:99px;background:var(--card2);border:1px solid var(--line);font-size:13px}
+.chip.on{background:var(--vio);border-color:var(--vio);color:#fff}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pick button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;font-size:12px;font-weight:500;text-align:left;line-height:1.25}
+.pick .art{width:100%;aspect-ratio:1;margin-bottom:6px}
+.ring{width:190px;height:190px;margin:30px auto 26px;position:relative;display:grid;place-items:center}
+.ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:6px solid #2a2340;border-top-color:var(--vio2);border-right-color:var(--vio);animation:spin 1.1s linear infinite;filter:drop-shadow(0 0 10px var(--vio))}
+.ring svg{width:70px;height:70px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.steps div{display:flex;align-items:center;gap:12px;padding:9px 0;color:var(--dim);transition:color .2s}
+.steps div.ok{color:var(--ink)}
+.steps .dot{width:24px;height:24px;border-radius:50%;border:2px dashed #4a4560;flex:none;display:grid;place-items:center}
+.steps .ok .dot{border:0;background:var(--grn);color:#062}
+.steps .dot svg{width:14px;height:14px}
+</style>
+
+<style>
+/* Results */
+.prod{display:flex;gap:14px;align-items:center}
+.prod .art{width:104px;height:104px}
+.prod h3{margin:0 0 3px;font-size:18px;line-height:1.2}
+.verdict{display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px;border-radius:16px}
+.verdict svg{width:34px;height:34px;flex:none}
+.verdict b{font-size:24px;display:block;line-height:1.1}
+.v-buy{background:linear-gradient(160deg,#0f3b22,#0b2a19);border:1px solid #1f7a45}.v-buy svg,.v-buy b{color:var(--grn)}
+.v-good{background:linear-gradient(160deg,#173a22,#11261a);border:1px solid #2a6a41}.v-good svg,.v-good b{color:#8ef0a8}
+.v-risky{background:linear-gradient(160deg,#3b3010,#261f0b);border:1px solid #7a6420}.v-risky svg,.v-risky b{color:var(--yel)}
+.v-avoid{background:linear-gradient(160deg,#3d1416,#260c0e);border:1px solid #7a2a2e}.v-avoid svg,.v-avoid b{color:var(--red)}
+.score{text-align:center;flex:none}
+.score small{display:block;font-size:11.5px;font-weight:600;color:var(--mute)}
+.score span{display:inline-block;margin-top:3px;padding:4px 12px;border-radius:12px;font-size:22px;font-weight:800;color:#fff}
+.score em{font-style:normal;font-size:13px;opacity:.8}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding:14px 4px}
+.nums>div+div{border-left:1px solid var(--line)}
+.nums small{display:block;color:var(--mute);font-size:12.5px}
+.nums b{font-size:clamp(18px,5.6vw,24px);white-space:nowrap}
+.costin{display:flex;align-items:center;justify-content:center;gap:4px}
+.costin input{width:84px;text-align:center;background:#110f18;border:1px solid #3a3550;border-radius:10px;font-size:20px;font-weight:700;padding:4px}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mini .card{display:flex;gap:10px;align-items:flex-start;padding:12px}
+.mini svg{width:24px;height:24px;flex:none;margin-top:2px}
+.mini b{display:block;font-size:19px}
+.sold{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sold span{background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-weight:600;font-size:13.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.warn{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--redD);border:1px solid #6a2428;color:#ffc9cb;font-size:13.5px}
+.warn svg{width:20px;height:20px;flex:none;color:var(--red)}
+</style>
+
+<style>
+/* Inventory + details */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+.tabs button{min-height:42px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.tabs button.on{background:linear-gradient(180deg,#7c4dff,#5b2fd6);border-color:transparent;color:#fff}
+.srch{position:relative}
+.srch svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--dim)}
+.srch .inp{padding-left:42px;border-radius:99px}
+.it{display:flex;gap:12px;width:100%;text-align:left;padding:10px;border-radius:16px;background:var(--card);border:1px solid var(--line);align-items:center}
+.it .art{width:78px;height:78px}
+.it b{font-size:15px;display:block}
+.it .ln{font-size:13px;color:var(--mute);line-height:1.5}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;margin-top:12px}
+.tot small{display:block;color:var(--mute);font-size:12px}
+.tot b{font-size:clamp(16px,5vw,19px)}
+.big{width:100%;max-width:230px;aspect-ratio:1;margin:6px auto 14px}
+.rows>div{display:flex;align-items:center;gap:12px;padding:11px 2px}
+.rows>div+div{border-top:1px solid var(--line)}
+.rows svg{width:20px;height:20px;color:var(--mute);flex:none}
+.rows span:last-child{margin-left:auto;font-weight:600;white-space:nowrap}
+.profit{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;margin-top:12px;background:linear-gradient(160deg,#0f3b22,#0a2416);border:1.5px solid var(--grn);box-shadow:0 0 20px rgba(62,224,122,.18)}
+.profit.neg{background:linear-gradient(160deg,#3d1416,#22090b);border-color:var(--red);box-shadow:none}
+.profit svg{width:34px;height:34px;color:var(--grn)}
+.profit b{font-size:26px;margin-left:auto}
+.light{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+</style>
+
+<style>
+/* Discover */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}
+.seg button{min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.seg button.on{background:linear-gradient(180deg,#7c4dff,#5b2fd6);border-color:transparent;color:#fff;box-shadow:0 0 16px rgba(124,77,255,.35)}
+.seg.sm{grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 6px;background:#100e17;padding:4px;border-radius:12px}
+.seg.sm button{min-height:34px;border:0;background:none;border-radius:9px;font-size:13px}
+.hot{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(160deg,#261a44,#15111f);border-color:#4a3590}
+.hot b{font-size:21px}
+.fire{width:40px;height:40px;flex:none;color:#ff7a3d;fill:#ff7a3d33;filter:drop-shadow(0 0 8px #ff5a1f88)}
+.t10{position:relative;display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.t10 .art{width:96px;height:96px}
+.t10>.sp>b{font-size:16px;display:block;line-height:1.25;margin-bottom:4px}
+.rk{position:absolute;top:8px;left:8px;z-index:1;background:#f5c542;color:#2a1d00;font-weight:800;font-size:13px;padding:2px 7px;border-radius:8px}
+.t10 .rk{background:#d9d2ea;color:#1a1626}.stack>.t10:first-child .rk{background:#f5c542;color:#2a1d00}
+.kv{display:grid;grid-template-columns:auto auto;gap:1px 10px;justify-content:start;font-size:13.5px;color:var(--mute);margin-bottom:4px}
+.kv b{font-size:15px;color:var(--ink)}.kv b.g{color:var(--grn)}
+.tr{align-self:flex-start;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.tr svg{width:20px;height:20px}.tr.up{background:#123d25;color:var(--grn)}.tr.dn{background:#3d1416;color:var(--red)}
+.fbtn{border:1px solid var(--line);background:var(--card);border-radius:99px;flex:none}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:8px}
+.th,.tr5{display:grid;grid-template-columns:30px minmax(0,1fr) auto 30px;gap:8px;align-items:center;padding:8px 12px}
+.th{font-size:12.5px;color:var(--mute);font-weight:600;background:#110f18}
+.tr5{width:100%;text-align:left;border-top:1px solid var(--line);min-height:64px}
+.tr5:hover{background:#1a1724}
+.tr5 .art{width:46px;height:46px;border-radius:10px}
+.tr5 .nm{display:block;font-weight:600;font-size:14px;line-height:1.25}
+.lv{display:inline-flex;gap:2px;align-items:flex-end;height:11px;margin-left:4px;vertical-align:-1px}
+.lv i{width:3px;background:#3a3550;border-radius:1px}.lv i:nth-child(1){height:5px}.lv i:nth-child(2){height:8px}.lv i:nth-child(3){height:11px}
+.lv.l1 i:nth-child(1){background:var(--red)}.lv.l2 i:nth-child(-n+2){background:var(--yel)}.lv.l3 i{background:var(--grn)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cat{display:flex;flex-direction:column;gap:4px;text-align:left;padding:10px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.cat .art{width:100%;height:90px;margin-bottom:4px}
+.loc{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:12px;padding:0 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:500}
+.st{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;min-height:68px}
+.st+.st{border-top:1px solid var(--line)}.st:hover{background:#1a1724}
+.logo{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex:none;border:2px solid #ffffff22}
+a.btn{text-decoration:none}
+.bell{position:relative}.bell i{position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #0a0910}
+.thumbs{display:flex;gap:8px;justify-content:center;margin-top:-4px}
+.th{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card);flex:none}
+.th img{width:100%;height:100%;object-fit:cover}.th button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;background:#000a;color:#fff;font-size:16px;line-height:1}
+.th.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;color:var(--mute);border-style:dashed}.th.add svg{width:20px;height:20px}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:6px 0 14px;border-radius:16px}
+.gi{position:relative;flex:0 0 100%;scroll-snap-align:center;aspect-ratio:1;max-height:280px;border-radius:16px;overflow:hidden;background:#fff}
+.gi img{width:100%;height:100%;object-fit:cover}.cnt{position:absolute;right:10px;bottom:10px;background:#000a;color:#fff;padding:2px 9px;border-radius:99px;font-size:12px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.kpis .card{padding:12px}.kpis small{display:block;color:var(--mute);font-size:12.5px}.kpis b{font-size:19px}
+.mbars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end;text-align:center}
+.mb{display:flex;flex-direction:column;align-items:center;gap:4px}.mv{font-size:11px;font-weight:600;min-height:15px;white-space:nowrap}
+.bar{width:70%;height:110px;display:flex;align-items:flex-end;background:#110f18;border-radius:8px;overflow:hidden}.bar i{display:block;width:100%;border-radius:8px 8px 0 0;min-height:0}
+.crow{padding:8px 0}.crow+.crow{border-top:1px solid var(--line)}
+.cbar{display:flex;height:8px;border-radius:99px;background:#110f18;overflow:hidden;margin-top:6px}.cbar i{background:var(--grn)}.cbar i.e{background:#5b4a9a}
+.links{margin-top:10px}.links .chips{margin-top:6px}a.chip{text-decoration:none;color:var(--ink)}
+.cam{position:relative;margin:12px 0;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3}.cam video{width:100%;height:100%;object-fit:cover}
+.aim{position:absolute;left:12%;right:12%;top:38%;bottom:38%;border:3px solid var(--vio2);border-radius:12px;box-shadow:0 0 0 999px #0006}
+.lnk{color:var(--vio2);text-decoration:underline;padding:0;font-size:inherit}
+a{color:var(--vio2)}
+/* Product detail */
+.star{color:var(--vio2);border:1px solid #4a3c7a;flex:none;align-self:flex-start}.star.on svg{fill:var(--vio2)}
+.fig{position:relative;height:230px;margin-top:6px;touch-action:pan-y}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;width:120px;background:#241f35;border:1px solid #5b3bb0;border-radius:10px;padding:5px 8px;pointer-events:none;font-size:12px}
+.tip b{display:block;font-size:15px}.tip span{color:var(--mute)}
+.legend{display:flex;gap:16px;color:var(--mute);margin:4px 0 8px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.legend i.dash{background:repeating-linear-gradient(90deg,#e8e4f2 0 4px,transparent 4px 7px)}
+.hl3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.hl3>div{background:#110f18;border:1px solid var(--line);border-radius:12px;padding:8px 2px}
+.hl3 small{display:block;color:var(--mute);font-size:11.5px}.hl3 b{font-size:clamp(13px,4vw,16px)}
+.ins{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ins .card{padding:12px}.ins small{display:block;color:var(--mute);font-size:12.5px}.ins b{display:block;font-size:17px}
+.bk>div{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-top:1px solid var(--line)}
+.bk>div:first-child{border-top:0}.bk b{white-space:nowrap}
+.hlrow{background:#1d1830;border-radius:10px;padding:10px 10px!important;border-top:0!important}
+.tot2 span,.tot2 b{color:var(--grn);font-weight:700;font-size:18px}
+</style>
+<script>
+{
+/* ---------- icons ---------- */
+const P={
+home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/>',
+tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.6"/>',
+box:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+cam:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/>',
+img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
+bar:'<path d="M4 5v14M7 5v14M10 5v14M14 5v14M17 5v14M20 5v14"/>',
+glass:'<circle cx="6.5" cy="13" r="3.5"/><circle cx="17.5" cy="13" r="3.5"/><path d="M10 13h4M3 13l1-5M21 13l-1-5"/>',
+chev:'<path d="M9 5l7 7-7 7"/>',back:'<path d="M15 5l-7 7 7 7"/>',
+bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+star:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/>',
+share:'<path d="M12 15V3M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',
+plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+cart:'<path d="M3 4h2l2.4 11h10.4L20 7H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+bars:'<path d="M5 20v-5M12 20V9M19 20V4"/>',
+up:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',down:'<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
+edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
+heart:'<path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+truck:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+coins:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+fire:'<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-9-1 2-2 3-3.5 3.5C11 7 11 4 9 2c0 4-4 7-4 13a7 7 0 0 0 7 7z"/>'
+};
+const I=(n,extra='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${P[n]}</svg>`;
+const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><path d="M5 17.5L17.5 5H27v9.5L14.5 27z" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linejoin="round"/><circle cx="21.5" cy="10.5" r="2.2" fill="#c4b5fd"/></svg>`;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=(v,sign)=>{const n=Number(v)||0;const s=(Math.abs(n)>=1000?Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}):Math.abs(n).toFixed(2));return (n<0?'-':(sign&&n>0?'+':''))+'$'+s};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const fmtDate=s=>{if(!s)return '—';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const store={get(k,d){try{const v=localStorage.getItem('scoutora2.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('scoutora2.'+k,JSON.stringify(v));return true}catch(e){return false}}};
+let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)};
+
+/* ---------- SAMPLE DATA SERVICE (swap for real APIs in Phase 6) ---------- */
+const LVL=['','Low','Medium','High'];
+/* REAL TRENDING PRODUCTS (researched Dec 3 2026). msrp/shelf/end = researched; start = earlier researched price where known.
+   Price history between start and end is SIMULATED. demand/speed/comp are Scoutora estimates. */
+const PRODUCTS=[
+ {id:'dr-etb',img:'https://media.gamestop.com/i/gamestop/20037568',name:'Pokémon TCG Delta Reign Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • released Nov 6, 2026',cat:'Trading cards',upc:'',msrp:49.99,shelf:49.99,start:95,end:80.35,demand:3,speed:3,comp:3,rate:'High volume, newest set',hue:140,shape:'box',src:'TCGplayer market $80.35 on Nov 29, 2026 (NerdSnack)'},
+ {id:'dr-pc',name:'Delta Reign Pokémon Center Elite Trainer Box',brand:'Pokémon',variant:'Pokémon Center exclusive',cat:'Trading cards',upc:'',msrp:59.99,shelf:59.99,start:369.48,end:139.07,demand:3,speed:2,comp:2,rate:'Strong, cooling from launch',hue:150,shape:'box',src:'TCGplayer market $139.07 on Nov 29, 2026; peaked near $369 (NerdSnack)',stores:[],online:'Pokémon Center (pokemoncenter.com) only'},
+ {id:'dr-bb',img:'https://media.gamestop.com/i/gamestop/20037566',name:'Delta Reign Booster Bundle (6 packs)',brand:'Pokémon',variant:'Mega Evolution',cat:'Trading cards',upc:'',msrp:26.94,shelf:26.94,start:66.46,end:42.10,demand:3,speed:3,comp:3,rate:'High volume',hue:130,shape:'card',src:'TCGplayer market $42.10 on Nov 16, 2026; launch high $66.46 (NerdSnack)'},
+ {id:'dr-box',img:'https://media.gamestop.com/i/gamestop/20037565',name:'Delta Reign Booster Box (36 packs)',brand:'Pokémon',variant:'Mega Evolution',cat:'Trading cards',upc:'',msrp:161.64,shelf:161.64,start:238.91,end:184.63,demand:2,speed:2,comp:3,rate:'Steady',hue:120,shape:'box',src:'TCGplayer market about $184.63 on Nov 16, 2026 (NerdSnack)'},
+ {id:'pf-etb',img:'https://media.gamestop.com/i/gamestop/20027391',name:'Pokémon TCG Phantasmal Flames Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Nov 2025',cat:'Trading cards',upc:'',msrp:49.99,shelf:54.99,start:110,end:146.72,demand:3,speed:2,comp:2,rate:'Strong, rising',hue:12,shape:'box',src:'TCGplayer market $146.72 on Nov 29, 2026 (NerdSnack); Target listed $54.99',prices:{target:54.99}},
+ {id:'ah-etb',img:'https://media.gamestop.com/i/gamestop/20030564',name:'Pokémon TCG Ascended Heroes Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Jan 2026',cat:'Trading cards',upc:'',msrp:49.99,shelf:49.99,start:105,end:129.01,demand:3,speed:2,comp:2,rate:'Strong',hue:48,shape:'box',src:'TCGplayer market $129.01 on Nov 29, 2026 (NerdSnack)'},
+ {id:'pb-etb',img:'https://media.gamestop.com/i/gamestop/20034819',name:'Pokémon TCG Pitch Black Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Jul 2026',cat:'Trading cards',upc:'196214157422',msrp:49.99,shelf:49.99,start:60,end:69.64,demand:2,speed:2,comp:3,rate:'Moderate',hue:275,shape:'box',src:'TCGplayer market $69.64 on Nov 29, 2026 (NerdSnack); UPC from GameStop'},
+ {id:'po-etb',img:'https://media.gamestop.com/i/gamestop/20031957',name:'Pokémon TCG Perfect Order Elite Trainer Box',brand:'Pokémon',variant:'Mega Evolution • Mar 2026',cat:'Trading cards',upc:'',msrp:49.99,shelf:49.99,start:58,end:64.36,demand:2,speed:2,comp:3,rate:'Moderate',hue:200,shape:'box',src:'TCGplayer market $64.36 on Nov 29, 2026, cheapest ETB (NerdSnack)'},
+ {id:'sb-sapph',img:'https://images.stockx.com/images/2025-Topps-Chrome-Spongebob-Sapphire-Edition-Hobby-Box.jpg',name:'Topps Chrome SpongeBob Sapphire Hobby Box',brand:'Topps',variant:'2025 Sapphire Edition',cat:'Trading cards',upc:'',msrp:320,shelf:320,start:464,end:615,demand:2,speed:2,comp:2,rate:'Collector demand',hue:205,shape:'card',src:'StockX last sale $615; 12-month range $464–$843',stores:[],online:'Topps / EQL raffle only'},
+ {id:'sb-value',img:'https://images.stockx.com/images/2025-Topps-Chrome-SpongeBob-25th-Anniversary-Blaster-Box.jpg',name:'Topps Chrome SpongeBob 25th Anniversary Value Box',brand:'Topps',variant:'2025 • 28 cards',cat:'Trading cards',upc:'',msrp:40,shelf:40,start:120,end:160,demand:2,speed:2,comp:2,rate:'Collector demand',hue:55,shape:'card',src:'eBay sale $163.99; StockX 12-month range $54–$236; $40 retail (Resell Calendar)'},
+ {id:'beast',name:'Disney Lorcana Beast Gift Box',brand:'Ravensburger',variant:'Released Nov 13, 2026',cat:'Trading cards',upc:'',msrp:29.99,shelf:29.99,start:45,end:54,demand:2,speed:1,comp:3,rate:'Thin: listings near retail',hue:20,shape:'box',src:'TCGplayer market $54 on Nov 27, 2026, but lowest listing $27.92 (Shonen TCG)'},
+ {id:'needoh-adv',img:'https://images.stockx.com/images/NeeDoh-Advent-Calendar-Squishy-Fidget-Toy.jpg',name:'NeeDoh Advent Calendar 2026',brand:'Schylling',variant:'24 mini squishes',cat:'Toys',upc:'',msrp:25,shelf:25,start:65,end:50,demand:3,speed:3,comp:3,rate:'Sold out at Five Below',hue:330,shape:'box',src:'Five Below $25 (Nov 14); eBay listings $25–$80 as of Nov 20 (Money Talks News)',stores:['fivebelow','target','walmart','tjmaxx','marshalls']},
+ {id:'needoh-fuzz',name:'NeeDoh Fuzz Ball "The Velvet Squeeze"',brand:'Schylling',variant:'Pink',cat:'Toys',upc:'',msrp:7.59,shelf:7.59,start:30,end:21.95,demand:2,speed:2,comp:3,rate:'214 recent eBay sales',hue:340,shape:'plush',src:'eBay sold median $21.95 across 214 sales (Underpriced AI); Target NeeDoh $5.99–$7.59'},
+ {id:'labubu',img:'https://images.stockx.com/images/Pop-Mart-Labubu-The-Monsters-Big-into-Energy-Series-Vinyl-Plush-Pendant-Single-Blind-Box-Product.jpg',name:'Labubu Big Into Energy Blind Box',brand:'Pop Mart',variant:'Plush pendant',cat:'Collectibles',upc:'',msrp:26.99,shelf:26.99,start:55,end:24,demand:1,speed:2,comp:3,rate:'Cooling fast',hue:30,shape:'plush',src:'Stadium Goods listing $24 vs $26.99 retail on Nov 24, 2026 (Original Pricing); resale down by more than half',stores:['target','marshalls','tjmaxx'],online:'Pop Mart stores and app'},
+ {id:'crocs-lego',img:'https://images.stockx.com/images/Crocs-Brick-Clog-LEGO-Red-Product.jpg',name:'Crocs x LEGO Brick Clog',brand:'Crocs',variant:'Red • 211719-5DJ',cat:'Shoes',upc:'',msrp:149.99,shelf:149.99,start:260,end:204,demand:2,speed:2,comp:2,rate:'356 StockX sales in 3 months',hue:0,shape:'clog',src:'StockX 3-month average $204 (356 sales); marked retiring soon on LEGO.com',stores:[],online:'LEGO.com and Crocs.com only'},
+ {id:'aj11-sj',img:'https://images.stockx.com/images/Air-Jordan-11-Retro-Space-Jam-2026.jpg',name:'Air Jordan 11 "Space Jam" (2026)',brand:'Jordan',variant:'CT8012-900 • drops Dec 12, 2026',cat:'Shoes',upc:'',msrp:255,shelf:255,start:700,end:599,demand:3,speed:3,comp:2,rate:'Pre-release, very high interest',hue:230,shape:'shoe',src:'StockX lowest ask $599, last sale $800 (pre-release)'},
+ {id:'aj11-gamma',img:'https://images.stockx.com/images/Air-Jordan-11-Retro-Gamma-Blue-2025-Product.jpg',name:'Air Jordan 11 "Gamma" (2025)',brand:'Jordan',variant:'CT8012-047',cat:'Shoes',upc:'',msrp:235,shelf:235,start:350,end:208,demand:2,speed:2,comp:3,rate:'Now below retail',hue:210,shape:'shoe',src:'StockX about $208 vs $235 retail; launched around $350 average'},
+ {id:'aj5-hw',img:'https://images.stockx.com/images/Air-Jordan-5-Retro-Halloween.jpg',name:'Air Jordan 5 "Halloween"',brand:'Jordan',variant:'2026 release',cat:'Shoes',upc:'',msrp:220,shelf:220,start:397.5,end:185,demand:2,speed:2,comp:3,rate:'Fell below retail',hue:28,shape:'shoe',src:'StockX lowest ask $175, last sale $189 (early Dec 2026); launched at a $397.50 median (SneakerPulse)'},
+ {id:'sw2-zelda',img:'https://media.gamestop.com/i/gamestop/20037854',name:'Nintendo Switch 2 – Zelda 40th Anniversary Edition',brand:'Nintendo',variant:'Limited edition console',cat:'Electronics',upc:'',msrp:519.99,shelf:519.99,start:950,end:760,demand:3,speed:3,comp:2,rate:'Sold out fast; restocks Nov 5–6',hue:45,shape:'switch',src:'Resale listings $760–$999 (TweakTown, asking prices); Nov restocks may soften it'},
+ {id:'sw2-pro',img:'https://media.gamestop.com/i/gamestop/20037855',name:'Switch 2 Pro Controller (Zelda edition)',brand:'Nintendo',variant:'Limited edition',cat:'Electronics',upc:'',msrp:99.99,shelf:99.99,start:210,end:195,demand:2,speed:2,comp:2,rate:'Moderate',hue:45,shape:'pad',src:'Seen reselling around $200 (Tech Insider)'},
+ {id:'sw2',name:'Nintendo Switch 2 (standard)',brand:'Nintendo',variant:'MSRP $499.99 since Sep 1, 2026',cat:'Electronics',upc:'',msrp:499.99,shelf:499.99,start:430,end:410,demand:3,speed:3,comp:3,rate:'Widely available',hue:0,shape:'switch',src:'eBay sold $380–$420 in July 2026 (PriceCharting); older data'},
+ {id:'stanley40',name:'Stanley Quencher H2.0 40 oz',brand:'Stanley',variant:'Standard colors',cat:'Home goods',upc:'',msrp:45,shelf:22.50,start:38,end:30,demand:2,speed:2,comp:3,rate:'Hype faded',hue:150,shape:'cup',src:'Black Friday $22.50 at Stanley (Nov 25); eBay new about $29–$40',prices:{}},
+ {id:'stanley-cat',name:'Stanley Día de Muertos Quencher 30 oz',brand:'Stanley',variant:'Midnight Catrina',cat:'Home goods',upc:'',msrp:45,shelf:45,start:100,end:95,demand:2,speed:2,comp:2,rate:'Limited collab',hue:290,shape:'cup',src:'Resale $90–$100; retail $40–$55 by size (Resell Calendar)'}
+];
+const CATS=[...new Set(PRODUCTS.map(p=>p.cat))];
+const PMAP=Object.fromEntries(PRODUCTS.map(p=>[p.id,p]));
+let CUSTOM={};try{CUSTOM=JSON.parse(localStorage.getItem('scoutora2.custom')||'{}')||{}}catch(e){}
+const byId=id=>PMAP[id]||CUSTOM[id];
+const saveCustom=()=>{try{localStorage.setItem('scoutora2.custom',JSON.stringify(CUSTOM))}catch(e){}};
+function makeCustom(o){const id='c-'+(o.upc||uid());const p={id,name:o.name,brand:o.brand||'',variant:o.upc?'UPC '+o.upc:'Added by you',cat:o.cat||'Other',upc:o.upc||'',msrp:+o.msrp||0,shelf:+o.cost||0,est:+o.est||0,demand:2,speed:2,comp:2,rate:'Unknown: check sold listings',hue:260,shape:'box',img:o.img||'',src:o.src||'Resale value is your own estimate',custom:true};CUSTOM[id]=p;saveCustom();return p}
+const SOLD=(q,cat)=>{const e=encodeURIComponent(q);const L=[[`https://www.ebay.com/sch/i.html?_nkw=${e}&LH_Sold=1&LH_Complete=1`,'eBay sold']];if(cat==='Trading cards')L.push([`https://www.tcgplayer.com/search/all/product?q=${e}`,'TCGplayer']);if(cat==='Shoes'||cat==='Collectibles'||cat==='Electronics')L.push([`https://stockx.com/search?s=${e}`,'StockX']);L.push([`https://www.google.com/search?q=${e}`,'Google']);return L};
+const soldLinks=(q,cat)=>`<div class="links"><span class="small mute">Check real sold prices:</span><div class="chips">${SOLD(q,cat).map(([u,l])=>`<a class="chip" href="${esc(u)}" target="_blank" rel="noopener">${l} ↗</a>`).join('')}</div></div>`;
+let RANK=null;
+function ranked(){if(RANK)return RANK;RANK=PRODUCTS.map(p=>({p,a:analyze(p,p.shelf)})).sort((x,y)=>y.a.score-x.a.score||y.a.net-x.a.net);RANK.forEach((x,i)=>x.rank=i+1);return RANK}
+const updatedAt=()=>{const d=new Date();if(d.getHours()<9)d.setDate(d.getDate()-1);d.setHours(9,0,0,0);return d.toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})};
+/* seeded sample price history: 365 daily points */
+function rng(seed){let s=0;for(const c of seed)s=(s*31+c.charCodeAt(0))>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+const HIST={};
+function history(p){if(HIST[p.id])return HIST[p.id];const r=rng(p.id),out=[],N=365,now=new Date();for(let i=0;i<N;i++){const t=i/(N-1);const base=p.start+(p.end-p.start)*t;const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(N-1-i));out.push({d,v:+(base*(1+(r()-.5)*.14)).toFixed(2)})}return HIST[p.id]=out}
+function market(p){if(p.custom)return{avg:p.est,hi:p.est,lo:p.est,trend:0,recent:[]};const h=history(p),l30=h.slice(-30),avg=l30.reduce((a,b)=>a+b.v,0)/l30.length,h90=h.slice(-90);const t0=h90.slice(0,10).reduce((a,b)=>a+b.v,0)/10,t1=h90.slice(-10).reduce((a,b)=>a+b.v,0)/10;return{avg:+avg.toFixed(2),hi:Math.max(...l30.map(x=>x.v)),lo:Math.min(...l30.map(x=>x.v)),trend:(t1-t0)/t0*100,recent:h.slice(-3).map(x=>x.v).reverse()}}
+
+/* ---------- money + scoring ---------- */
+const DEF_SET={fee:13,ship:5};
+let settings=store.get('settings',DEF_SET);
+function calc(resale,cost,other=0){const fees=resale*settings.fee/100,ship=Number(settings.ship)||0,net=resale-cost-fees-ship-other;return{resale,cost,fees,ship,net,roi:cost>0?net/cost*100:0,maxBuy:Math.max(0,(resale-fees-ship)/1.5)}}
+const COND={New:1,'Like new':.85,Used:.7};
+function analyze(p,cost,cond='New'){const m=market(p),resale=+(m.avg*(COND[cond]||1)).toFixed(2),c=calc(resale,cost);
+ let s=clamp(c.roi/200,0,1)*35+clamp(c.net/40,0,1)*15+(p.demand-1)/2*15+(p.speed-1)/2*15+clamp((m.trend+30)/60,0,1)*12+(3-p.comp)/2*8;
+ if(c.net<=0)s=Math.min(s,25);if(m.trend<-25)s=Math.min(s,59);
+ s=Math.round(clamp(s,1,99));
+ const v=s>=80?['buy','Buy It!','Strong demand and profit potential.']:s>=60?['good','Good Deal','Solid profit, worth a look.']:s>=40?['risky','Risky','Thin margin or a falling price.']:['avoid','Avoid',c.net<=0?'Likely to lose money after fees.':m.trend<-10?'Price is falling and profit is thin.':'Too little profit for the risk.'];
+ return{...c,m,score:s,v}}
+const VCOL={buy:'#1f9d55',good:'#2f8a52',risky:'#a88310',avoid:'#b3343a'};
+
+/* ---------- user state ---------- */
+const SEED=()=>[
+ {id:uid(),pid:'pf-etb',name:'Pokémon TCG Phantasmal Flames Elite Trainer Box',cost:54.99,date:'2026-11-20',notes:'Target',status:'sale',sample:true},
+ {id:uid(),pid:'needoh-adv',name:'NeeDoh Advent Calendar 2026',cost:25,date:'2026-11-14',notes:'Five Below doorbuster',status:'sale',sample:true},
+ {id:uid(),pid:'crocs-lego',name:'Crocs x LEGO Brick Clog',cost:149.99,date:'2026-02-16',notes:'',status:'sold',sale:{price:230,date:'2026-03-02',fees:29.9,ship:12},sample:true},
+ {id:uid(),pid:'dr-bb',name:'Delta Reign Booster Bundle (6 packs)',cost:26.94,date:'2026-11-06',notes:'',status:'sold',sale:{price:58,date:'2026-11-10',fees:7.54,ship:5},sample:true}];
+let inv=store.get('inv',null);if(!inv){inv=SEED();store.set('inv',inv)}
+let watch=store.get('watch',[]),recent=store.get('recent',[]);
+const save=()=>{if(!store.set('inv',inv))toast('Storage is full or off: changes last until you close this page.')};
+const itemResale=it=>{const p=byId(it.pid);return p?market(p).avg:(it.estResale||0)};
+const saleCosts=it=>it.sale?(+it.sale.fees||0)+(+it.sale.ship||0)+(+it.sale.other||0):0;
+const actual=it=>it.sale?it.sale.price-it.cost-saleCosts(it):0;
+const photosOf=it=>it.photos||(it.photo?[it.photo]:[]);
+const estNet=it=>calc(itemResale(it),it.cost).net;
+
+/* ---------- product art (drawn placeholders, not real photos) ---------- */
+let artN=0;
+function art(p,photo){if(photo)return `<img src="${esc(photo)}" alt="">`;
+ const real=p&&p.img?`<img class="real" src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
+ const k='g'+(++artN),h=p?p.hue:270,c1=`hsl(${h} 70% 58%)`,c2=`hsl(${h} 65% 30%)`,sh=p?p.shape:'box';
+ const g=({egg:'<ellipse cx="50" cy="54" rx="24" ry="31" fill="url(#${k}a)"/><path d="M28 50l8-6 7 7 8-8 7 7 8-6 6 5" stroke="#fff" stroke-width="3" fill="none" opacity=".75"/>',
+ bottle:'<rect x="42" y="16" width="16" height="12" rx="2" fill="#d9d4c8"/><rect x="28" y="28" width="44" height="54" rx="8" fill="url(#${k}a)"/><rect x="36" y="48" width="28" height="14" rx="2" fill="#fff" opacity=".35"/>',
+ box:'<path d="M22 34l28-12 28 12v36L50 82 22 70z" fill="url(#${k}a)"/><path d="M22 34l28 12 28-12M50 46v36" stroke="#000" stroke-opacity=".25" stroke-width="2" fill="none"/>',
+ plush:'<ellipse cx="50" cy="56" rx="30" ry="26" fill="url(#${k}a)"/><circle cx="41" cy="52" r="3" fill="#222"/><circle cx="59" cy="52" r="3" fill="#222"/><path d="M45 61q5 4 10 0" stroke="#222" stroke-width="2" fill="none"/><path d="M28 36l6 10M72 36l-6 10" stroke="'+c2+'" stroke-width="6" stroke-linecap="round"/>',
+ buds:'<rect x="24" y="30" width="52" height="42" rx="16" fill="#f4f4f6"/><path d="M24 48h52" stroke="#c9c9d0" stroke-width="2"/><circle cx="50" cy="60" r="2.5" fill="#9a9aa5"/>',
+ tee:'<path d="M30 22l12-4q8 7 16 0l12 4 12 14-10 8-6-5v42H34V39l-6 5-10-8z" fill="#141414"/><path d="M38 50q6-8 12 0t12 0" stroke="#fff" stroke-width="3" fill="none"/>',
+ console:'<path d="M36 16q14-4 28 0v66q-14 4-28 0z" fill="#f2f2f5"/><rect x="46" y="18" width="8" height="62" fill="#1b1b22"/><ellipse cx="72" cy="74" rx="13" ry="7" fill="#e9e9ef"/>',
+ phones:'<path d="M26 58V48a24 24 0 0 1 48 0v10" stroke="#1d1d24" stroke-width="7" fill="none"/><rect x="20" y="54" width="16" height="24" rx="7" fill="url(#${k}a)"/><rect x="64" y="54" width="16" height="24" rx="7" fill="url(#${k}a)"/>',
+ cup:'<path d="M32 28h36l-5 56H37z" fill="url(#${k}a)"/><rect x="30" y="20" width="40" height="10" rx="3" fill="#ddd"/><path d="M68 38h6q6 0 6 8v14q0 8-6 8h-8" stroke="url(#${k}a)" stroke-width="5" fill="none"/>',
+ card:'<rect x="26" y="22" width="40" height="56" rx="4" fill="#ddd" transform="rotate(-10 46 50)"/><rect x="34" y="20" width="40" height="56" rx="4" fill="url(#${k}a)" stroke="#f6e27a" stroke-width="3"/><circle cx="54" cy="42" r="9" fill="#fff" opacity=".6"/>',
+ clog:'<path d="M14 70q0-18 18-22l20-6q18 0 26 10l8 10v8H14z" fill="url(#${k}a)"/><circle cx="40" cy="46" r="5" fill="#fff" opacity=".5"/><circle cx="56" cy="44" r="5" fill="#fff" opacity=".5"/><circle cx="68" cy="50" r="5" fill="#fff" opacity=".5"/><rect x="14" y="74" width="72" height="5" rx="2" fill="#222"/>',
+ switch:'<rect x="26" y="32" width="48" height="34" rx="4" fill="#1b1b22"/><rect x="30" y="36" width="40" height="26" rx="2" fill="url(#${k}a)"/><rect x="12" y="32" width="14" height="34" rx="6" fill="#3a8de8"/><rect x="74" y="32" width="14" height="34" rx="6" fill="#ef4b4b"/>',
+ pad:'<path d="M22 44q4-10 16-10h24q12 0 16 10l6 22q2 10-8 10-6 0-10-8H34q-4 8-10 8-10 0-8-10z" fill="url(#${k}a)"/><circle cx="36" cy="50" r="5" fill="#222"/><circle cx="64" cy="50" r="5" fill="#222"/>',
+ shoe:'<path d="M14 66q0-14 14-18l14-6q6 8 16 8l16 6q12 4 12 12v6H14z" fill="#fafafa"/><path d="M42 42q6 8 16 8l14 5v8H34z" fill="#111"/><rect x="14" y="70" width="72" height="6" rx="3" fill="#ddd"/>'}[sh]).replace(/\$\{k\}/g,k);
+ return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${k}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient><radialGradient id="${k}b" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9d6e3"/></radialGradient></defs><rect width="100" height="100" fill="url(#${k}b)"/><ellipse cx="50" cy="88" rx="30" ry="4" fill="#000" opacity=".12"/>${g}</svg>${real}`}
+
+/* ---------- router ---------- */
+let stack=[{v:'home'}];const TABS=['home','scan','discover','inventory','more'];
+const cur=()=>stack[stack.length-1];
+const go=(v,p={})=>{stack.push({v,...p});render();scrollTo(0,0)};
+const tab=v=>{stack=[{v}];render();scrollTo(0,0)};
+const back=()=>{if(stack.length>1)stack.pop();render();scrollTo(0,0)};
+const sampleNote=t=>`<div class="sample"><b>Not live data</b> ${esc(t||'Current resale prices come from public sources as of early Dec 2026. Price history lines, demand and speed are estimates.')}</div>`;
+const srcNote=p=>`<div class="src">${I('tag','width="14" height="14"')}<span><b>Resale source:</b> ${esc(p.src)}</span></div>`;
+
+function header(title){const s=cur(),root=stack.length===1;
+ $('#top').innerHTML=`${root?'<span></span>':`<button class="ib" data-a="back" aria-label="Back">${I('back')}</button>`}
+ ${title?`<div class="ttl">${esc(title)}</div>`:`<div class="brand">${LOGO}Scoutora</div>`}
+ ${root?`<button class="ib bell" data-a="notif" aria-label="Alerts${alerts().length?', '+alerts().length+' new':''}">${I('bell')}${alerts().length?'<i></i>':''}</button>`:'<span></span>'}`}
+function navbar(){const root=stack[0].v;const L={home:['home','Home'],scan:['scan','Scan'],discover:['tag','Discover'],inventory:['box','Inventory'],more:['menu','More']};
+ $('#nav').innerHTML=TABS.map(t=>`<button class="${root===t?'on':''}" data-tab="${t}" aria-current="${root===t?'page':'false'}">${I(L[t][0])}${L[t][1]}</button>`).join('')}
+
+/* ---------- views ---------- */
+const V={};
+V.home=()=>{header();const forSale=inv.filter(i=>i.status==='sale'),val=forSale.reduce((a,i)=>a+itemResale(i),0),pot=forSale.reduce((a,i)=>a+estNet(i),0);
+ const top=ranked().slice(0,3);
+ return `<p class="sub" style="text-align:center;margin-top:-2px">Your reselling search assistant</p>
+ <button class="hero" data-a="scan"><span class="h">${I('cam')}Scan Item</span><p>Take a photo or scan a barcode to check value, profit, and demand</p></button>
+ <button class="mkt" data-a="mkt">${I('monitor')}<span><b>Marketplace Scanner</b><span class="mute">Check if an online listing is a good deal</span></span></button>
+ <div class="tiles">
+  <button class="tile hl" data-tab="inventory"><span class="badge">${inv.length}</span>${I('box')}Inventory</button>
+  <button class="tile" data-a="watchlist">${I('heart')}Watchlist</button>
+  <button class="tile" data-a="profit">${I('bars')}Profit Tracker</button>
+  <button class="tile" data-a="settings">${I('gear')}Settings</button></div>
+ <h2>Inventory overview</h2>
+ <div class="card stats"><div><small>For sale</small><b>${forSale.length}</b></div><div><small>Est. value</small><b>${money(val)}</b></div><div><small>Est. profit</small><b class="${pot>=0?'g':'r'}">${money(pot,1)}</b></div></div>
+ <h2>Recently scanned</h2>
+ ${recent.length?`<div class="hscroll">${recent.map(r=>{const p=byId(r.pid);return p?`<button data-a="openRecent" data-id="${esc(r.id)}"><span class="art">${art(p,r.photo)}</span><b>${esc(p.name)}</b><span class="small mute">${money(r.cost)} cost</span></button>`:''}).join('')}</div>`:`<div class="empty">Nothing scanned yet. Your scans show up here.</div>`}
+ <h2>Trending now</h2>
+ <div class="stack">${top.map((x,i)=>prodRow(x.p,x.a,i+1)).join('')}</div>${sampleNote()}`};
+const prodRow=(p,a,rank)=>`<button class="it" data-a="detail" data-id="${p.id}"><span class="art">${art(p)}</span><span class="sp"><b>${rank?`#${rank} `:''}${esc(p.name)}</b><span class="ln">Est. profit <span class="g">${money(a.net,1)}</span><br>Buy target ≤ ${money(a.maxBuy)}</span></span><span style="color:${a.m.trend>=0?'var(--grn)':'var(--red)'}">${I(a.m.trend>=0?'up':'down','width="22" height="22"')}</span></button>`;
+
+V.scan=()=>{header();return `<h1 style="text-align:center">Scan an Item</h1><p class="sub" style="text-align:center">Get resale value, profit, and demand in seconds.</p>
+ <div class="frame"><i></i><i></i><i></i><i></i>${I('cam','class="cam"')}</div>
+ <div class="stack">
+ <button class="opt pri" data-a="cam">${I('cam')}Take Photo<span class="sp"></span>${I('chev')}</button>
+ <button class="opt" data-a="lib">${I('img')}Choose from Photos<span class="sp"></span>${I('chev')}</button>
+ <button class="opt" data-a="barcode">${I('bar')}Scan Barcode<span class="sp"></span>${I('chev')}</button>
+ <button class="opt" data-a="glasses" style="min-height:66px">${I('glass')}<span>Scan with Meta Glasses<br><span class="small" style="font-weight:500;color:var(--dim)">● Not connected</span></span><span class="sp"></span>${I('chev')}</button>
+ </div><p class="small dim" style="margin-top:14px">In this prototype, photos are kept with the item but identification is a sample step: you pick which product the photo shows. AI photo ID comes in Phase 6.</p>`};
+
+V.identify=s=>{header('Identify Item');return `${s.photo?`<div class="art big">${art(null,s.photo)}</div>`:''}
+ ${s.msg?`<div class="warn">${I('alert')}${esc(s.msg)}</div>`:''}
+ ${s.photo?(settings.gkey?`<button class="btn pri" data-a="aiId" id="aiBtn">${I('search')}Identify with AI</button>`:`<div class="card small mute">Add your free Google Gemini key in <button class="lnk" data-a="settings">Settings</button> and Scoutora will identify photos for you automatically.</div>`):''}
+ <button class="btn out" data-a="manual" style="margin-top:10px">${I('edit')}Type the product name instead</button>
+ <h2>Or pick a trending product</h2>
+ <div class="pick">${PRODUCTS.filter(p=>!p.gen).map(p=>`<button data-a="pick" data-id="${p.id}"><span class="art">${art(p)}</span>${esc(p.name)}</button>`).join('')}</div>`};
+
+V.barcode=s=>{header('Scan Barcode');return `<button class="btn pri" data-a="camScan" style="margin-top:8px">${I('bar')}Scan with Camera</button>
+ <p class="sub" style="margin-top:12px">Or type the UPC/EAN printed under the barcode.</p>
+ <form id="bcf"><label class="lbl" for="bc">UPC / EAN</label><input class="inp" id="bc" inputmode="numeric" autocomplete="off" placeholder="e.g. 193052057893" value="${esc(s.code||'')}">
+ <div style="margin-top:12px"><button class="btn pri" type="submit">${I('search')}Look up</button></div></form>
+ <h2>Try a barcode</h2><p class="small dim" style="margin-top:-4px">Unknown barcodes are looked up in Open Products Facts, with one-tap eBay sold listings.</p><div class="chips">${PRODUCTS.filter(p=>p.upc).slice(0,6).map(p=>`<button class="chip" data-a="bcChip" data-v="${p.upc}">${p.upc}</button>`).join('')}<button class="chip" data-a="bcChip" data-v="000000000000">Unknown code</button></div>`};
+
+V.analyzing=s=>{header();setTimeout(()=>{const steps=[...document.querySelectorAll('.steps div')];steps.forEach((d,i)=>setTimeout(()=>{d.classList.add('ok');d.querySelector('.dot').innerHTML=I('check')},350*(i+1)));setTimeout(()=>{if(cur().v==='analyzing'){stack.pop();go('result',{pid:s.pid,photo:s.photo,cost:s.cost,fresh:true})}},350*steps.length+400)},30);
+ return `<div class="ring">${I('box','style="color:var(--vio2)"')}</div><h1 style="text-align:center;font-size:26px">Analyzing Item…</h1>
+ <div class="card steps" style="margin-top:16px">${['Identifying item','Finding recent sales','Checking market demand','Calculating resale value'].map(t=>`<div><span class="dot"></span>${t}</div>`).join('')}</div>`};
+
+V.result=s=>{const p=byId(s.pid);header('Scan Result');
+ if(s.fresh){s.fresh=false;s.rid=uid();recent=[{id:s.rid,pid:p.id,photo:s.photo||null,cost:s.cost},...recent.filter(r=>r.pid!==p.id||r.photo)].slice(0,8);store.set('recent',recent)}
+ return `<div class="card"><div class="prod"><span class="art">${art(p,s.photo)}</span><div><h3>${esc(p.name)}</h3><div class="mute small">${esc(p.brand)} • ${esc(p.variant)}</div>${p.upc?`<div class="mute small" style="margin-top:4px">${I('bar','width="14" height="14" style="vertical-align:-2px"')} UPC: ${esc(p.upc)}</div>`:''}</div></div>
+ <div id="rv"></div></div>
+ <div id="rx"></div>
+ ${p.custom?'':`<div class="card" style="margin-top:10px"><div class="row">${I('tag','width="24" height="24"')}<div class="sp"><b>Recent Sold Prices</b><div class="sold">${market(p).recent.map(v=>`<span>${money(v)}</span>`).join('')}</div><div class="small dim" style="margin-top:6px">Recent points are simulated around the researched price.</div></div></div></div>`}
+ ${soldLinks(p.upc&&p.custom?p.upc:p.name,p.cat)}${srcNote(p)}${p.custom?'':sampleNote()}
+ <div class="stack" style="margin-top:8px"><button class="btn pri" data-a="addInv">${I('plus')}Add to Inventory</button>
+ <div class="two"><button class="btn out" data-a="saveLater">${I('star')}Save for Later</button><button class="btn out" data-a="share">${I('share')}Share</button></div>
+ <div class="two"><button class="btn out" data-a="stores">${I('cart')}Find in Stores</button><button class="btn out" data-a="scan">${I('cam')}Scan Another</button></div></div>`};
+function fillResult(){const s=cur(),p=byId(s.pid),a=analyze(p,+s.cost||0);
+ $('#rv').innerHTML=`<div class="verdict v-${a.v[0]}">${I('cart')}<div class="sp"><b>${a.v[1]}</b><span class="small">${a.v[2]}</span></div><div class="score"><small>Buying Score</small><span style="background:${VCOL[a.v[0]]}">${a.score}<em>/100</em></span></div></div>
+ <div class="nums"><div><small>Your Cost</small><div class="costin">$<input id="cost" type="number" inputmode="decimal" min="0" step="0.01" value="${(+s.cost).toFixed(2)}" aria-label="Your cost"></div></div><div><small>Est. Resale</small><b>${money(a.resale)}</b></div><div><small>Est. Profit</small><b class="${a.net>=0?'g':'r'}">${money(a.net)}</b><div class="small ${a.net>=0?'g':'r'}">(${Math.round(a.roi)}% ROI)</div></div></div>
+ <div class="small dim" style="text-align:center">After ~${settings.fee}% fees (${money(a.fees)}) and ${money(a.ship)} shipping · Buy at ${money(a.maxBuy)} or less</div>`;
+ $('#rx').innerHTML=`<div class="mini"><div class="card">${I('bars','style="color:var(--grn)"')}<div><span class="small mute">Market Demand</span><b class="${p.demand>2?'g':p.demand>1?'y':'r'}">${LVL[p.demand]}</b></div></div><div class="card">${I('bolt','style="color:var(--yel)"')}<div><span class="small mute">Selling Speed</span><b class="${p.speed>2?'g':p.speed>1?'y':'r'}">${p.speed>2?'Fast':p.speed>1?'Medium':'Slow'}</b><span class="small dim">${esc(p.rate)}</span></div></div></div>
+ ${a.m.trend<-15?`<div class="warn">${I('alert')}Average resale price has dropped ${Math.round(-a.m.trend)}% in 90 days.</div>`:''}`;
+ const c=$('#cost');c.oninput=()=>{s.cost=Math.max(0,+c.value||0);const pos=c.selectionStart;fillResult();const n=$('#cost');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
+
+V.addinv=s=>{header(s.dup?'Duplicate Item':s.edit?'Edit Item':'Add to Inventory');const p=byId(s.pid),it=s.item||{};
+ if(!s.photos)s.photos=it.photos?[...it.photos]:(s.photo?[s.photo]:[]);
+ return `<div class="art big" style="max-width:170px">${art(p,s.photos[0])}</div>
+ <div class="thumbs">${s.photos.map((ph,i)=>`<span class="th"><img src="${esc(ph)}" alt="Photo ${i+1}"><button type="button" data-a="rmPhoto" data-v="${i}" aria-label="Remove photo ${i+1}">×</button></span>`).join('')}${s.photos.length<3?`<button type="button" class="th add" data-a="addPhoto">${I('cam')}<span>Add photo</span></button>`:''}</div>
+ <p class="small dim" style="text-align:center;margin:4px 0 0">Up to 3 photos. The first one is the main picture.</p>
+ <form id="invf" novalidate><label class="lbl" for="fn">Item name</label><input class="inp" id="fn" required value="${esc(it.name||p.name)}">
+ <div class="two"><div><label class="lbl" for="fc">Purchase price ($)</label><input class="inp" id="fc" type="number" inputmode="decimal" min="0" step="0.01" required value="${esc(it.cost??s.cost??'')}"></div>
+ <div><label class="lbl" for="fd">Purchase date</label><input class="inp" id="fd" type="date" required value="${esc(it.date||today())}"></div></div>
+ ${s.edit?'':`<label class="lbl" for="fq">Quantity</label><input class="inp" id="fq" type="number" inputmode="numeric" min="1" max="99" step="1" value="${esc(s.qty||1)}">`}
+ <label class="lbl" for="fo">Notes (optional)</label><textarea class="inp" id="fo" rows="2" placeholder="Where you found it, condition…">${esc(it.notes||'')}</textarea>
+ <p id="ferr" class="r small" role="alert"></p>
+ <button class="btn pri" type="submit">${I('box')}${s.edit?'Save Changes':'Save to Inventory'}</button></form>`};
+
+V.inventory=s=>{header('Inventory');const t=s.t||'all',q=(s.q||'').toLowerCase();
+ const cnt={all:inv.length,sale:inv.filter(i=>i.status==='sale').length,sold:inv.filter(i=>i.status==='sold').length};
+ return `<div class="tabs">${[['all','All'],['sale','For Sale'],['sold','Sold']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="invTab" data-v="${k}">${l} (${cnt[k]})</button>`).join('')}</div>
+ <div class="row" style="gap:8px"><div class="srch sp">${I('search')}<input class="inp" id="iq" type="search" placeholder="Search inventory…" value="${esc(s.q||'')}" aria-label="Search inventory"></div><button class="ib fbtn" data-a="invSort" aria-label="Sort inventory">${I('menu')}</button></div>
+ <div class="stack" id="ilist" style="margin-top:12px"></div>
+ <div class="card tot" id="itot"></div><p class="small dim">Estimated profit uses current researched resale prices. Realized profit uses your actual sale price, fees, shipping and other costs.</p>`};
+function fillInv(){const s=cur(),t=s.t||'all',q=(s.q||'').toLowerCase();
+ const pr=i=>i.status==='sold'?actual(i):estNet(i),srt={new:(a,b)=>(b.date||'').localeCompare(a.date||'')||(b.added||0)-(a.added||0),old:(a,b)=>(a.date||'').localeCompare(b.date||''),profit:(a,b)=>pr(b)-pr(a),cost:(a,b)=>b.cost-a.cost,name:(a,b)=>a.name.localeCompare(b.name)}[s.sort||'new'];
+ const list=inv.filter(i=>(t==='all'||i.status===t)&&i.name.toLowerCase().includes(q)).sort(srt);
+ $('#ilist').innerHTML=list.length?list.map(it=>{const p=byId(it.pid),sold=it.status==='sold',e=estNet(it),a=actual(it);
+  return `<button class="it" data-a="item" data-id="${it.id}"><span class="art">${art(p,it.photo)}</span><span class="sp"><span class="row" style="gap:8px"><b class="sp">${esc(it.name)}</b><span class="pill ${sold?'p-n':'p-g'}">${sold?'Sold':'For Sale'}</span></span>
+  <span class="ln">Cost: ${money(it.cost)} · ${fmtDate(it.date)}<br>${sold?`Sold: ${money(it.sale.price)}<br><span class="${a>=0?'g':'r'}">Profit: ${money(a,1)}</span>`:`Est. value: ${money(itemResale(it))}<br><span class="${e>=0?'g':'r'}">Est. profit: ${money(e,1)}</span>`}</span>${it.sample?'<span class="small dim" style="display:block">example item</span>':''}</span></button>`}).join(''):`<div class="empty">${inv.length?'No items match.':'No items yet. Scan something and tap Add to Inventory.'}</div>`;
+ const cost=inv.reduce((a,i)=>a+i.cost,0),est=inv.filter(i=>i.status==='sale').reduce((a,i)=>a+estNet(i),0),real=inv.filter(i=>i.status==='sold').reduce((a,i)=>a+actual(i),0);
+ $('#itot').innerHTML=`<div><small>Total cost</small><b>${money(cost)}</b></div><div><small>Est. profit (for sale)</small><b class="${est>=0?'g':'r'}">${money(est,1)}</b></div><div><small>Realized profit</small><b class="${real>=0?'g':'r'}">${money(real,1)}</b></div>`}
+
+V.item=s=>{const it=inv.find(i=>i.id===s.id);if(!it){stack.pop();return V[cur().v](cur())}const p=byId(it.pid),sold=it.status==='sold';header('Item Details');
+ const e=calc(itemResale(it),it.cost),a=actual(it),ph=photosOf(it);
+ return `${ph.length>1?`<div class="gal" id="gal" tabindex="0" aria-label="Item photos">${ph.map((x,i)=>`<div class="gi"><img src="${esc(x)}" alt="Photo ${i+1} of ${ph.length}"><span class="cnt">${i+1}/${ph.length}</span></div>`).join('')}</div>`:`<div class="art big">${art(p,ph[0])}</div>`}
+ <div class="row"><h1 class="sp" style="font-size:22px;margin:0">${esc(it.name)}</h1><span class="pill ${sold?'p-v':'p-g'}">${sold?'✓ Sold':'For Sale'}</span></div>
+ <div class="card rows" style="margin-top:12px">
+ <div>${I('cart')}<span>Purchase Price</span><span>${money(it.cost)}</span></div>
+ <div>${I('cal')}<span>Purchase Date</span><span>${fmtDate(it.date)}</span></div>
+ ${sold?`<div>${I('tag')}<span>Sold Price</span><span>${money(it.sale.price)}</span></div><div>${I('cal')}<span>Sold Date</span><span>${fmtDate(it.sale.date)}</span></div><div>${I('truck')}<span>Fees, Shipping &amp; Other</span><span class="r">-${money(saleCosts(it))}</span></div>`
+ :`<div>${I('tag')}<span>Est. Resale Value</span><span>${money(e.resale)}</span></div><div>${I('truck')}<span>Est. Fees &amp; Shipping</span><span class="r">-${money(e.fees+e.ship)}</span></div><div>${I('bars')}<span>Est. Profit</span><span class="${e.net>=0?'g':'r'}">${money(e.net,1)}</span></div>`}
+ ${it.notes?`<div>${I('edit')}<span class="mute">${esc(it.notes)}</span></div>`:''}</div>
+ ${sold?`<div class="profit ${a<0?'neg':''}">${I('coins')}<div><b style="font-size:17px;margin:0">Total Profit</b><div class="small mute">Actual, realized</div></div><div style="margin-left:auto;text-align:right"><b class="${a>=0?'g':'r'}">${money(a,1)}</b><div class="small mute">(${it.cost>0?Math.round(a/it.cost*100):0}% ROI)</div></div></div>`:''}
+ <div class="stack" style="margin-top:14px">
+ ${sold?'':`<button class="btn pri" data-a="markSold">${I('tag')}Mark as Sold</button>`}
+ <div class="two"><button class="btn out" data-a="editItem">${I('edit')}Edit</button><button class="btn out" data-a="dupItem">${I('copy')}Duplicate</button></div>
+ ${sold?`<button class="btn out" data-a="unsell">Move back to For Sale</button>`:''}
+ <button class="btn out" data-a="delItem" style="color:var(--red)">${I('trash')}Delete Item</button></div>`};
+
+V.mkt=s=>{header('Marketplace Scanner');return `<p class="sub">Paste or type a listing you found online and see if it's a good deal.</p>
+ <form id="mf"><label class="lbl" for="mp">Product</label><select class="inp" id="mp">${PRODUCTS.filter(p=>!p.gen).map(p=>`<option value="${p.id}" ${s.pid===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+ <div class="two"><div><label class="lbl" for="mpr">Listing price ($)</label><input class="inp" id="mpr" type="number" inputmode="decimal" min="0" step="0.01" required value="${esc(s.price??'')}" placeholder="0.00"></div>
+ <div><label class="lbl" for="mc">Condition</label><select class="inp" id="mc">${Object.keys(COND).map(c=>`<option ${s.cond===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
+ <label class="lbl" for="ms">Where</label><select class="inp" id="ms">${['Facebook Marketplace','OfferUp','eBay','Mercari','Craigslist','Other'].map(c=>`<option ${s.src===c?'selected':''}>${c}</option>`).join('')}</select>
+ <p id="merr" class="r small" role="alert"></p><button class="btn pri" type="submit">${I('search')}Analyze Listing</button></form>
+ <div id="mres"></div>
+ <p class="small dim" style="margin-top:14px">Manual analysis only. Automatic scanning while you browse is not built yet; it would need an Android screen-capture permission you approve, and it must follow each marketplace's terms.</p>`};
+function mktResult(){const s=cur();if(s.price==null)return;const p=byId(s.pid),a=analyze(p,s.price,s.cond),col=a.score>=60?'var(--grn)':a.score>=40?'var(--yel)':'var(--red)',word=a.score>=60?'Green: good deal':a.score>=40?'Yellow: thin margin':'Red: pass';
+ $('#mres').innerHTML=`<div class="card glow" style="margin-top:16px"><div class="prod"><span class="art" style="width:76px;height:76px">${art(p)}</span><div><h3>${esc(p.name)}</h3><div class="small mute">${esc(s.src)} · ${esc(s.cond)} · listed ${money(s.price)}</div><div style="margin-top:6px;font-weight:700"><span class="light" style="background:${col}"></span>${word}</div></div></div>
+ <div class="verdict v-${a.v[0]}">${I('cart')}<div class="sp"><b>${a.v[1]}</b><span class="small">${a.v[2]}</span></div><div class="score"><small>Score</small><span style="background:${VCOL[a.v[0]]}">${a.score}</span></div></div>
+ <div class="nums"><div><small>Est. resale</small><b>${money(a.resale)}</b></div><div><small>Est. profit</small><b class="${a.net>=0?'g':'r'}">${money(a.net)}</b></div><div><small>ROI</small><b class="${a.net>=0?'g':'r'}">${Math.round(a.roi)}%</b></div></div>
+ <div class="small mute" style="text-align:center">Demand ${LVL[p.demand]} · Speed ${p.speed>2?'Fast':p.speed>1?'Medium':'Slow'} · Offer ${money(a.maxBuy)} or less</div></div>${sampleNote()}`}
+
+const LV=n=>`<span class="lv l${n}" title="${LVL[n]} demand"><i></i><i></i><i></i></span>`;
+const SPD=n=>n>2?'Fast':n>1?'Medium':'Slow';
+const trendTag=t=>`<span class="${t>=0?'g':'r'} nw">${I(t>=0?'up':'down','width="18" height="18" style="vertical-align:-4px"')} ${t>=0?'+':''}${Math.round(t)}%</span>`;
+V.discover=s=>{header();const t=s.t||'top10';
+ return `<h1>Discover</h1><p class="sub">Trending items, market insights, and where to find them.</p>
+ <div class="seg">${[['top10','Top 10'],['top500','Top 500'],['cats','Categories']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="dTab" data-v="${k}">${l}</button>`).join('')}</div>
+ ${t==='top10'?top10():t==='top500'?top500(s):cats()}`};
+function top10(){return `<div class="card hot">${I('fire','class="fire"')}<div><b>Top 10 to Watch</b><div class="mute small">The best resale opportunities right now.</div><div class="small dim" style="margin-top:6px">Updated: ${updatedAt()} · refreshes every 24 hours</div></div></div>
+ ${sampleNote('Ranked from researched resale prices (early Dec 2026). Automatic daily refresh needs the market-data backend (Phase 6).')}
+ <div class="stack">${ranked().slice(0,10).map(({p,a,rank})=>`<button class="t10" data-a="detail" data-id="${p.id}"><span class="rk">#${rank}</span><span class="art">${art(p)}</span><span class="sp"><b>${esc(p.name)}</b>
+ <span class="kv"><span>Est. profit</span><b class="g">${money(a.net,1)}</b><span>Buy target</span><b>≤ ${money(a.maxBuy)}</b><span>Resale</span><b>${money(a.resale)}</b></span>
+ <span class="small mute">${LVL[p.demand]} demand · ${SPD(p.speed)} seller</span></span><span class="tr ${a.m.trend>=0?'up':'dn'}">${I(a.m.trend>=0?'up':'down')}</span></button>`).join('')}</div>
+ <p class="small mute" style="text-align:center">Try to buy each one at or under its buy target.</p>`}
+function top500(s){return `<h2 style="margin-top:14px">Top 500 Trending Products</h2><p class="sub">${PRODUCTS.length} real products researched so far. The full 500 fills in once a live market-data feed is connected.</p>
+ <div class="row" style="gap:8px"><div class="srch sp">${I('search')}<input class="inp" id="dq" type="search" placeholder="Search the Top 500…" value="${esc(s.q||'')}" aria-label="Search the Top 500"></div><button class="ib fbtn" data-a="filters" aria-label="Filter and sort">${I('menu')}</button></div>
+ <div class="chips" style="margin:10px 0 4px" id="fchips"></div>
+ <div class="tbl"><div class="th"><span>#</span><span>Product</span><span>Est. Profit</span><span>Trend</span></div><div id="dlist"></div></div>
+ <div id="dmore"></div>${sampleNote()}`}
+function fillTop500(){const s=cur(),q=(s.q||'').toLowerCase().trim(),cat=s.cat||'All',sort=s.sort||'rank';
+ let L=ranked().filter(x=>(cat==='All'||x.p.cat===cat)&&(!q||x.p.name.toLowerCase().includes(q)||x.p.cat.toLowerCase().includes(q)||x.p.brand.toLowerCase().includes(q)));
+ const f={profit:(a,b)=>b.a.net-a.a.net,demand:(a,b)=>b.p.demand-a.p.demand||a.rank-b.rank,speed:(a,b)=>b.p.speed-a.p.speed||a.rank-b.rank,rank:(a,b)=>a.rank-b.rank}[sort];L=[...L].sort(f);
+ const n=s.n||40;
+ $('#fchips').innerHTML=`<span class="chip on">${esc(cat==='All'?'All categories':cat)}</span><span class="chip">Sort: ${{rank:'Rank',profit:'Profit',demand:'Demand',speed:'Selling speed'}[sort]}</span><span class="small dim" style="align-self:center">${L.length} items</span>`;
+ $('#dlist').innerHTML=L.length?L.slice(0,n).map(({p,a,rank})=>`<button class="tr5" data-a="detail" data-id="${p.id}"><span class="mute">${rank}</span><span class="row" style="gap:10px"><span class="art">${art(p)}</span><span><span class="nm">${esc(p.name)}</span><span class="small dim">${esc(p.cat)} ${LV(p.demand)}</span></span></span><b class="${a.net>=0?'g':'r'} nw">${money(a.net)}</b><span class="${a.m.trend>=0?'g':'r'}">${I(a.m.trend>=0?'up':'down','width="20" height="20"')}</span></button>`).join(''):`<div class="empty" style="margin:10px">No products match.</div>`;
+ $('#dmore').innerHTML=L.length>n?`<button class="btn out" data-a="more500" style="margin-top:10px">Show more (${L.length-n} left)</button>`:''}
+function cats(){const R=ranked();return `<div class="cgrid" style="margin-top:14px">${['All',...CATS].map(c=>{const L=R.filter(x=>c==='All'||x.p.cat===c),best=L[0];return `<button class="cat" data-a="openCat" data-v="${esc(c)}">${best?`<span class="art">${art(best.p)}</span>`:''}<b>${esc(c==='All'?'All products':c)}</b><span class="small mute">${L.length} trending</span></button>`}).join('')}</div>`}
+
+V.detail=s=>{const p=byId(s.pid),a=analyze(p,p.shelf),buy=analyze(p,a.maxBuy),m=a.m,w=watch.some(x=>x.pid===p.id);header();
+ const h=history(p),h90=h.slice(-90),from=h90.slice(0,7).reduce((x,y)=>x+y.v,0)/7,to=h90.slice(-7).reduce((x,y)=>x+y.v,0)/7;
+ return `<div class="card"><div class="prod"><span class="art">${art(p)}</span><div class="sp"><h3>${esc(p.name)}</h3><div class="mute small">${esc(p.brand)} • ${esc(p.variant)}</div><div class="mute small" style="margin-top:4px">${I('bar','width="14" height="14" style="vertical-align:-2px"')} ${p.upc?'UPC: '+esc(p.upc):'No UPC on file'}</div></div>
+ <button class="ib star ${w?'on':''}" data-a="toggleWatch" aria-label="${w?'Remove from':'Save to'} watchlist" aria-pressed="${w}">${I('star')}</button></div>
+ <div class="verdict v-${a.v[0]}">${I('cart')}<div class="sp"><b>${a.v[1]}</b><span class="small">${a.v[2]}</span></div><div class="score"><small>Buying Score</small><span style="background:${VCOL[a.v[0]]}">${a.score}<em>/100</em></span></div></div>
+ <div class="nums"><div><small>Retail Price</small><b>${money(p.msrp)}</b></div><div><small>Avg. Resale</small><b>${money(m.avg)}</b></div><div><small>Est. Profit</small><b class="${a.net>=0?'g':'r'}">${money(a.net)}</b><div class="small ${a.net>=0?'g':'r'}">(${Math.round(a.roi)}% ROI)</div></div></div>
+ <div class="small dim" style="text-align:center">Profit assumes you pay ${money(p.shelf)} in store</div></div>
+ ${srcNote(p)}${soldLinks(p.name,p.cat)}
+ ${m.trend<-15?`<div class="warn">${I('alert')}Average resale price has dropped ${Math.round(-m.trend)}% (from ${money(from)} to ${money(to)} over 90 days).</div>`:''}
+ <div class="card" style="margin-top:12px"><div class="row"><b class="sp">Price History (Recently Sold)</b><span class="small dim">simulated</span></div>
+ <div class="seg sm">${['7D','30D','90D','1Y'].map(r=>`<button class="${(s.r||'30D')===r?'on':''}" data-a="range" data-v="${r}">${r}</button>`).join('')}</div>
+ <div class="fig" id="chart"><svg id="csvg"></svg><div class="tip" id="tip" hidden></div></div>
+ <div class="legend small"><span><i style="background:var(--vio2)"></i>Sold price</span><span><i class="dash"></i>Retail (MSRP)</span></div>
+ <div class="hl3" id="cstats"></div></div>
+ <h2>${I('bars','width="20" height="20" style="vertical-align:-3px;color:var(--vio2)"')} Market Insights</h2>
+ <div class="ins"><div class="card"><small>Market Demand</small><b class="${p.demand>2?'g':p.demand>1?'y':'r'}">${LV(p.demand)} ${LVL[p.demand]}</b></div>
+ <div class="card"><small>Selling Speed</small><b class="${p.speed>2?'g':p.speed>1?'y':'r'}">${I('bolt','width="16" height="16"')} ${SPD(p.speed)}</b><span class="small dim">${esc(p.rate)}</span></div>
+ <div class="card"><small>Price Trend</small><b class="${m.trend>=0?'g':'r'}">${m.trend>=0?'▲ Up':'▼ Down'} ${Math.abs(Math.round(m.trend))}%</b><span class="small dim">${money(from)} → ${money(to)}</span></div>
+ <div class="card"><small>Competition</small><b class="${p.comp<2?'g':p.comp<3?'y':'r'}">${LVL[p.comp]}</b><span class="small dim">estimate</span></div></div>
+ <div class="card" style="margin-top:12px"><div class="row" style="margin-bottom:4px">${I('coins','width="22" height="22"')}<b style="font-size:17px">Resale Breakdown</b></div>
+ <div class="bk"><div><span>Retail Price (MSRP)</span><b>${money(p.msrp)}</b></div>
+ <div class="hlrow"><span>Recommended Buy Price</span><b class="g">≤ ${money(a.maxBuy)}</b></div>
+ <div><span>Average Resale Price (30D)</span><b>${money(m.avg)}</b></div>
+ <div><span>Estimated Fees (~${settings.fee}%)</span><b>-${money(buy.fees)}</b></div>
+ <div><span>Estimated Shipping</span><b>-${money(buy.ship)}</b></div>
+ <div class="tot2"><span>Est. Profit at buy price</span><b class="g">${money(buy.net)}</b></div></div>
+ <p class="small dim" style="margin:6px 0 0">The recommended buy price leaves about a 50% return after fees and shipping. Change fees in More → Fees &amp; Shipping.</p></div>
+ <div class="stack" style="margin-top:12px"><button class="btn pri" data-a="detailAdd">${I('plus')}Add to Inventory</button>
+ <div class="two"><button class="btn out" data-a="detailCheck">${I('tag')}My Price</button><button class="btn out" data-a="stores">${I('cart')}Find in Stores</button></div></div>`};
+function drawChart(){const s=cur(),el=$('#chart'),svg=$('#csvg');if(!el||!svg)return;const p=byId(s.pid),r=s.r||'30D',days={'7D':7,'30D':30,'90D':90,'1Y':365}[r],bk={'7D':1,'30D':1,'90D':3,'1Y':7}[r];
+ const raw=history(p).slice(-days),pts=[];for(let i=raw.length;i>0;i-=bk){const c=raw.slice(Math.max(0,i-bk),i);pts.unshift({d:c[c.length-1].d,v:+(c.reduce((x,y)=>x+y.v,0)/c.length).toFixed(2)})}
+ const vals=raw.map(x=>x.v),avg=vals.reduce((x,y)=>x+y,0)/vals.length,hi=Math.max(...vals),lo=Math.min(...vals),n5=Math.max(1,Math.round(vals.length/5)),t0=vals.slice(0,n5).reduce((x,y)=>x+y,0)/n5,t1=vals.slice(-n5).reduce((x,y)=>x+y,0)/n5,tr=(t1-t0)/t0*100;
+ $('#cstats').innerHTML=`<div><small>High</small><b>${money(hi)}</b></div><div><small>Low</small><b>${money(lo)}</b></div><div><small>Avg. (${r})</small><b>${money(avg)}</b></div><div><small>Trend</small><b>${trendTag(tr)}</b></div>`;
+ const W=el.clientWidth,H=el.clientHeight,nar=W<330,L=nar?36:42,R=12,T=14,B=24;
+ let ymin=Math.min(lo,p.msrp),ymax=Math.max(hi,p.msrp);const pad=(ymax-ymin)*.12||5;ymin=Math.max(0,ymin-pad);ymax+=pad;
+ const X=i=>L+(W-L-R)*(pts.length<2?.5:i/(pts.length-1)),Y=v=>T+(H-T-B)*(1-(v-ymin)/(ymax-ymin));
+ const fmtD=d=>d.toLocaleDateString('en-US',r==='1Y'?{month:'short'}:{month:'short',day:'numeric'});
+ let g='';const nt=4;for(let i=0;i<=nt;i++){const v=ymin+(ymax-ymin)*i/nt,y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#2a2638"/><text x="${L-6}" y="${y+4}" text-anchor="end" fill="#8a85a0" font-size="11">$${v>=100?Math.round(v):v.toFixed(0)}</text>`}
+ const nx=nar?3:5;for(let i=0;i<nx;i++){const k=Math.round(i*(pts.length-1)/(nx-1));g+=`<text x="${X(k)}" y="${H-6}" text-anchor="${i===0?'start':i===nx-1?'end':'middle'}" fill="#8a85a0" font-size="11">${fmtD(pts[k].d)}</text>`}
+ const line=pts.map((q,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(q.v).toFixed(1)}`).join('');
+ const ry=Y(p.msrp),last=pts[pts.length-1],mi=pts.reduce((b,q,i)=>q.v>pts[b].v?i:b,0);
+ const lab=(x,y,t,c,anchor)=>{const w=t.length*6.6+12,xx=clamp(anchor==='end'?x-w:x-w/2,L,W-R-w);return `<rect x="${xx}" y="${y-11}" width="${w}" height="20" rx="6" fill="${c}"/><text x="${xx+w/2}" y="${y+3}" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">${t}</text>`};
+ svg.innerHTML=`<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".45"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient></defs>${g}
+ <path d="${line}L${X(pts.length-1)},${H-B}L${X(0)},${H-B}Z" fill="url(#cg)"/>
+ <line x1="${L}" x2="${W-R}" y1="${ry}" y2="${ry}" stroke="#e8e4f2" stroke-dasharray="5 5" stroke-opacity=".7"/>
+ <path d="${line}" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round"/>
+ ${pts.length<=31?pts.map((q,i)=>`<circle cx="${X(i)}" cy="${Y(q.v)}" r="${pts.length<=8?4:2.5}" fill="#c4b5fd"/>`).join(''):''}
+ ${lab(L+4+(nar?40:60),ry+(ry<T+30?20:-16),'Retail: '+money(p.msrp),'#3a3550')}
+ ${mi!==pts.length-1?lab(X(mi),Math.max(T+10,Y(pts[mi].v)-16),money(pts[mi].v),'#6d3cf0'):''}
+ <circle cx="${X(pts.length-1)}" cy="${Y(last.v)}" r="5" fill="${tr>=0?'#3ee07a':'#ff5a5f'}"/>
+ ${lab(X(pts.length-1),Y(last.v)+(Y(last.v)>H-B-26?-18:20),money(last.v),tr>=0?'#1b7a42':'#a0262c','end')}
+ <line id="cx" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="#fff" stroke-opacity=".5" visibility="hidden"/><circle id="cd" r="5" fill="#fff" visibility="hidden"/>
+ <rect x="${L}" y="0" width="${W-L-R}" height="${H}" fill="transparent" id="chit"/>`;
+ const hit=$('#chit'),tip=$('#tip'),cx=$('#cx'),cd=$('#cd');
+ const mv=e=>{const b=svg.getBoundingClientRect(),x=e.clientX-b.left,i=clamp(Math.round((x-L)/(W-L-R)*(pts.length-1)),0,pts.length-1),q=pts[i];
+  cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));cx.setAttribute('visibility','visible');cd.setAttribute('cx',X(i));cd.setAttribute('cy',Y(q.v));cd.setAttribute('visibility','visible');
+  tip.hidden=false;tip.innerHTML=`<b>${money(q.v)}</b><span>${q.d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}${bk>1?` · ${bk}-day avg`:''}</span>`;tip.style.left=clamp(X(i)-60,0,W-120)+'px';tip.style.top=Math.max(0,Y(q.v)-58)+'px'};
+ const out=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden');cd.setAttribute('visibility','hidden')};
+ hit.addEventListener('pointermove',mv);hit.addEventListener('pointerdown',mv);hit.addEventListener('pointerleave',out)}
+let chartRO=null;
+
+/* ---------- STORE AVAILABILITY (sample stock; real retail prices) ---------- */
+const RET={
+ target:{n:'Target',c:'#cc0000',qty:true,url:q=>'https://www.target.com/s?searchTerm='+q},
+ walmart:{n:'Walmart',c:'#0071ce',qty:true,url:q=>'https://www.walmart.com/search?q='+q},
+ bestbuy:{n:'Best Buy',c:'#0046be',url:q=>'https://www.bestbuy.com/site/searchpage.jsp?st='+q},
+ gamestop:{n:'GameStop',c:'#d81f26',url:q=>'https://www.gamestop.com/search/?q='+q},
+ fivebelow:{n:'Five Below',c:'#1f4fa8',url:q=>'https://www.fivebelow.com/search?q='+q},
+ footlocker:{n:'Foot Locker',c:'#111',url:q=>'https://www.footlocker.com/search?query='+q},
+ tjmaxx:{n:'TJ Maxx',c:'#a6192e',unknown:true,url:q=>'https://tjmaxx.tjx.com/store/shop?q='+q},
+ marshalls:{n:'Marshalls',c:'#2d2a6e',unknown:true,url:q=>'https://www.marshalls.com/us/store/shop?q='+q},
+ ross:{n:'Ross',c:'#1b4f9c',unknown:true,url:()=>'https://www.rossstores.com/'}};
+const CARRY={'Trading cards':['target','walmart','gamestop','bestbuy'],Toys:['target','walmart','fivebelow','tjmaxx','ross','marshalls'],Collectibles:['target','walmart','marshalls'],Shoes:['footlocker','tjmaxx','ross','marshalls'],Electronics:['target','walmart','bestbuy','gamestop'],'Home goods':['target','walmart','tjmaxx','marshalls','ross']};
+const ZIPS={'10001':'New York, NY'};
+const zipLabel=z=>ZIPS[z]?`${ZIPS[z]} (${z})`:`ZIP ${z}`;
+function storeList(p,zip){const ids=p.stores||CARRY[p.cat]||[],hr=new Date();const r=rng(p.id+zip+hr.toDateString()+hr.getHours());
+ const hot=p.demand>2&&p.end/p.msrp>1.4;
+ return ids.map(id=>{const R=RET[id],dist=+(0.4+r()*8.6).toFixed(1),x=r();
+  if(R.unknown)return{id,R,dist,status:'unknown',price:null,qty:null};
+  const status=hot?(x<.55?'out':x<.85?'limited':'in'):(x<.12?'out':x<.3?'limited':'in');
+  const price=(p.prices&&p.prices[id])||p.msrp;
+  const qty=R.qty&&status!=='out'?(status==='limited'?1+Math.floor(r()*3):4+Math.floor(r()*17)):null;
+  return{id,R,dist,status,price,qty}})}
+const STAT={in:['In Stock','p-g'],limited:['Limited Stock','p-y'],out:['Out of Stock','p-r'],unknown:['Availability Unknown','p-n']};
+const logo=R=>`<span class="logo" style="background:${R.c}" aria-hidden="true">${esc(R.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
+V.stores=s=>{const p=byId(s.pid),zip=settings.zip||'10001',sort=s.sort||'dist',only=!!s.only;header();
+ let L=storeList(p,zip);const all=L;if(only)L=L.filter(x=>x.status==='in'||x.status==='limited');
+ L=[...L].sort(sort==='price'?(a,b)=>(a.price??1e9)-(b.price??1e9)||a.dist-b.dist:(a,b)=>a.dist-b.dist);
+ const avail=all.filter(x=>x.price!=null&&x.status!=='out'),best=avail.length?avail.reduce((a,b)=>b.price<a.price||(b.price===a.price&&b.dist<a.dist)?b:a):null;
+ const cost=best?best.price:p.shelf,a=analyze(p,cost),t=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+ return `<div class="row" style="margin-top:6px">${I('home','width="26" height="26" style="color:var(--vio2);flex:none"')}<div><h1 style="font-size:24px;margin:0">Where to Find It</h1><div class="small mute">Local stores for ${esc(p.name)}</div></div></div>
+ <button class="loc" data-a="zip">${I('search','width="16" height="16"')}Near: ${esc(zipLabel(zip))}<span class="sp"></span>${I('chev','width="16" height="16" style="transform:rotate(90deg)"')}</button>
+ ${all.length?`<div class="chips" style="margin:10px 0">
+  <button class="chip ${sort==='dist'?'on':''}" data-a="stSort" data-v="dist">Nearest</button><button class="chip ${sort==='price'?'on':''}" data-a="stSort" data-v="price">Lowest price</button>
+  <button class="chip ${only?'on':''}" data-a="stOnly" aria-pressed="${only}">In stock only</button></div>
+ <div class="card" style="padding:4px 0">${L.length?L.map(x=>`<button class="st" data-a="store" data-v="${x.id}">${logo(x.R)}<span class="sp"><span class="row" style="gap:8px;flex-wrap:wrap"><b>${esc(x.R.n)}</b><span class="pill ${STAT[x.status][1]}">${STAT[x.status][0]}</span></span>
+  <span class="small mute">${x.dist} mi${x.qty!=null?` • ${x.qty} in stock (sample)`:x.status==='unknown'?' • no online inventory':''}</span></span>
+  <b class="nw ${best&&x===best?'g':''}">${x.price!=null?money(x.price):'Varies'}</b>${I('chev','width="18" height="18" style="color:var(--dim);flex:none"')}</button>`).join(''):'<div class="empty" style="margin:10px">No nearby stores show this in stock.</div>'}</div>
+ <div class="small dim" style="margin-top:6px">Checked ${t} • stock is sample data, prices are list prices</div>`
+ :`<div class="empty" style="margin-top:14px">Not sold in local stores. ${esc(p.online||'Online only.')}</div>`}
+ ${p.online&&all.length?`<p class="small mute">Also sold: ${esc(p.online)}</p>`:''}
+ ${sampleNote('Stock status and quantities are simulated. Real stock needs retailer APIs (Target, Walmart, Best Buy) in Phase 6; TJ Maxx, Ross and Marshalls do not publish store inventory.')}
+ <div class="card" style="margin-top:12px"><div class="row" style="margin-bottom:4px">${I('coins','width="22" height="22"')}<b style="font-size:17px">Resale Breakdown</b></div>
+ <div class="bk"><div><span>Retail Price (MSRP)</span><b>${money(p.msrp)}</b></div>
+ <div class="hlrow"><span>${best?`Best price nearby (${esc(best.R.n)})`:'Price you pay (est.)'}</span><b>${money(cost)}</b></div>
+ <div><span>Recommended Buy Price</span><b class="g">≤ ${money(a.maxBuy)}</b></div>
+ <div><span>Average Resale Price (30D)</span><b>${money(a.resale)}</b></div>
+ <div><span>Estimated Fees (~${settings.fee}%)</span><b>-${money(a.fees)}</b></div>
+ <div><span>Estimated Shipping</span><b>-${money(a.ship)}</b></div>
+ <div class="tot2"><span style="${a.net<0?'color:var(--red)':''}">Estimated Profit</span><b style="${a.net<0?'color:var(--red)':''}">${money(a.net)}</b></div></div></div>
+ <button class="btn pri" data-a="stCheck" data-v="${cost}" style="margin-top:12px">${I('tag')}Check This Price</button>`};
+function storeSheet(s,id){const p=byId(s.pid),zip=settings.zip||'10001',x=storeList(p,zip).find(y=>y.id===id);if(!x)return;const q=encodeURIComponent(p.name);
+ const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.R.n+' near '+zip);
+ sheet(`<div class="row">${logo(x.R)}<div class="sp"><b style="font-size:19px">${esc(x.R.n)}</b><div class="small mute">Nearest store • about ${x.dist} mi from ${esc(zip)} (sample)</div></div></div>
+ <div class="card rows" style="margin-top:12px"><div>${I('box')}<span>Stock</span><span><span class="pill ${STAT[x.status][1]}">${STAT[x.status][0]}</span></span></div>
+ <div>${I('bars')}<span>Quantity</span><span>${x.qty!=null?x.qty+' (sample)':x.status==='unknown'?'Not published':'—'}</span></div>
+ <div>${I('tag')}<span>Listed price</span><span>${x.price!=null?money(x.price):'Varies by store'}</span></div>
+ <div>${I('cal')}<span>Last checked</span><span>${new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</span></div></div>
+ ${x.R.unknown?`<p class="small mute">${esc(x.R.n)} doesn't publish store inventory online. Call or check in person.</p>`:''}
+ <div class="stack" style="margin-top:12px"><a class="btn pri" href="${maps}" target="_blank" rel="noopener">${I('home')}Directions</a>
+ <a class="btn out" href="${esc(x.R.url(q))}" target="_blank" rel="noopener">${I('search')}Search on ${esc(x.R.n)}.com</a>
+ ${x.price!=null?`<button class="btn out" data-a="stCheck" data-v="${x.price}">${I('tag')}Check profit at ${money(x.price)}</button>`:''}
+ <button class="btn out" data-x>Close</button></div>`)}
+
+V.watchlist=()=>{header('Watchlist');const items=watch.map(w=>({w,p:byId(w.pid)})).filter(x=>x.p);
+ return items.length?`<div class="stack">${items.map(({w,p})=>{const a=analyze(p,w.cost);return `<div class="row"><button class="it sp" data-a="product" data-id="${p.id}" data-cost="${w.cost}"><span class="art">${art(p,w.photo)}</span><span class="sp"><b>${esc(p.name)}</b><span class="ln">Cost ${money(w.cost)} · <span class="${a.net>=0?'g':'r'}">Est. ${money(a.net,1)}</span></span></span></button><button class="ib" data-a="unwatch" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${I('trash')}</button></div>`}).join('')}</div>`:`<div class="empty">Nothing saved yet. Tap Save for Later on a scan result.</div>`};
+
+V.settings=()=>{header('Settings');return `<form id="sf"><label class="lbl" for="sfee">Marketplace fees (% of sale price)</label><input class="inp" id="sfee" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${settings.fee}">
+ <label class="lbl" for="sship">Default shipping cost ($)</label><input class="inp" id="sship" type="number" inputmode="decimal" min="0" step="0.01" value="${settings.ship}">
+ <p class="small dim">Used for every estimated profit. eBay is roughly 13%; local pickup can be 0% fees and $0 shipping.</p>
+ <h2>AI photo ID (optional, free)</h2>
+ <p class="small mute" style="margin-top:-4px">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and paste it here. It's saved only on this device. On Google's free tier, photos you send may be used to improve their products.</p>
+ <label class="lbl" for="sgk">Gemini API key</label><input class="inp" id="sgk" type="password" autocomplete="off" value="${esc(settings.gkey||'')}" placeholder="Paste key">
+ <label class="lbl" for="sgm">Model</label><input class="inp" id="sgm" value="${esc(settings.gmodel||'gemini-flash-latest')}">
+ <button class="btn pri" type="submit" style="margin-top:14px">Save Settings</button></form>`};
+
+V.more=()=>{header();return `<h1>More</h1><div class="stack">
+ <button class="opt" data-a="watchlist">${I('heart')}Watchlist<span class="sp"></span><span class="mute small">${watch.length}</span>${I('chev')}</button>
+ <button class="opt" data-a="profit">${I('bars')}Profit Tracker<span class="sp"></span>${I('chev')}</button>
+ <button class="opt" data-a="mkt">${I('monitor')}Marketplace Scanner<span class="sp"></span>${I('chev')}</button>
+ <button class="opt" data-a="backup">${I('copy')}Back Up &amp; Restore<span class="sp"></span>${I('chev')}</button>
+ ${isInstalled()?'':`<button class="opt pri" data-a="install">${I('plus')}Install Scoutora on this phone<span class="sp"></span>${I('chev')}</button>`}
+ <button class="opt" data-a="settings">${I('gear')}Settings<span class="sp"></span><span class="mute small">${settings.fee}% · ${money(settings.ship)}</span>${I('chev')}</button>
+ <div class="opt">${I('glass')}<span>Meta Glasses<br><span class="small dim" style="font-weight:500">Not connected · coming later</span></span></div>
+ <button class="opt" data-a="reset" style="color:var(--red)">${I('trash')}Reset to example data<span class="sp"></span></button></div>
+ <div class="card" style="margin-top:16px"><b>About this prototype</b><p class="small mute" style="margin:6px 0 0">Products and current resale prices are real, researched in early December 2026 (sources on each product page). Price history lines, demand and speed are estimates, and pictures are drawn placeholders. Your inventory is saved in this browser only, so use Back Up &amp; Restore to move it.</p></div>`};
+
+function keepForm(s){if(!$('#invf'))return;const c=$('#fc').value;s.item={...(s.item||{}),name:$('#fn').value,cost:c===''?undefined:+c,date:$('#fd').value,notes:$('#fo').value};if($('#fq'))s.qty=$('#fq').value}
+function alerts(){const seen=new Set(),out=[];
+ const add=(pid,why)=>{const p=byId(pid);if(!p||seen.has(pid))return;const m=market(p);if(m.trend<-15){seen.add(pid);out.push({p,msg:`Average resale price has dropped ${Math.round(-m.trend)}% in 90 days`,why})}};
+ inv.filter(i=>i.status==='sale').forEach(i=>add(i.pid,'In your inventory'));watch.forEach(w=>add(w.pid,'On your watchlist'));return out}
+const mdiff=(a,b)=>{const d=x=>{const [y,m,dd]=x.split('-').map(Number);return new Date(y,m-1,dd)};return Math.max(0,Math.round((d(b)-d(a))/864e5))};
+V.profit=()=>{header('Profit Tracker');const sold=inv.filter(i=>i.status==='sold'),open=inv.filter(i=>i.status==='sale');
+ const rev=sold.reduce((a,i)=>a+i.sale.price,0),cs=sold.reduce((a,i)=>a+i.cost,0),real=sold.reduce((a,i)=>a+actual(i),0),costs=sold.reduce((a,i)=>a+saleCosts(i),0);
+ const days=sold.length?Math.round(sold.reduce((a,i)=>a+mdiff(i.date,i.sale.date),0)/sold.length):null;
+ const inv$=open.reduce((a,i)=>a+i.cost,0),val=open.reduce((a,i)=>a+itemResale(i),0),est=open.reduce((a,i)=>a+estNet(i),0);
+ const now=new Date(),months=[...Array(6)].map((_,k)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+k,1);return{key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,lab:d.toLocaleDateString('en-US',{month:'short'}),v:0}});
+ sold.forEach(i=>{const m=months.find(x=>i.sale.date.startsWith(x.key));if(m)m.v+=actual(i)});const mx=Math.max(1,...months.map(m=>Math.abs(m.v)));
+ const best=[...sold].sort((a,b)=>actual(b)-actual(a)).slice(0,3);
+ const cats={};inv.forEach(i=>{const c=(byId(i.pid)||{}).cat||'Other';cats[c]=cats[c]||{r:0,e:0};if(i.status==='sold')cats[c].r+=actual(i);else cats[c].e+=estNet(i)});
+ const cmx=Math.max(1,...Object.values(cats).map(c=>Math.abs(c.r)+Math.abs(c.e)));
+ return `<div class="profit ${real<0?'neg':''}" style="margin-top:6px">${I('coins')}<div><b style="font-size:17px;margin:0">Realized Profit</b><div class="small mute">${sold.length} sold · actual, after costs</div></div><div style="margin-left:auto;text-align:right"><b class="${real>=0?'g':'r'}">${money(real,1)}</b><div class="small mute">${cs>0?Math.round(real/cs*100):0}% ROI</div></div></div>
+ <div class="kpis"><div class="card"><small>Total sales</small><b>${money(rev)}</b></div><div class="card"><small>Cost of sold items</small><b>${money(cs)}</b></div><div class="card"><small>Fees, shipping &amp; other</small><b class="r">-${money(costs)}</b></div><div class="card"><small>Avg. days to sell</small><b>${days==null?'—':days}</b></div></div>
+ <h2>Profit by month</h2><div class="card"><div class="mbars">${months.map(m=>`<div class="mb"><span class="mv ${m.v<0?'r':'g'}">${m.v?money(m.v):''}</span><span class="bar"><i style="height:${Math.round(Math.abs(m.v)/mx*100)}%;background:${m.v<0?'var(--red)':'linear-gradient(180deg,#a78bfa,#6d3cf0)'}"></i></span><span class="small mute">${m.lab}</span></div>`).join('')}</div></div>
+ <h2>Still for sale</h2><div class="card stats"><div><small>Items</small><b>${open.length}</b></div><div><small>Invested</small><b>${money(inv$)}</b></div><div><small>Est. profit</small><b class="${est>=0?'g':'r'}">${money(est,1)}</b></div></div>
+ <p class="small dim">Est. value ${money(val)} at current researched resale prices.</p>
+ <h2>Best flips</h2>${best.length?`<div class="stack">${best.map(i=>`<button class="it" data-a="item" data-id="${i.id}"><span class="art">${art(byId(i.pid),i.photo)}</span><span class="sp"><b>${esc(i.name)}</b><span class="ln">Bought ${money(i.cost)} · sold ${money(i.sale.price)} in ${mdiff(i.date,i.sale.date)} days<br><span class="${actual(i)>=0?'g':'r'}">${money(actual(i),1)}</span></span></span></button>`).join('')}</div>`:'<div class="empty">Mark items as sold to see your best flips.</div>'}
+ <h2>By category</h2><div class="card">${Object.keys(cats).length?Object.entries(cats).sort((a,b)=>(b[1].r+b[1].e)-(a[1].r+a[1].e)).map(([c,v])=>`<div class="crow"><div class="row"><span class="sp">${esc(c)}</span><span class="small"><span class="g">${money(v.r,1)}</span> real · <span class="mute">${money(v.e,1)} est.</span></span></div><div class="cbar"><i style="width:${Math.round(Math.max(0,v.r)/cmx*100)}%"></i><i class="e" style="width:${Math.round(Math.max(0,v.e)/cmx*100)}%"></i></div></div>`).join(''):'<div class="empty">No items yet.</div>'}</div>`};
+V.backup=()=>{header('Back Up & Restore');const data=JSON.stringify({app:'scoutora',v:1,saved:new Date().toISOString(),inv,watch,settings});
+ return `<p class="sub">Your inventory lives in this browser. Copy a backup to keep it safe or move it to another phone or computer.</p>
+ <h2>Back up</h2><textarea class="inp" id="bkOut" rows="5" readonly aria-label="Backup data">${esc(data)}</textarea>
+ <p class="small dim">${inv.length} items, ${watch.length} watched · ${(data.length/1024).toFixed(0)} KB${inv.some(i=>photosOf(i).length)?' (includes photos)':''}</p>
+ <button class="btn pri" data-a="copyBackup">${I('copy')}Copy Backup</button>
+ <h2>Restore</h2><textarea class="inp" id="bkIn" rows="4" placeholder="Paste a Scoutora backup here" aria-label="Backup to restore"></textarea>
+ <div class="two" style="margin-top:10px"><button class="btn out" data-a="importFile">${I('img')}Open File</button><button class="btn pri" data-a="restore">Restore</button></div>
+ <p class="small dim">Restoring replaces the inventory, watchlist and settings on this device.</p>`};
+function doRestore(txt){let d;try{d=JSON.parse(txt)}catch(e){return toast("That isn't a Scoutora backup.")}
+ if(!d||d.app!=='scoutora'||!Array.isArray(d.inv)||!d.inv.every(i=>i&&typeof i.name==='string'&&typeof i.cost==='number'&&(i.status==='sale'||i.status==='sold')))return toast("That isn't a valid Scoutora backup.");
+ sheet(`<b style="font-size:18px">Restore ${d.inv.length} items?</b><p class="mute">This replaces what's on this device now.</p><div class="two"><button class="btn out" data-x>Cancel</button><button class="btn pri" id="rsOk">Restore</button></div>`,el=>{el.querySelector('#rsOk').onclick=()=>{inv=d.inv.map(i=>({...i,id:String(i.id||uid())}));watch=Array.isArray(d.watch)?d.watch.filter(w=>w&&byId(w.pid)):[];if(d.settings&&typeof d.settings.fee==='number')settings={...DEF_SET,...d.settings};RANK=null;save();store.set('watch',watch);store.set('settings',settings);el.remove();stack=[{v:'inventory'}];render();toast('Backup restored')}})}
+
+
+/* ---------- LOOKUP (unknown barcode / AI / manual) ---------- */
+const CATS_ALL=['Trading cards','Toys','Collectibles','Shoes','Electronics','Home goods','Clothing','Fragrances','Beauty','Other'];
+V.lookup=s=>{header(s.code?'Barcode Lookup':s.ai?'AI Result':'Add a Product');
+ if(s.code&&!s.started){s.started=true;lookupCode(s)}
+ const f=s.found||{},ai=s.ai;
+ return `${s.photo||f.img?`<div class="art big" style="max-width:200px">${s.photo?art(null,s.photo):`<img class="real" src="${esc(f.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`}</div>`:''}
+ ${s.code?`<div class="card"><div class="small mute">Barcode ${esc(s.code)}</div>${s.loading?'<b>Looking it up…</b>':f.name?`<b style="font-size:18px">${esc(f.name)}</b><div class="small mute">${esc([f.brand,'from '+f.db].filter(Boolean).join(' · '))}</div>`:'<b>Not in the free barcode databases yet.</b><div class="small mute">Check eBay sold listings for this exact barcode below.</div>'}</div>`:''}
+ ${ai?`<div class="card"><div class="small mute">AI guess (check it)</div><b style="font-size:18px">${esc(ai.name||'Unknown')}</b><div class="small mute">${esc([ai.brand,ai.category].filter(Boolean).join(' · '))}</div></div>
+  ${s.matches&&s.matches.length?`<h2>Is it one of these?</h2><div class="stack">${s.matches.map(p=>`<button class="it" data-a="pickMatch" data-id="${p.id}"><span class="art">${art(p)}</span><span class="sp"><b>${esc(p.name)}</b><span class="ln">Tap to see resale data</span></span></button>`).join('')}</div>`:''}`:''}
+ ${soldLinks(s.code||f.name||(ai&&ai.name)||'',ai&&ai.category)}
+ <h2>Check the profit</h2><p class="small mute" style="margin-top:-4px">Look at the sold listings above, then enter what it usually sells for.</p>
+ <form id="lkf" novalidate><label class="lbl" for="lkn">Product name</label><input class="inp" id="lkn" value="${esc(s.name??f.name??(ai&&ai.name)??'')}" placeholder="e.g. Pokémon Booster Bundle">
+ <label class="lbl" for="lkc">Category</label><select class="inp" id="lkc">${CATS_ALL.map(c=>`<option ${c===((ai&&ai.category)||'Other')?'selected':''}>${c}</option>`).join('')}</select>
+ <div class="two"><div><label class="lbl" for="lkp">Your cost ($)</label><input class="inp" id="lkp" type="number" inputmode="decimal" min="0" step="0.01"></div><div><label class="lbl" for="lke">Usually sells for ($)</label><input class="inp" id="lke" type="number" inputmode="decimal" min="0" step="0.01"></div></div>
+ <p id="lkerr" class="r small" role="alert"></p><button class="btn pri" type="submit">${I('search')}Check Profit</button></form>`};
+async function lookupCode(s){s.loading=true;for(const h of ['world.openproductsfacts.org','world.openfoodfacts.org']){try{const r=await fetch(`https://${h}/api/v2/product/${encodeURIComponent(s.code)}.json?fields=product_name,brands,image_front_url`);if(!r.ok)continue;const j=await r.json();if(j.status===1&&j.product&&j.product.product_name){s.found={name:j.product.product_name,brand:j.product.brands||'',img:j.product.image_front_url||'',db:h.includes('food')?'Open Food Facts':'Open Products Facts'};break}}catch(e){}}
+ s.loading=false;if(cur()===s)render()}
+function matchCatalog(q){const t=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2);const qa=new Set(t(q));if(!qa.size)return[];
+ return PRODUCTS.map(p=>{const pa=t(p.name+' '+p.brand);const hit=pa.filter(w=>qa.has(w)).length;return{p,sc:hit/Math.max(3,Math.min(pa.length,qa.size))}}).filter(x=>x.sc>=.34).sort((a,b)=>b.sc-a.sc).slice(0,3).map(x=>x.p)}
+async function aiIdentify(s){const b=$('#aiBtn');if(b){b.disabled=true;b.textContent='Identifying…'}
+ try{const model=(settings.gmodel||'gemini-flash-latest').trim();const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},
+  body:JSON.stringify({contents:[{parts:[{text:'Identify the retail product in this photo for a reseller. Reply with JSON only: {"name": exact product name with edition/set/colorway if visible, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if a barcode is readable else ""}.'},{inline_data:{mime_type:'image/jpeg',data:s.photo.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json'}})});
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('Error '+r.status));
+  const ai=JSON.parse(j.candidates[0].content.parts[0].text);const bc=String(ai.barcode||'').replace(/\D/g,'');const exact=bc&&PRODUCTS.find(p=>p.upc===bc);
+  if(exact){stack.pop();return go('analyzing',{pid:exact.id,photo:s.photo,cost:exact.shelf})}
+  stack.pop();go('lookup',{photo:s.photo,ai,matches:matchCatalog((ai.name||'')+' '+(ai.brand||'')),code:bc&&bc.length>=8?bc:''})}
+ catch(e){toast('AI could not identify it: '+String(e.message||e).slice(0,80));if(b){b.disabled=false;b.textContent='Identify with AI'}}}
+/* ---------- CAMERA BARCODE ---------- */
+let camStop=null;
+async function camScan(){const el=sheet(`<b style="font-size:18px">Point at the barcode</b><div class="cam"><video id="cv" playsinline muted></video><i class="aim"></i></div><p class="small mute" id="cmsg">Starting camera…</p><button class="btn out" data-x id="cclose">Cancel</button>`);
+ const v=el.querySelector('#cv'),msg=el.querySelector('#cmsg');let done=false;
+ const finish=code=>{if(done)return;done=true;camStop&&camStop();el.remove();const i=$('#bc');if(i){i.value=code;$('#bcf').requestSubmit()}};
+ el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-x]')){done=true;camStop&&camStop()}});
+ try{
+  if('BarcodeDetector' in window){const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=st;await v.play();msg.textContent='Hold steady…';
+   let raf;camStop=()=>{cancelAnimationFrame(raf);st.getTracks().forEach(t=>t.stop())};let last=0;const loop=async t=>{if(done)return;if(t-last>250){last=t;try{const r=await det.detect(v);if(r[0])return finish(r[0].rawValue)}catch(e){}}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)}
+  else{msg.textContent='Loading scanner…';await new Promise((res,rej)=>{if(window.ZXing)return res();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+   const rd=new ZXing.BrowserMultiFormatReader();camStop=()=>rd.reset();msg.textContent='Hold steady…';await rd.decodeFromConstraints({video:{facingMode:'environment'}},v,(res)=>{if(res)finish(res.getText())})}
+ }catch(e){done=true;camStop&&camStop();msg.textContent="Camera isn't available here. It works in the installed app on your phone (allow camera access when asked). You can still type the barcode."}}
+/* ---------- INSTALL ---------- */
+let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+const isInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$|netlify\.app$|pages\.dev$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+/* ---------- sheets ---------- */
+function sheet(html,onMount){const el=document.createElement('div');el.className='sheet';el.innerHTML=`<div role="dialog" aria-modal="true">${html}</div>`;el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-x]'))el.remove()});document.body.appendChild(el);onMount&&onMount(el);return el}
+
+/* ---------- render ---------- */
+function render(){const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
+ if(s.v==='result')fillResult();if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
+ if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
+ if(chartRO){chartRO.disconnect();chartRO=null}
+ if(s.v==='detail'){chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('#chart'))}}
+
+/* ---------- photo input ---------- */
+function readPhoto(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const m=480,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+$('#fPh').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const s=cur();if(!f||s.v!=='addinv')return;try{const ph=await readPhoto(f);keepForm(s);s.photos=[...(s.photos||[]),ph].slice(0,3);render()}catch(err){toast('Could not read that image.')}});
+$('#fBk').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>doRestore(String(r.result));r.onerror=()=>toast('Could not read that file.');r.readAsText(f)});
+['#fCam','#fLib'].forEach(id=>$(id).addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const ph=await readPhoto(f);go('identify',{photo:ph})}catch(err){toast('Could not read that image.')}}));
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-tab]');if(!t)return;if(t.dataset.tab)return tab(t.dataset.tab);const a=t.dataset.a,s=cur();
+ switch(a){
+ case 'back':return back();
+ case 'notif':{const A=alerts();sheet(`<b style="font-size:19px">Alerts</b><p class="small mute" style="margin:4px 0 10px">Price drops on items you own or watch.</p>${A.length?`<div class="stack">${A.map(x=>`<button class="it" data-a="detail" data-id="${x.p.id}" data-x>${'<span class="art">'+art(x.p)+'</span>'}<span class="sp"><b>${esc(x.p.name)}</b><span class="ln"><span class="r">${esc(x.msg)}</span><br>${esc(x.why)}</span></span></button>`).join('')}</div>`:'<div class="empty">No price drops right now on your inventory or watchlist.</div>'}<button class="btn out" data-x style="margin-top:12px">Close</button>`);return}
+ case 'scan':return tab('scan');
+ case 'cam':return $('#fCam').click();
+ case 'lib':return $('#fLib').click();
+ case 'barcode':return go('barcode');
+ case 'glasses':return toast('Meta Glasses are not connected. Support is planned for a later phase.');
+ case 'pick':{const p=byId(t.dataset.id);stack.pop();return go('analyzing',{pid:p.id,photo:s.photo,cost:p.shelf})}
+ case 'bcChip':$('#bc').value=t.dataset.v;return $('#bcf').requestSubmit();
+ case 'product':{const p=byId(t.dataset.id);return go('result',{pid:p.id,cost:t.dataset.cost?+t.dataset.cost:p.shelf})}
+ case 'openRecent':{const r=recent.find(x=>x.id===t.dataset.id);return r&&go('result',{pid:r.pid,photo:r.photo,cost:r.cost})}
+ case 'addInv':return go('addinv',{pid:s.pid,photo:s.photo,cost:s.cost});
+ case 'saveLater':watch=[{pid:s.pid,cost:+s.cost,photo:s.photo||null},...watch.filter(w=>w.pid!==s.pid)];store.set('watch',watch);return toast('Saved to Watchlist');
+ case 'unwatch':watch=watch.filter(w=>w.pid!==t.dataset.id);store.set('watch',watch);return render();
+ case 'share':{const p=byId(s.pid),x=analyze(p,+s.cost);const txt=`${p.name}: ${x.v[1]} (${x.score}/100). Cost ${money(x.cost)}, est. resale ${money(x.resale)}, est. profit ${money(x.net)} (${Math.round(x.roi)}% ROI). Sample data via Scoutora.`;
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Summary copied to clipboard'),()=>sheet(`<b>Copy this summary</b><textarea class="inp" rows="4" style="margin-top:10px">${esc(txt)}</textarea><button class="btn out" data-x style="margin-top:10px">Close</button>`));return}
+ case 'dTab':s.t=t.dataset.v;return render();
+ case 'more500':s.n=(s.n||40)+60;return fillTop500();
+ case 'openCat':Object.assign(s,{t:'top500',cat:t.dataset.v,q:'',n:40});return render();
+ case 'detail':return go('detail',{pid:t.dataset.id,r:'30D'});
+ case 'range':s.r=t.dataset.v;document.querySelectorAll('[data-a=range]').forEach(b=>b.classList.toggle('on',b===t));return drawChart();
+ case 'toggleWatch':{const p=byId(s.pid),on=watch.some(w=>w.pid===p.id);watch=on?watch.filter(w=>w.pid!==p.id):[{pid:p.id,cost:p.shelf,photo:null},...watch];store.set('watch',watch);t.classList.toggle('on',!on);t.setAttribute('aria-pressed',String(!on));return toast(on?'Removed from Watchlist':'Saved to Watchlist')}
+ case 'detailAdd':{const p=byId(s.pid);return go('addinv',{pid:p.id,cost:p.shelf})}
+ case 'detailCheck':{const p=byId(s.pid);return go('result',{pid:p.id,cost:p.shelf})}
+ case 'stores':return go('stores',{pid:s.pid});
+ case 'stSort':s.sort=t.dataset.v;return render();
+ case 'stOnly':s.only=!s.only;return render();
+ case 'store':return storeSheet(s,t.dataset.v);
+ case 'stCheck':{document.querySelectorAll('.sheet').forEach(x=>x.remove());return go('result',{pid:cur().pid,cost:+t.dataset.v})}
+ case 'zip':sheet(`<b style="font-size:18px">Search near</b><form id="zipf" novalidate><label class="lbl" for="zi">ZIP code</label><input class="inp" id="zi" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="${esc(settings.zip||'10001')}"><p class="small dim">Location access isn't available in this preview, so enter a ZIP.</p><p id="zerr" class="r small" role="alert"></p><button class="btn pri" type="submit">Use this ZIP</button></form>`,el=>{el.querySelector('#zipf').onsubmit=ev=>{ev.preventDefault();const z=el.querySelector('#zi').value.trim();if(!/^\d{5}$/.test(z)){el.querySelector('#zerr').textContent='Enter a 5-digit ZIP.';return}settings={...settings,zip:z};store.set('settings',settings);el.remove();render();toast('Location updated')}});return
+ case 'filters':{const cat=s.cat||'All',sort=s.sort||'rank';sheet(`<b style="font-size:18px">Filter &amp; sort</b><span class="lbl">Category</span><div class="chips">${['All',...CATS].map(c=>`<button class="chip ${c===cat?'on':''}" data-fc="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  <span class="lbl">Sort by</span><div class="chips">${[['rank','Rank'],['profit','Profit'],['demand','Demand'],['speed','Selling speed']].map(([k,l])=>`<button class="chip ${k===sort?'on':''}" data-fs="${k}">${l}</button>`).join('')}</div>
+  <button class="btn pri" data-x style="margin-top:16px">Show results</button>`,el=>{el.addEventListener('click',ev=>{const c=ev.target.closest('[data-fc]'),f=ev.target.closest('[data-fs]');if(c){s.cat=c.dataset.fc;el.querySelectorAll('[data-fc]').forEach(b=>b.classList.toggle('on',b===c))}if(f){s.sort=f.dataset.fs;el.querySelectorAll('[data-fs]').forEach(b=>b.classList.toggle('on',b===f))}if(c||f){s.n=40;fillTop500()}})});return}
+ case 'invTab':s.t=t.dataset.v;return render();
+ case 'item':return go('item',{id:t.dataset.id});
+ case 'editItem':{const it=inv.find(i=>i.id===s.id);return go('addinv',{pid:it.pid,photos:[...photosOf(it)],item:it,edit:it.id})}
+ case 'dupItem':{const it=inv.find(i=>i.id===s.id);return go('addinv',{pid:it.pid,photos:[...photosOf(it)],item:{...it,date:today()},dup:true})}
+ case 'addPhoto':return $('#fPh').click();
+ case 'camScan':return camScan();
+ case 'aiId':return aiIdentify(s);
+ case 'manual':{stack.pop();return go('lookup',{photo:s.photo})}
+ case 'pickMatch':{const p=byId(t.dataset.id);stack.pop();return go('analyzing',{pid:p.id,photo:s.photo,cost:p.shelf})}
+ case 'install':{if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()});return}
+  return sheet(`<b style="font-size:18px">Install Scoutora</b><div class="card" style="margin-top:12px"><b>Android (Chrome)</b><p class="small mute" style="margin:4px 0 0">Tap the ⋮ menu → <b>Install app</b> (or Add to Home screen).</p></div><div class="card" style="margin-top:10px"><b>iPhone (Safari)</b><p class="small mute" style="margin:4px 0 0">Tap Share → <b>Add to Home Screen</b> → make sure Open as Web App is on → Add.</p></div><button class="btn out" data-x style="margin-top:12px">Close</button>`)}
+ case 'rmPhoto':keepForm(s);s.photos.splice(+t.dataset.v,1);return render();
+ case 'profit':return go('profit');
+ case 'backup':return go('backup');
+ case 'invSort':{const cur0=s.sort||'new';sheet(`<b style="font-size:18px">Sort inventory</b><div class="chips" style="margin-top:12px">${[['new','Newest'],['old','Oldest'],['profit','Highest profit'],['cost','Highest cost'],['name','Name A–Z']].map(([k,l])=>`<button class="chip ${k===cur0?'on':''}" data-is="${k}">${l}</button>`).join('')}</div><button class="btn pri" data-x style="margin-top:16px">Done</button>`,el=>el.addEventListener('click',ev=>{const b=ev.target.closest('[data-is]');if(!b)return;s.sort=b.dataset.is;el.querySelectorAll('[data-is]').forEach(x=>x.classList.toggle('on',x===b));fillInv()}));return}
+ case 'copyBackup':{const ta=$('#bkOut');(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>toast('Backup copied. Paste it into a note to keep it.'),()=>{ta.focus();ta.select();toast('Select all and copy the text above')});return}
+ case 'importFile':return $('#fBk').click();
+ case 'restore':return doRestore($('#bkIn').value);
+ case 'unsell':{const it=inv.find(i=>i.id===s.id);it.status='sale';delete it.sale;save();toast('Moved back to For Sale');return render()}
+ case 'delItem':{const it=inv.find(i=>i.id===s.id);sheet(`<b style="font-size:18px">Delete “${esc(it.name)}”?</b><p class="mute">This removes it from your inventory. It can't be undone.</p><div class="two"><button class="btn out" data-x>Cancel</button><button class="btn pri" id="delGo" style="background:#b3343a;box-shadow:none">Delete</button></div>`,el=>{el.querySelector('#delGo').onclick=()=>{inv=inv.filter(i=>i.id!==it.id);save();el.remove();back();toast('Item deleted')}});return}
+ case 'markSold':{const it=inv.find(i=>i.id===s.id),e=calc(itemResale(it),it.cost);
+  sheet(`<b style="font-size:19px">Mark as Sold</b><form id="sold" novalidate><div class="two"><div><label class="lbl" for="sp">Sale price ($)</label><input class="inp" id="sp" type="number" inputmode="decimal" min="0" step="0.01" value="${e.resale.toFixed(2)}"></div><div><label class="lbl" for="sd">Sale date</label><input class="inp" id="sd" type="date" value="${today()}"></div></div>
+  <div class="two"><div><label class="lbl" for="sfe">Marketplace fees ($)</label><input class="inp" id="sfe" type="number" inputmode="decimal" min="0" step="0.01" value="${e.fees.toFixed(2)}"></div><div><label class="lbl" for="ssh">Shipping ($)</label><input class="inp" id="ssh" type="number" inputmode="decimal" min="0" step="0.01" value="${e.ship.toFixed(2)}"></div></div>
+  <label class="lbl" for="sot">Other costs ($, optional)</label><input class="inp" id="sot" type="number" inputmode="decimal" min="0" step="0.01" value="0" placeholder="Packaging, gas, etc.">
+  <div class="profit" id="sprev" style="margin:14px 0">${I('coins')}<span>Actual profit</span><b></b></div><p id="serr" class="r small" role="alert"></p>
+  <div class="two"><button type="button" class="btn out" data-x>Cancel</button><button class="btn pri" type="submit">Confirm Sale</button></div></form>`,el=>{
+   const f=el.querySelector('#sold'),v=id=>parseFloat(el.querySelector(id).value),upd=()=>{const pr=(v('#sp')||0)-it.cost-(v('#sfe')||0)-(v('#ssh')||0)-(v('#sot')||0),b=el.querySelector('#sprev');b.classList.toggle('neg',pr<0);b.querySelector('b').textContent=money(pr,1);b.querySelector('b').className=pr>=0?'g':'r'};
+   f.addEventListener('input',upd);upd();
+   f.onsubmit=ev=>{ev.preventDefault();const price=v('#sp'),date=el.querySelector('#sd').value;if(!(price>=0)||!date){el.querySelector('#serr').textContent='Enter a sale price and date.';return}
+    it.status='sold';it.sale={price,date,fees:v('#sfe')||0,ship:v('#ssh')||0,other:v('#sot')||0};save();el.remove();render();toast('Marked as sold')}});return}
+ case 'mkt':return go('mkt',{pid:PRODUCTS[0].id,cond:'New',src:'Facebook Marketplace'});
+ case 'watchlist':return go('watchlist');
+ case 'settings':return go('settings');
+ case 'reset':sheet(`<b style="font-size:18px">Reset to example data?</b><p class="mute">This replaces your inventory, watchlist and recent scans with the example items.</p><div class="two"><button class="btn out" data-x>Cancel</button><button class="btn pri" id="rsGo">Reset</button></div>`,el=>{el.querySelector('#rsGo').onclick=()=>{inv=SEED();watch=[];recent=[];settings={...DEF_SET};RANK=null;save();store.set('watch',watch);store.set('recent',recent);store.set('settings',settings);el.remove();render();toast('Reset done')}});return
+ }});
+
+document.addEventListener('submit',e=>{const f=e.target,s=cur();e.preventDefault();
+ if(f.id==='bcf'){const code=$('#bc').value.replace(/\D/g,'');if(code.length<8){toast('Enter at least 8 digits');return}const p=PRODUCTS.find(x=>x.upc===code);
+  if(p){stack.pop();return go('analyzing',{pid:p.id,cost:p.shelf})}
+  const c=Object.values(CUSTOM).find(x=>x.upc===code);if(c){stack.pop();return go('result',{pid:c.id,cost:c.shelf})}
+  return go('lookup',{code})}
+ if(f.id==='invf'){const name=$('#fn').value.trim(),cost=parseFloat($('#fc').value),date=$('#fd').value,qty=s.edit?1:parseInt($('#fq').value,10),notes=$('#fo').value.trim();
+  if(!name||!(cost>=0)||!date||!(qty>=1&&qty<=99)){$('#ferr').textContent='Fill in a name, a purchase price of $0 or more, a date, and a quantity from 1 to 99.';return}
+  const photos=s.photos||[],photo=photos[0]||null;
+  if(s.edit){const it=inv.find(i=>i.id===s.edit);Object.assign(it,{name,cost,date,notes,photos,photo});save();back();return toast('Changes saved')}
+  for(let i=0;i<qty;i++)inv.unshift({id:uid(),pid:s.pid,name,cost,date,notes,photos:[...photos],photo,status:'sale',added:Date.now()+i});save();
+  stack=[{v:'inventory'}];render();scrollTo(0,0);return toast(qty>1?`${qty} items added`:'Added to inventory')}
+ if(f.id==='lkf'){const name=$('#lkn').value.trim(),cost=parseFloat($('#lkp').value),est=parseFloat($('#lke').value),cat=$('#lkc').value;
+  if(!name||!(cost>=0)||!(est>=0)){$('#lkerr').textContent='Enter a name, your cost and what it usually sells for.';return}
+  const fd=s.found||{};const pr=makeCustom({name,brand:fd.brand||(s.ai&&s.ai.brand)||'',cat,upc:s.code||'',cost,est,img:fd.img||'',src:'Resale value is your estimate'+(s.code?' · barcode '+s.code:'')+(fd.name?' · product info from '+fd.db:s.ai?' · name from AI (check it)':'')});
+  stack.pop();return go('result',{pid:pr.id,photo:s.photo,cost,fresh:true})}
+ if(f.id==='mf'){const price=parseFloat($('#mpr').value);if(!(price>=0)){$('#merr').textContent='Enter the listing price.';return}$('#merr').textContent='';Object.assign(s,{pid:$('#mp').value,price,cond:$('#mc').value,src:$('#ms').value});mktResult();$('#mres').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(f.id==='sf'){const fee=parseFloat($('#sfee').value),ship=parseFloat($('#sship').value);if(!(fee>=0&&fee<=50)||!(ship>=0)){toast('Fees must be 0–50% and shipping $0 or more');return}settings={...settings,fee,ship,gkey:$('#sgk').value.trim(),gmodel:$('#sgm').value.trim()||'gemini-flash-latest'};RANK=null;store.set('settings',settings);back();toast('Settings saved')}
+});
+
+render();
+}
+</script>
+</body>
+</html>
