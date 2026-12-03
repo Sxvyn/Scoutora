@@ -820,18 +820,28 @@ async function lookupCode(s){s.loading=true;for(const h of ['world.openproductsf
 function matchCatalog(q){const t=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2);const qa=new Set(t(q));if(!qa.size)return[];
  return PRODUCTS.map(p=>{const pa=t(p.name+' '+p.brand);const hit=pa.filter(w=>qa.has(w)).length;return{p,sc:hit/Math.max(3,Math.min(pa.length,qa.size))}}).filter(x=>x.sc>=.34).sort((a,b)=>b.sc-a.sc).slice(0,3).map(x=>x.p)}
 async function aiIdentify(s){const b=$('#aiBtn');if(b){b.disabled=true;b.textContent='Identifying…'}
- try{const model=(settings.gmodel||'gemini-flash-latest').trim();const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},
-  body:JSON.stringify({contents:[{parts:[{text:'Identify the retail product in this photo for a reseller. Reply with JSON only: {"name": exact product name with edition/set/colorway if visible, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if a barcode is readable else ""}.'},{inline_data:{mime_type:'image/jpeg',data:s.photo.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json'}})});
-  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('Error '+r.status));
-  const ai=JSON.parse(j.candidates[0].content.parts[0].text);const bc=String(ai.barcode||'').replace(/\D/g,'');const exact=bc&&PRODUCTS.find(p=>p.upc===bc);
+ try{const ai=await gemini([{text:'Identify the retail product in this photo for a reseller. Reply with JSON only: {"name": exact product name with edition/set/colorway if visible, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if a barcode is readable else ""}.'},{inline_data:{mime_type:'image/jpeg',data:s.photo.split(',')[1]}}]);const bc=String(ai.barcode||'').replace(/\D/g,'');const exact=bc&&PRODUCTS.find(p=>p.upc===bc);
   if(exact){stack.pop();return go('analyzing',{pid:exact.id,photo:s.photo,cost:exact.shelf})}
   stack.pop();go('lookup',{photo:s.photo,ai,matches:matchCatalog((ai.name||'')+' '+(ai.brand||'')),code:bc&&bc.length>=8?bc:''})}
  catch(e){toast('AI could not identify it: '+String(e.message||e).slice(0,80));if(b){b.disabled=false;b.textContent='Identify with AI'}}}
 /* ---------- AUTO SCAN: photo -> identify -> price -> profit (no typing) ---------- */
 const EBAY_CUT=.85; // asking prices run above sold prices; estimate conservatively
-async function gemini(parts){const model=(settings.gmodel||'gemini-flash-latest').trim();
- const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})});
- const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('AI error '+r.status));return JSON.parse(j.candidates[0].content.parts[0].text)}
+let GMODELS=null;
+async function geminiModels(){if(GMODELS)return GMODELS;const first=[(settings.gmodel||'gemini-flash-latest').trim(),'gemini-flash-latest','gemini-flash-lite-latest'];let found=[];
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':settings.gkey}});const j=await r.json();
+  found=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/image|tts|audio|live|embed|vision-only/i.test(m.name)).map(m=>m.name.replace(/^models\//,''))
+   .sort((a,b)=>(/preview|exp/.test(a)-/preview|exp/.test(b))||b.localeCompare(a,undefined,{numeric:true}))}catch(e){}
+ return GMODELS=[...new Set([...first,...found])].slice(0,6)}
+async function gemini(parts){const body=JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}});let last='';
+ for(const model of await geminiModels()){for(let attempt=0;attempt<2;attempt++){
+  let r,j;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body});j=await r.json()}catch(e){last='network';break}
+  if(r.ok){const t=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts[0].text;if(t)return JSON.parse(t);last='empty';break}
+  last=(j.error&&j.error.message)||('AI error '+r.status);
+  if(r.status===400&&/API key/i.test(last))throw new Error('Your Gemini key was rejected. Check it in More → Settings.');
+  if([429,500,503].includes(r.status)){const m=$('#amsg');if(m)m.textContent=`Google's AI is busy, trying ${attempt?'another model':'again'}…`;if(!attempt){await new Promise(z=>setTimeout(z,1500));continue}break}
+  if(r.status===404)break; // model not available for this key: try the next one
+  throw new Error(last)}}
+ throw new Error(/demand|overload|busy|unavailable|quota|exhaust/i.test(last)?"Google's free AI is overloaded right now. Wait a minute and try again.":last)}
 async function ebay(path,opt){const base=(settings.ebayProxy||'').replace(/\/+$/,'');if(!base)return null;
  const r=await fetch(base+path,{...opt,headers:{'Content-Type':'application/json','X-App-Key':settings.ebayKey||'',...(opt&&opt.headers||{})}});const j=await r.json();if(!r.ok)throw new Error(j.error||('eBay '+r.status));return j}
 function compStats(items){const ps=items.map(i=>i.price+(i.ship||0)).filter(v=>v>0).sort((a,b)=>a-b);if(!ps.length)return null;
@@ -999,7 +1009,7 @@ document.addEventListener('submit',e=>{const f=e.target,s=cur();e.preventDefault
   const fd=s.found||{};const pr=makeCustom({name,brand:fd.brand||(s.ai&&s.ai.brand)||'',cat,upc:s.code||'',cost,est,img:fd.img||'',src:'Resale value is your estimate'+(s.code?' · barcode '+s.code:'')+(fd.name?' · product info from '+fd.db:s.ai?' · name from AI (check it)':'')});
   stack.pop();return go('result',{pid:pr.id,photo:s.photo,cost,fresh:true})}
  if(f.id==='mf'){const price=parseFloat($('#mpr').value);if(!(price>=0)){$('#merr').textContent='Enter the listing price.';return}$('#merr').textContent='';Object.assign(s,{pid:$('#mp').value,price,cond:$('#mc').value,src:$('#ms').value});mktResult();$('#mres').scrollIntoView({behavior:'smooth',block:'start'});return}
- if(f.id==='sf'){const fee=parseFloat($('#sfee').value),ship=parseFloat($('#sship').value);if(!(fee>=0&&fee<=50)||!(ship>=0)){toast('Fees must be 0–50% and shipping $0 or more');return}settings={...settings,fee,ship,gkey:$('#sgk').value.trim(),gmodel:$('#sgm').value.trim()||'gemini-flash-latest',ebayProxy:$('#seu').value.trim(),ebayKey:$('#sek').value.trim()};RANK=null;store.set('settings',settings);back();toast('Settings saved')}
+ if(f.id==='sf'){const fee=parseFloat($('#sfee').value),ship=parseFloat($('#sship').value);if(!(fee>=0&&fee<=50)||!(ship>=0)){toast('Fees must be 0–50% and shipping $0 or more');return}settings={...settings,fee,ship,gkey:(GMODELS=null,$('#sgk').value.trim()),gmodel:$('#sgm').value.trim()||'gemini-flash-latest',ebayProxy:$('#seu').value.trim(),ebayKey:$('#sek').value.trim()};RANK=null;store.set('settings',settings);back();toast('Settings saved')}
 });
 
 /* ---------- LIVE PRICE FEED (data/feed.json, rebuilt daily by GitHub Actions) ---------- */
