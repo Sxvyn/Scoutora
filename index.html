@@ -655,6 +655,51 @@ function fillDept(){const s=cur();if(!s||s.v!=='dept')return;const box=$('#dlist
   ${x.st?`<span class="small dim" style="display:block">${(x.r2.total||x.st.n).toLocaleString()} listings · range ${money(x.st.low)}–${money(x.st.high)}</span>`:''}</span>
   <b class="nw ${x.c?(x.c.net>=0?'g':'r'):'mute'}">${x.c?money(x.c.net,1):''}</b></button>`}).join('')}</div>
  <p class="small dim" style="margin-top:10px">Profit after ~${settings.fee}% fees and ${money(settings.ship)} shipping. Tap any item for stores, MSRP, trends and listings.</p>`}
+
+/* ---------- STOCK MONITORS: online restock alerts (worker + ntfy), in-store checks, finds log ---------- */
+let FINDS=store.get('finds',[]);let ALERTS=store.get('alerts',null)||{items:[],ntfy:'scoutora-'+Math.random().toString(36).slice(2,10)};
+const saveAlerts=()=>store.set('alerts',ALERTS);if(!store.get('alerts',null))saveAlerts();
+const shopLinks=q=>{const e=encodeURIComponent(q);return [['Target',`https://www.target.com/s?searchTerm=${e}`],['Walmart',`https://www.walmart.com/search?q=${e}`],['Amazon',`https://www.amazon.com/s?k=${e}`],['Best Buy',`https://www.bestbuy.com/site/searchpage.jsp?st=${e}`],['GameStop',`https://www.gamestop.com/search/?q=${e}`],['Pokémon Center',`https://www.pokemoncenter.com/search/${e}`]]};
+V.monitor=s=>{header('Stock Monitors');const t=s.t||'online';
+ return `<div class="seg" style="margin-top:8px">${[['online','Online restocks'],['instore','In-store'],['finds','My finds']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="monTab" data-v="${k}">${l}</button>`).join('')}</div><div id="monout" style="margin-top:12px"></div>`};
+async function fillMonitor(){const s=cur();if(!s||s.v!=='monitor')return;const o=$('#monout');if(!o)return;const t=s.t||'online';
+ if(t==='finds')return fillFinds(o);if(t==='instore')return fillInstore(o,s);
+ // online restocks
+ if(!settings.ebayProxy){o.innerHTML=`<div class="empty">Set up your Scoutora server first (More → Settings → eBay listings). Restock alerts run on it.</div>`;return}
+ let w=s.wcache;if(!w&&!s.wloading){s.wloading=true;ebay('/watch').then(r=>{s.wcache=r||{};s.werr=''}).catch(e=>{s.werr=String(e.message||e)}).then(()=>{s.wloading=false;fillMonitor()})}
+ const st=(w&&w.status)||{},bb=w&&w.bestbuy;
+ o.innerHTML=`${s.werr?`<div class="warn">${I('alert')}${esc(s.werr)}. Follow the restock setup steps in the worker README, then try again.</div>`:''}
+ <div class="card"><b>Phone alerts</b><p class="small mute" style="margin:4px 0 8px">Install the free <b>ntfy</b> app (Play Store), tap <b>+</b>, and subscribe to this topic:</p>
+  <div class="row" style="gap:8px"><input class="inp sp" id="ntfyT" style="font-feature-settings:normal;font-variant-ligatures:none;font-family:ui-monospace,monospace" value="${esc(ALERTS.ntfy)}" aria-label="Notification topic"><button class="btn out" data-a="ntfyCopy" style="width:auto">Copy</button></div>
+  <button class="btn out" data-a="ntfyTest" style="margin-top:8px">${I('bell')}Send a test alert</button>
+  <p class="small dim" style="margin:6px 0 0">Anyone who knows the topic name can read your alerts, so keep the random part.</p></div>
+ <div class="card" style="margin-top:10px"><b>Watch for a restock</b><form id="alf" class="stack" style="margin-top:8px"><input class="inp" id="alq" placeholder="What to watch (e.g. Pokemon Elite Trainer Box)" required><div class="two"><input class="inp" id="alm" type="text" inputmode="decimal" placeholder="Max price (optional)"><button class="btn pri" type="submit">${I('plus')}Add</button></div></form>
+  <p class="small dim" style="margin:6px 0 0">${bb?'Checked every minute at Best Buy (official API). You get an alert when anything matching goes from sold out to in stock.':'Automatic checks need a free Best Buy key on your worker (see README). Target, Walmart, Amazon and Pokémon Center don\'t allow outside stock checks, so use the quick links.'}</p></div>
+ ${w&&w.lastRun?`<p class="small dim" style="margin:8px 2px">Last check: ${esc(ago(new Date(+w.lastRun).toISOString()))}</p>`:''}
+ <div class="stack" style="margin-top:10px">${ALERTS.items.length?ALERTS.items.map(it=>{const h=(st[it.id]&&st[it.id].hits)||[];const inS=h.filter(x=>x.online);return `<div class="card"><div class="row"><b class="sp">${esc(it.q)}</b>${it.max?`<span class="small mute">≤ ${money(it.max)}</span>`:''}<button class="chip" data-a="alPause" data-v="${it.id}">${it.paused?'Resume':'Pause'}</button><button class="ib" data-a="alDel" data-v="${it.id}" aria-label="Remove">${I('trash','width="18" height="18"')}</button></div>
+   ${h.length?`<div style="margin-top:6px">${h.slice(0,5).map(x=>`<a class="st" href="${esc(x.url)}" target="_blank" rel="noopener" style="text-decoration:none;color:var(--ink)"><span class="sp"><b style="display:block;font-size:14px">${esc(x.name)}</b><span class="small mute">${esc(x.store)}${x.instore?' · in some stores':''}</span></span><span class="nw small" style="text-align:right"><b>${money(x.price)}</b><br><span class="pill ${x.online?'p-g':'p-r'}">${x.online?'In stock':'Sold out'}</span></span></a>`).join('')}</div>`:`<p class="small dim" style="margin:6px 0 0">${it.paused?'Paused':bb?'Waiting for the first check…':'No automatic checks yet'}</p>`}
+   ${inS.length?`<p class="small g" style="margin:6px 0 0">● ${inS.length} in stock now</p>`:''}
+   <div class="chips" style="margin-top:8px">${shopLinks(it.q).map(([n,u])=>`<a class="chip" href="${esc(u)}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div></div>`}).join(''):'<div class="empty">Nothing watched yet. Add Pokémon products, consoles or anything else above.</div>'}</div>`}
+async function syncAlerts(s){saveAlerts();try{await ebay('/watch',{method:'POST',body:JSON.stringify({items:ALERTS.items,ntfy:ALERTS.ntfy,zip:settings.zip||''})});if(s){s.wcache=null}toast('Saved to your monitor')}catch(e){toast(String(e.message||e).slice(0,90))}fillMonitor()}
+function fillInstore(o,s){const zip=settings.zip||'';const q=s.iq||'';
+ o.innerHTML=`<div class="card"><b>Check stores near you</b><form id="isf" class="stack" style="margin-top:8px"><input class="inp" id="isq" placeholder="Product (e.g. Pokemon Prismatic ETB)" value="${esc(q)}" required><div class="two"><input class="inp" id="isz" inputmode="numeric" maxlength="5" placeholder="ZIP" value="${esc(zip)}"><button class="btn pri" type="submit">${I('search')}Check</button></div></form></div>
+ <div id="isres"></div>
+ <div class="card" style="margin-top:10px"><b>How in-store stock works here</b><ul class="small" style="margin:6px 0 0;padding-left:18px"><li><b>Best Buy:</b> real stock at stores near you (official API, needs the free key on your worker).</li><li><b>Target, Walmart, Home Depot, GameStop:</b> tap to open the item on their site, then pick your store to see its stock.</li><li><b>Ross, TJ Maxx, Marshalls, Burlington, Five Below, Dollar Tree:</b> no store shares this online, so log what you see in <b>My finds</b>.</li></ul></div>`;
+ if(q)runInstore(s)}
+async function runInstore(s){const box=$('#isres');if(!box)return;const q=s.iq,zip=settings.zip||'';
+ const links=[['Target',`https://www.target.com/s?searchTerm=${encodeURIComponent(q)}`],['Walmart',`https://www.walmart.com/search?q=${encodeURIComponent(q)}`],['Home Depot',`https://www.homedepot.com/s/${encodeURIComponent(q)}`],['GameStop',`https://www.gamestop.com/search/?q=${encodeURIComponent(q)}`]];
+ box.innerHTML=`<div class="card" style="margin-top:10px"><b>Check your store</b><div class="chips" style="margin-top:8px">${links.map(([n,u])=>`<a class="chip" href="${esc(u)}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div><div id="isbb" class="small dim" style="margin-top:10px">${settings.ebayProxy&&zip?'Checking Best Buy stores near '+esc(zip)+'…':zip?'':'Add your ZIP for Best Buy stock.'}</div></div>${(()=>{const f=FINDS.filter(x=>matchQ({name:x.item,variant:'',cat:'',brand:''},q));return f.length?`<div class="card" style="margin-top:10px"><b>Where you've found this before</b>${f.slice(0,6).map(findRow).join('')}</div>`:''})()}`;
+ if(!settings.ebayProxy||!zip)return;
+ try{const r=await ebay('/bbstores?q='+encodeURIComponent(q)+'&zip='+zip);const el=$('#isbb');if(!el)return;const L=(r.items||[]);
+  el.outerHTML=`<div style="margin-top:10px"><b>Best Buy near ${esc(zip)}</b>${L.length?L.map(p=>`<div style="margin-top:8px"><a href="${esc(p.url)}" target="_blank" rel="noopener" class="small" style="color:var(--ink)"><b>${esc(p.name)}</b> · ${money(p.price)}</a><div class="small ${p.stores.length?'g':'r'}">${p.stores.length?p.stores.map(st=>`${esc(st.name)} (${st.dist} mi)${st.low?' · low':''}`).join('<br>'):'Not in stock at nearby stores'}</div></div>`).join(''):'<div class="small dim">No matching Best Buy products.</div>'}</div>`}
+ catch(e){const el=$('#isbb');if(el)el.textContent='Best Buy: '+String(e.message||e)}}
+const findRow=f=>`<div class="st" style="cursor:default"><span class="sp"><b style="display:block;font-size:14px">${esc(f.item)}</b><span class="small mute">${esc((RET[f.store]||{n:f.store}).n)}${f.where?' · '+esc(f.where):''} · ${new Date(f.t).toLocaleDateString('en-US',{month:'short',day:'numeric'})}${f.qty?' · '+f.qty+' seen':''}${f.note?' · '+esc(f.note):''}</span></span><b class="nw">${f.price?money(f.price):''}</b><button class="ib" data-a="findDel" data-v="${f.id}" aria-label="Delete">${I('trash','width="16" height="16"')}</button></div>`;
+function fillFinds(o){const by={};FINDS.forEach(f=>{(by[f.store]=by[f.store]||[]).push(f)});
+ o.innerHTML=`<div class="card"><b>Log a find</b><form id="fdf" class="stack" style="margin-top:8px"><input class="inp" id="fdi" placeholder="What did you see? (e.g. Versace Eros 3.4 oz)" required>
+  <div class="two"><select class="inp" id="fds">${STORE_ORDER.map(id=>`<option value="${id}">${esc(RET[id].n)}</option>`).join('')}</select><input class="inp" id="fdw" placeholder="Which location (optional)"></div>
+  <div class="two"><input class="inp" id="fdp" type="text" inputmode="decimal" placeholder="Price"><input class="inp" id="fdq" type="text" inputmode="numeric" placeholder="How many"></div>
+  <input class="inp" id="fdn" placeholder="Note (aisle, clearance, truck day…)"><button class="btn pri" type="submit">${I('plus')}Save find</button></form></div>
+ ${Object.keys(by).length?`<h2 style="font-size:18px;margin:16px 0 6px">Your finds by store</h2>${Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([sid,L])=>`<div class="card" style="margin-top:8px"><div class="row">${RET[sid]?logo(RET[sid]):''}<b class="sp">${esc((RET[sid]||{n:sid}).n)}</b><span class="small mute">${L.length} find${L.length>1?'s':''}</span></div>${L.slice(0,8).map(findRow).join('')}</div>`).join('')}`:'<div class="empty" style="margin-top:12px">No finds yet. Log what you spot in stores and Scoutora remembers which stores get what.</div>'}`}
 /* ---------- SUPER SEARCH: stores, MSRP, social trends (Gemini + Google Search) and live eBay ---------- */
 const SS_KEY='scoutora2.ss.';
 function ssGet(k,maxH){try{const v=JSON.parse(localStorage.getItem(SS_KEY+k)||'null');if(v&&Date.now()-v.t<maxH*36e5)return v.d}catch(e){}return null}
@@ -858,7 +903,7 @@ const STORE_TIPS={
  footlocker:'Watch for Jordan and Nike release days and launch reservations. Retail-price pairs on hot releases resell well.'};
 function storeItems(sid){return PRODUCTS.filter(p=>!p.custom&&(p.stores?p.stores.includes(sid):(!p.feedRank||p.msrp>0)&&(CARRY[p.cat]||[]).includes(sid))&&market(p).avg>0)
  .map(p=>{const price=(p.prices&&p.prices[sid])||p.shelf||p.msrp||0,c=calc(market(p).avg,price);return{p,price,c}}).filter(x=>x.price>0)}
-function storesTab(){return `<p class="sub" style="margin-top:12px">Pick a store to see what to look for there, what's trending and what sells for the most over the store price.</p>
+function storesTab(){return `<button class="opt pri" data-a="monitor" style="margin-top:12px">${I('bell')}<span>Stock Monitors<br><span class="small" style="font-weight:500;opacity:.85">Restock alerts, in-store checks and your finds</span></span><span class="sp"></span>${I('chev')}</button><p class="sub" style="margin-top:12px">Pick a store to see what to look for there, what's trending and what sells for the most over the store price.</p>
  <div class="stack">${STORE_ORDER.map(id=>{const R=RET[id];if(!R)return '';const L=storeItems(id),best=L.filter(x=>x.c.net>0).sort((a,b)=>b.c.net-a.c.net)[0];
   return `<button class="st" data-a="storePage" data-v="${id}" style="border-radius:16px;background:var(--card);border:1px solid var(--line)">${logo(R)}<span class="sp"><b style="display:block">${esc(R.n)}</b><span class="small mute" style="display:block">${L.length} item${L.length===1?'':'s'} to look for${best?` · best: ${esc(best.p.name)} (${money(best.c.net,1)})`:''}</span></span>${I('chev','width="18" height="18" style="color:var(--dim);flex:none"')}</button>`}).join('')}</div>
  <p class="small dim" style="margin-top:10px">Store prices are typical shelf prices, not live store data. Resale values are live eBay prices.</p>`}
@@ -952,6 +997,7 @@ V.settings=()=>{header('Settings');return `<form id="sf"><label class="lbl" for=
 V.more=()=>{header();return `<h1>More</h1><div class="stack">
  <button class="opt" data-a="watchlist">${I('heart')}Watchlist<span class="sp"></span><span class="mute small">${watch.length}</span>${I('chev')}</button>
  ${window.ScoutoraAndroid?`<button class="opt pri" data-a="overlay">${I('monitor')}<span>Marketplace overlay<br><span class="small" style="font-weight:500;opacity:.85">${ovOn()?'On · tap to turn off':'Profit tags over Facebook Marketplace'}</span></span><span class="sp"></span>${I('chev')}</button>`:''}
+ <button class="opt pri" data-a="monitor">${I('bell')}<span>Stock Monitors<br><span class="small" style="font-weight:500;opacity:.85">Restock alerts, in-store checks and your finds</span></span><span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="profit">${I('bars')}Profit Tracker<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="mkt">${I('monitor')}Marketplace Scanner<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="backup">${I('copy')}Back Up &amp; Restore<span class="sp"></span>${I('chev')}</button>
@@ -1176,7 +1222,7 @@ function sheet(html,onMount){const el=document.createElement('div');el.className
 
 /* ---------- render ---------- */
 function render(){const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
- if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
+ if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
  if(s.v==='detail'){chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('#chart'))}}
@@ -1229,6 +1275,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'webOpen':{const q=(s.q||'').trim(),r=WEBC[q.toLowerCase()];if(!r)return;const st=compStats(r.items);const p=makeCustom({name:q,cat:'Other',cost:0,est:st?st.est:0,img:(r.items[0]&&r.items[0].img)||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:0})}
  case 'deptGo':return go('dept',{sid:s.sid,did:t.dataset.v});
  case 'deptSort':s.sort=t.dataset.v;return render();
+ case 'monitor':return go('monitor',{t:'online'});
+ case 'monTab':s.t=t.dataset.v;return render();
+ case 'ntfyCopy':{const v=$('#ntfyT').value.trim();ALERTS.ntfy=v.replace(/[^A-Za-z0-9_-]/g,'');saveAlerts();(navigator.clipboard?navigator.clipboard.writeText(ALERTS.ntfy):Promise.reject()).then(()=>toast('Topic copied'),()=>toast(ALERTS.ntfy));return}
+ case 'ntfyTest':{const v=$('#ntfyT').value.replace(/[^A-Za-z0-9_-]/g,'');if(v.length<8)return toast('Use a longer topic name');ALERTS.ntfy=v;saveAlerts();return ebay('/watch',{method:'POST',body:JSON.stringify({items:ALERTS.items,ntfy:ALERTS.ntfy,zip:settings.zip||''})}).then(()=>ebay('/test-notify',{method:'POST',body:'{}'})).then(()=>toast('Test alert sent. Check the ntfy app.'),e=>toast(String(e.message||e).slice(0,90)))}
+ case 'alDel':ALERTS.items=ALERTS.items.filter(x=>x.id!==t.dataset.v);return syncAlerts(s);
+ case 'alPause':{const it=ALERTS.items.find(x=>x.id===t.dataset.v);if(it)it.paused=!it.paused;return syncAlerts(s)}
+ case 'findDel':FINDS=FINDS.filter(x=>x.id!==t.dataset.v);store.set('finds',FINDS);return fillMonitor();
  case 'superGo':return go('super',{q:t.dataset.v});
  case 'stTrendRefresh':return fillStoreTrends(true);
  case 'ssOpen':{const q=s.q.trim(),r=s.web,a=s.ai;if(!r)return;const st=compStats(r.items);const p=makeCustom({name:(a&&a.name)||q,brand:a&&a.brand,cat:a&&CATS_ALL.includes(a.category)?a.category:'Other',msrp:a&&+a.msrp||0,cost:a&&+a.msrp||0,est:st?st.est:0,img:(r.items.find(x=>x.img)||{}).img||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:a&&+a.msrp||0})}
@@ -1281,6 +1334,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  }});
 
 document.addEventListener('submit',e=>{const f=e.target,s=cur();e.preventDefault();
+ if(f.id==='alf'){const q=$('#alq').value.trim();if(q.length<3)return;if(ALERTS.items.length>=25)return toast('Up to 25 watches');ALERTS.items.push({id:uid().slice(0,12),q,max:parseFloat(($('#alm').value||'').replace(/[^0-9.]/g,''))||0,paused:false});return syncAlerts(s)}
+ if(f.id==='isf'){s.iq=$('#isq').value.trim();const z=$('#isz').value.replace(/\D/g,'');if(z.length===5&&z!==settings.zip){settings.zip=z;store.set('settings',settings)}return fillMonitor()}
+ if(f.id==='fdf'){const item=$('#fdi').value.trim();if(!item)return;FINDS.unshift({id:uid().slice(0,12),t:Date.now(),item,store:$('#fds').value,where:$('#fdw').value.trim(),price:parseFloat(($('#fdp').value||'').replace(/[^0-9.]/g,''))||0,qty:parseInt($('#fdq').value,10)||0,note:$('#fdn').value.trim()});FINDS=FINDS.slice(0,500);store.set('finds',FINDS);toast('Find saved');return fillMonitor()}
  if(f.id==='ssf'){const q=($('#ssq').value||'').trim();if(q.length<2)return;if(s.v==='super'){stack.pop()}return go('super',{q})}
  if(f.id==='bcf'){const code=$('#bc').value.replace(/\D/g,'');if(code.length<8){toast('Enter at least 8 digits');return}const p=PRODUCTS.find(x=>x.upc===code);
   if(p){stack.pop();return go('analyzing',{pid:p.id,cost:p.shelf})}

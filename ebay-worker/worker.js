@@ -7,6 +7,7 @@ const ALLOWED_ORIGINS = ["https://sxvyn.github.io"];
 let cached = { token: "", exp: 0 };
 
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(checkRestocks(env)); },
   async fetch(req, env) {
     const origin = req.headers.get("Origin") || "";
     const cors = {
@@ -25,6 +26,41 @@ export default {
     let token;
     try { token = await getToken(env); } catch (e) { return json({ error: "eBay sign-in failed: " + e.message }, 502); }
     const headers = { Authorization: "Bearer " + token, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US", "Content-Type": "application/json" };
+
+    // ---- restock monitor (needs a KV namespace bound as KV; Best Buy key optional) ----
+    if (url.pathname === "/watch") {
+      if (!env.KV) return json({ error: "Add a KV namespace binding named KV to the worker (see README)." }, 400);
+      if (req.method === "POST") {
+        const body = await req.json().catch(() => null);
+        if (!body || !Array.isArray(body.items)) return json({ error: "Bad list" }, 400);
+        const items = body.items.slice(0, 25).map(i => ({ id: String(i.id || "").slice(0, 40), q: String(i.q || "").slice(0, 80), max: Number(i.max) || 0, paused: !!i.paused }))
+          .filter(i => i.id && i.q);
+        await env.KV.put("watch", JSON.stringify({ items, ntfy: String(body.ntfy || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64), zip: String(body.zip || "").replace(/\D/g, "").slice(0, 5) }));
+        return json({ ok: true, items: items.length });
+      }
+      const cfg = (await env.KV.get("watch", "json")) || { items: [] };
+      const status = (await env.KV.get("status", "json")) || {};
+      return json({ ...cfg, status, bestbuy: !!env.BESTBUY_KEY, lastRun: (await env.KV.get("lastRun")) || null });
+    }
+    if (url.pathname === "/test-notify" && req.method === "POST") {
+      const cfg = env.KV ? (await env.KV.get("watch", "json")) || {} : {};
+      if (!cfg.ntfy) return json({ error: "Save a notification topic first." }, 400);
+      await notify(cfg.ntfy, "Scoutora test", "Restock alerts are working.", "https://sxvyn.github.io/Scoutora/");
+      return json({ ok: true });
+    }
+    if (url.pathname === "/run" && req.method === "POST") { await checkRestocks(env, true); return json({ ok: true }); }
+    if (url.pathname === "/bbstores") {   // Best Buy stores near a ZIP that have an item (official Best Buy API)
+      if (!env.BESTBUY_KEY) return json({ error: "Add a BESTBUY_KEY secret to the worker." }, 400);
+      const q = (url.searchParams.get("q") || "").trim(), zip = (url.searchParams.get("zip") || "").replace(/\D/g, "").slice(0, 5);
+      const prods = await bbSearch(env, q, 5);
+      const out = [];
+      for (const p of prods.slice(0, 3)) {
+        const r2 = await fetch(`https://api.bestbuy.com/v1/products/${p.sku}/stores.json?postalCode=${zip}&apiKey=${env.BESTBUY_KEY}`);
+        const d = await r2.json().catch(() => ({}));
+        out.push({ ...p, stores: (d.stores || []).slice(0, 8).map(st => ({ name: st.name, city: st.city, dist: st.distance, low: !!st.lowStock })) });
+      }
+      return json({ items: out });
+    }
 
     let r;
     if (url.pathname === "/search") {
@@ -52,6 +88,45 @@ export default {
     return json({ total: data.total || items.length, items });
   },
 };
+
+async function notify(topic, title, msg, click) {
+  await fetch("https://ntfy.sh/" + topic, { method: "POST", body: msg, headers: { Title: title, Priority: "high", Tags: "rotating_light", ...(click ? { Click: click } : {}) } });
+}
+
+async function bbSearch(env, q, size = 10) {
+  const words = q.split(/\s+/).filter(w => w.length > 1).slice(0, 6).map(w => "search=" + encodeURIComponent(w.replace(/[()&=]/g, ""))).join("&");
+  if (!words) return [];
+  const r = await fetch(`https://api.bestbuy.com/v1/products(${words})?apiKey=${env.BESTBUY_KEY}&format=json&pageSize=${size}&show=sku,name,salePrice,onlineAvailability,inStoreAvailability,url,image`);
+  const d = await r.json().catch(() => ({}));
+  return (d.products || []).map(p => ({ sku: p.sku, name: p.name, price: p.salePrice, online: !!p.onlineAvailability, instore: !!p.inStoreAvailability, url: p.url, img: p.image }));
+}
+
+// Runs every minute from the Cron Trigger: checks each watched item and sends a phone alert when it comes back in stock.
+async function checkRestocks(env, force) {
+  if (!env.KV) return;
+  const cfg = (await env.KV.get("watch", "json")) || { items: [] };
+  const state = (await env.KV.get("state", "json")) || {};
+  const status = (await env.KV.get("status", "json")) || {};
+  let changed = false;
+  for (const it of cfg.items || []) {
+    if (it.paused || !env.BESTBUY_KEY) continue;
+    let prods;
+    try { prods = await bbSearch(env, it.q, 10); } catch (e) { continue; }
+    if (it.max > 0) prods = prods.filter(p => !p.price || p.price <= it.max);
+    const hits = [];
+    for (const p of prods) {
+      const key = "bb" + p.sku, was = state[key];
+      if (was !== p.online) { state[key] = p.online; changed = true; }
+      if (p.online && was === false && cfg.ntfy) await notify(cfg.ntfy, "Restock at Best Buy", `${p.name} is back in stock for $${p.price}`, p.url);
+      hits.push({ store: "Best Buy", name: p.name, price: p.price, online: p.online, instore: p.instore, url: p.url, img: p.img });
+    }
+    const sig = JSON.stringify(hits.map(h => [h.name, h.online, h.price]));
+    if (!status[it.id] || status[it.id].sig !== sig) { status[it.id] = { sig, hits, at: Date.now() }; changed = true; }
+  }
+  if (changed) { await env.KV.put("state", JSON.stringify(state)); await env.KV.put("status", JSON.stringify(status)); }
+  const last = Number(await env.KV.get("lastRun")) || 0;   // free KV allows 1,000 writes a day, so only note the time every 15 minutes
+  if (force || Date.now() - last > 15 * 60 * 1000) await env.KV.put("lastRun", String(Date.now()));
+}
 
 async function getToken(env) {
   if (cached.token && Date.now() < cached.exp) return cached.token;
