@@ -43,6 +43,16 @@ public class MainActivity extends ComponentActivity {
     /** Lets the Scoutora web page start/stop the Marketplace overlay (only when the page is Scoutora itself). */
     class Bridge {
         @JavascriptInterface public boolean overlayRunning() { return OverlayService.running; }
+        @JavascriptInterface public boolean alertsRunning() { return AlertService.running; }
+        @JavascriptInterface public void startAlerts(String topic) {
+            if (!HOST.equalsIgnoreCase(pageHost) || topic == null || !topic.matches("[A-Za-z0-9_-]{8,64}")) return;
+            runOnUiThread(() -> {
+                if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);
+                AlertService.start(MainActivity.this, topic);
+            });
+        }
+        @JavascriptInterface public void stopAlerts() { if (HOST.equalsIgnoreCase(pageHost)) AlertService.stop(MainActivity.this); }
         @JavascriptInterface public void stopOverlay() { if (HOST.equalsIgnoreCase(pageHost)) stopService(new Intent(MainActivity.this, OverlayService.class)); }
         @JavascriptInterface public void startOverlay(String json) {
             if (!HOST.equalsIgnoreCase(pageHost) || json == null || json.length() > 3_000_000) return;

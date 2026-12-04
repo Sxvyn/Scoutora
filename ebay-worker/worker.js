@@ -121,7 +121,29 @@ async function checkRestocks(env, force) {
       hits.push({ store: "Best Buy", name: p.name, price: p.price, online: p.online, instore: p.instore, url: p.url, img: p.img });
     }
     const sig = JSON.stringify(hits.map(h => [h.name, h.online, h.price]));
-    if (!status[it.id] || status[it.id].sig !== sig) { status[it.id] = { sig, hits, at: Date.now() }; changed = true; }
+    if (!status[it.id] || status[it.id].sig !== sig) { status[it.id] = { ...(status[it.id] || {}), sig, hits, at: Date.now() }; changed = true; }
+  }
+  // eBay deal watch: new Buy It Now listings at or under your max price (every 10 minutes to stay inside eBay's daily limit)
+  if (env.EBAY_CLIENT_ID && (force || new Date().getUTCMinutes() % 10 === 0)) {
+    let token = null; try { token = await getToken(env); } catch (e) { }
+    const seen = (await env.KV.get("seen", "json")) || {};
+    let seenChanged = false;
+    for (const it of (cfg.items || []).filter(i => !i.paused && i.max > 0).slice(0, 10)) {
+      if (!token) break;
+      const p = new URLSearchParams({ q: it.q, limit: "20", sort: "newlyListed", filter: `buyingOptions:{FIXED_PRICE},priceCurrency:USD,price:[..${it.max}],conditionIds:{1000}` });
+      let d; try { d = await (await fetch(`${EBAY}/buy/browse/v1/item_summary/search?${p}`, { headers: { Authorization: "Bearer " + token, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US" } })).json(); } catch (e) { continue; }
+      const list = (d.itemSummaries || []).filter(x => x.price && Number(x.price.value) <= it.max);
+      const prev = seen[it.id];   // first run only remembers what's there, so you aren't flooded
+      const ids = new Set(prev || []);
+      const fresh = prev ? list.filter(x => !ids.has(x.itemId)) : [];
+      for (const x of fresh.slice(0, 3)) if (cfg.ntfy) await notify(cfg.ntfy, "eBay deal: " + it.q, `${x.title} for $${x.price.value}`, x.itemWebUrl);
+      if (!prev || fresh.length) { seen[it.id] = [...new Set([...list.map(x => x.itemId), ...(prev || [])])].slice(0, 200); seenChanged = true; }
+      const deals = list.slice(0, 5).map(x => ({ store: "eBay", name: x.title, price: Number(x.price.value), online: true, url: x.itemWebUrl, img: (x.image && x.image.imageUrl) || "" }));
+      const sig = "e" + JSON.stringify(deals.map(h => [h.name, h.price]));
+      const cur = status[it.id] || {};
+      if (cur.esig !== sig) { status[it.id] = { ...cur, esig: sig, deals, at: Date.now() }; changed = true; }
+    }
+    if (seenChanged) await env.KV.put("seen", JSON.stringify(seen));
   }
   if (changed) { await env.KV.put("state", JSON.stringify(state)); await env.KV.put("status", JSON.stringify(status)); }
   const last = Number(await env.KV.get("lastRun")) || 0;   // free KV allows 1,000 writes a day, so only note the time every 15 minutes
