@@ -53,6 +53,7 @@ button{cursor:pointer;border:0;background:none}
 .mv .art{width:100%;height:84px;border-radius:12px}.mv .nm{display:block;font-weight:700;font-size:13px;line-height:1.25;height:32px;overflow:hidden;margin-top:6px}.mv svg.sp{display:block;width:100%;height:28px;margin-top:4px}
 .g5{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gc{text-align:left;padding:8px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink)}.gc .art{width:100%;height:120px;border-radius:12px}.gc .nm{display:block;font-weight:700;font-size:13px;line-height:1.25;height:33px;overflow:hidden;margin:6px 0 2px}
 .cald{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.cald:first-child{border-top:0}.dchip{flex:none;width:48px;text-align:center;border-radius:12px;background:var(--accSoft,#2a1b4d);padding:6px 0;line-height:1.1}.dchip b{display:block;font-size:18px}.dchip small{font-size:11px;color:var(--mute)}
+.gated .nav,.gated #updbar{display:none!important}.gated #top{visibility:hidden}.gate{min-height:78vh;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:10px 6px}.gate .lg{width:76px;height:76px;margin:0 auto 10px}.gate .lg svg{width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -799,12 +800,13 @@ async function signinWith(credential){if(!settings.ebayProxy)return toast('Set u
   const d=await ebay('/sync',{headers:authH()});
   if(d&&d.keys&&Object.keys(d.keys).length){sheet(`<b style="font-size:18px">Saved data found</b><p class="mute">Your account has data saved ${esc(new Date(d.at).toLocaleString())}. Which do you want to keep?</p><div class="stack"><button class="btn pri" data-x id="useCloud">Use my saved data</button><button class="btn out" data-x id="useLocal">Keep this phone's data</button></div><p class="small dim">“Use my saved data” replaces what's on this phone. “Keep this phone's data” replaces what's saved.</p>`,el=>{el.querySelector('#useCloud').onclick=()=>applySnap(d);el.querySelector('#useLocal').onclick=()=>pushCloud()})}
   else await pushCloud();
-  toast('Signed in as '+r.email);if(cur().v!=='account')go('account');else render()}
+  toast('Signed in as '+r.email);stack=[{v:'home'}];render()}
  catch(e){toast(String(e.message||e).slice(0,100))}}
 window.scoutoraSignin=signinWith;
 async function cloudStartup(){if(!AUTH||!settings.ebayProxy)return;try{const d=await ebay('/sync',{headers:authH()});const local=+store.get('syncAt',0);
  if(d&&d.at&&d.at>local+1000&&d.keys){applySnap(d)}}catch(e){if(/signed out/i.test(String(e.message))){AUTH=null;store.set('auth',null)}}}
-const gcid=()=>(settings.gcid||'').trim();
+const BUILTIN_GCID='';
+const gcid=()=>(settings.gcid||BUILTIN_GCID||'').trim();
 function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=res;s.onerror=()=>rej(new Error('Could not load Google sign-in'));document.head.appendChild(s)})}
 V.account=()=>{header('Account');const a=AUTH,at=+store.get('syncAt',0);
  if(a)return `<div class="card" style="margin-top:10px"><div class="row" style="gap:12px">${a.picture?`<img src="${esc(a.picture)}" alt="" referrerpolicy="no-referrer" style="width:52px;height:52px;border-radius:50%">`:`<span class="logo" style="background:var(--acc)">${esc((a.name||a.email||'?')[0])}</span>`}<div class="sp"><b style="display:block">${esc(a.name||'Signed in')}</b><span class="small mute">${esc(a.email||'')}</span></div></div>
@@ -818,8 +820,20 @@ V.account=()=>{header('Account');const a=AUTH,at=+store.get('syncAt',0);
 async function fillAccount(){if(AUTH||!gcid()||window.ScoutoraAndroid||!settings.ebayProxy)return;const el=$('#gbtn');if(!el)return;
  try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with'})}catch(e){el.textContent=e.message}}
 setTimeout(cloudStartup,1500);
+
+/* ---------- SIGN-IN GATE: Scoutora opens only after you sign in (once a Client ID is set up) ---------- */
+const needGate=()=>!AUTH&&!!gcid();
+function renderGate(){document.body.classList.add('gated');const ready=settings.ebayProxy&&settings.ebayKey,app=!!window.ScoutoraAndroid,canApp=app&&!!ScoutoraAndroid.openBrowser;
+ $('#main').innerHTML=`<div class="gate"><div class="lg">${LOGO}</div><h1 style="margin:0 0 6px">Scoutora</h1><p class="mute" style="margin:0 0 22px">Sign in to use Scoutora. Your inventory, finds and settings are saved to your account.</p>
+ ${!ready?`<div class="card" style="text-align:left"><b>Connect your Scoutora server</b><p class="small mute" style="margin:4px 0 8px">Sign-in runs through your own server. Enter it once:</p><input class="inp" id="gsu" placeholder="https://scoutora-ebay.yourname.workers.dev" value="${esc(settings.ebayProxy||'')}" autocomplete="off"><input class="inp" id="gsk" placeholder="APP_KEY" value="${esc(settings.ebayKey||'')}" autocomplete="off" style="margin-top:8px"><button class="btn pri" data-a="gateSave" style="margin-top:8px">Continue</button></div>`
+ :app?(canApp?`<button class="btn pri" data-a="signinApp" style="height:54px;font-size:17px">${I('user')}Sign in with Google</button><p class="small dim" style="margin-top:10px">Opens your browser for Google, then comes right back.</p>`
+   :`<div class="card"><b>Update the Android app to sign in</b><p class="small mute" style="margin:6px 0 10px">This version can't open Google sign-in. Install the newest version (back up first if you have data).</p><a class="btn pri" href="${APK}" style="text-decoration:none">${I('plus')}Download new version</a></div>`)
+ :`<div id="gbtn" style="display:flex;justify-content:center;min-height:46px"></div>`}
+ <button class="btn out" data-a="gateBackup" style="margin-top:22px;width:auto;align-self:center;padding:0 18px">${I('copy')}Back up this phone's data</button></div>`;
+ if(ready&&!app)fillGateBtn()}
+async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 19:01';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-04 19:06';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1301,7 +1315,7 @@ V.backup=()=>{header('Back Up & Restore');const data=JSON.stringify({app:'scouto
  <h2>Restore</h2><textarea class="inp" id="bkIn" rows="4" placeholder="Paste a Scoutora backup here" aria-label="Backup to restore"></textarea>
  <div class="two" style="margin-top:10px"><button class="btn out" data-a="importFile">${I('img')}Open File</button><button class="btn pri" data-a="restore">Restore</button></div>
  <p class="small dim">Restoring replaces the inventory, watchlist and settings on this device.</p>`};
-function doRestore(txt){let d;try{d=JSON.parse(txt)}catch(e){return toast("That isn't a Scoutora backup.")}
+function doRestore(txt){let d;try{d=JSON.parse(txt)}catch(e){return toast("That isn't a Scoutora backup.")}if(d&&d.all&&d.all.keys&&!AUTH)return applySnap(d.all);
  if(!d||d.app!=='scoutora'||!Array.isArray(d.inv)||!d.inv.every(i=>i&&typeof i.name==='string'&&typeof i.cost==='number'&&(i.status==='sale'||i.status==='sold')))return toast("That isn't a valid Scoutora backup.");
  sheet(`<b style="font-size:18px">Restore ${d.inv.length} items?</b><p class="mute">This replaces what's on this device now.</p><div class="two"><button class="btn out" data-x>Cancel</button><button class="btn pri" id="rsOk">Restore</button></div>`,el=>{el.querySelector('#rsOk').onclick=()=>{inv=d.inv.map(i=>({...i,id:String(i.id||uid())}));watch=Array.isArray(d.watch)?d.watch.filter(w=>w&&byId(w.pid)):[];if(d.settings&&typeof d.settings.fee==='number')settings={...DEF_SET,...d.settings};RANK=null;save();store.set('watch',watch);store.set('settings',settings);el.remove();stack=[{v:'inventory'}];render();toast('Backup restored')}})}
 
@@ -1532,7 +1546,7 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$|
 function sheet(html,onMount){const el=document.createElement('div');el.className='sheet';el.innerHTML=`<div role="dialog" aria-modal="true">${html}</div>`;el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-x]'))el.remove()});document.body.appendChild(el);onMount&&onMount(el);return el}
 
 /* ---------- render ---------- */
-function render(){const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
+function render(){if(needGate())return renderGate();document.body.classList.remove('gated');const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
  if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='account')fillAccount();if(s.v==='discover'&&s.t==='cal')fillCal();if(s.v==='check')fillCheck();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
@@ -1617,11 +1631,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'calRefresh':return fillCal(true);
  case 'calAdd':{const x=s.calList&&s.calList[+t.dataset.i];if(x)addToCalendar(x);return}
  case 'account':return go('account');
+ case 'gateSave':{settings.ebayProxy=$('#gsu').value.trim();settings.ebayKey=$('#gsk').value.trim();store.set('settings',settings);return render()}
+ case 'gateBackup':{const d=JSON.stringify({app:'scoutora',v:1,saved:new Date().toISOString(),inv,watch,settings,all:snapshot()});const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(d);a.download='scoutora-backup.json';document.body.appendChild(a);a.click();a.remove();return toast('Backup downloaded')}
  case 'saveGcid':{settings.gcid=$('#gcid').value.trim();store.set('settings',settings);toast('Saved');return render()}
  case 'signinApp':{if(!ScoutoraAndroid.openBrowser)return toast('Update the Android app to sign in (More → Check for updates).');return ScoutoraAndroid.openBrowser(location.origin+location.pathname.replace(/[^/]*$/,'')+'signin.html#cid='+encodeURIComponent(gcid()))}
  case 'cloudSave':clearTimeout(pushT);return pushCloud().then(()=>toast(SYNC.state==='saved'?'Saved':'Could not save'));
  case 'cloudLoad':return ebay('/sync',{headers:authH()}).then(d=>{if(!d||!d.keys)return toast('Nothing saved yet');sheet(`<b style="font-size:18px">Load saved data?</b><p class="mute">This replaces what's on this phone with your data saved ${esc(new Date(d.at).toLocaleString())}.</p><div class="two"><button class="btn out" data-x>Cancel</button><button class="btn pri" data-x id="ldOk">Load</button></div>`,el=>el.querySelector('#ldOk').onclick=()=>applySnap(d))},e=>toast(String(e.message||e)));
- case 'signOut':{const a=AUTH;AUTH=null;store.set('auth',null);if(a&&settings.ebayProxy)ebay('/auth/logout',{method:'POST',body:'{}',headers:{Authorization:'Bearer '+a.token}}).catch(()=>{});toast('Signed out. Your data stays on this phone.');return render()}
+ case 'signOut':{const a=AUTH;AUTH=null;store.set('auth',null);if(a&&settings.ebayProxy)ebay('/auth/logout',{method:'POST',body:'{}',headers:{Authorization:'Bearer '+a.token}}).catch(()=>{});toast('Signed out');stack=[{v:'home'}];return render()}
  case 'superGo':return go('super',{q:t.dataset.v});
  case 'stTrendRefresh':return fillStoreTrends(true);
  case 'ssOpen':{const q=s.q.trim(),r=s.web,a=s.ai;if(!r)return;const st=compStats(r.items);const p=makeCustom({name:(a&&a.name)||q,brand:a&&a.brand,cat:a&&CATS_ALL.includes(a.category)?a.category:'Other',msrp:a&&+a.msrp||0,cost:a&&+a.msrp||0,est:st?st.est:0,img:(r.items.find(x=>x.img)||{}).img||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:a&&+a.msrp||0})}
