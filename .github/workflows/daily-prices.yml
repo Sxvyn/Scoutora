@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: price-feed
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -29,4 +33,5 @@ jobs:
           git add data/
           git diff --cached --quiet && echo "No changes" && exit 0
           git commit -m "Price feed $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -X theirs origin main || true
           git push

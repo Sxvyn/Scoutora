@@ -3,7 +3,7 @@ Runs daily on GitHub Actions (free). Pulls TCGplayer market prices for sealed
 trading-card products from TCGCSV (https://tcgcsv.com, free, no key), keeps a
 price history, and writes data/feed.json for the app.
 """
-import json, os, time, math, base64, datetime as dt, urllib.request, urllib.parse, io
+import json, os, time, math, base64, datetime as dt, urllib.request, urllib.parse, urllib.error, io
 
 GAMES = {3: "Pokémon", 71: "Lorcana", 68: "One Piece"}
 SINCE = "2023-01-01"           # sets published on/after this date
@@ -82,7 +82,15 @@ def ebay_token():
     req = urllib.request.Request("https://api.ebay.com/identity/v1/oauth2/token", method="POST",
         data=b"grant_type=client_credentials&scope=" + urllib.parse.quote("https://api.ebay.com/oauth/api_scope", safe="").encode(),
         headers={"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " + base64.b64encode(f"{cid}:{sec}".encode()).decode()})
-    with urllib.request.urlopen(req, timeout=30) as r: return json.loads(r.read())["access_token"]
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r: return json.loads(r.read())["access_token"]
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors="ignore")[:300]
+        hint = " (looks like a Sandbox App ID; use the Production one)" if "-SBX-" in cid else ""
+        print(f"eBay token refused ({e.code}): {body}{hint}. App ID length {len(cid)}, Cert ID length {len(sec)}, "
+              f"App ID has PRD: {'-PRD-' in cid}, Cert ID starts PRD-: {sec.startswith('PRD-')}, "
+              f"spaces: {cid != cid.strip() or sec != sec.strip()}")
+        raise
 
 def ebay_prices(now):
     """Live eBay asking prices for everything in data/watchlist.json (needs EBAY_CLIENT_ID/SECRET secrets)."""
