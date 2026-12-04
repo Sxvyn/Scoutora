@@ -34,6 +34,8 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.widget.Toast;
@@ -63,6 +65,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -92,7 +95,8 @@ public class OverlayService extends Service {
 
     private volatile List<Item> catalog = new ArrayList<>();
     private double feePct = 13, ship = 5;
-    private String ebayUrl = "", ebayKey = "";
+    private String ebayUrl = "", ebayKey = "", gKey = "", gModel = "";
+    private View panel;
 
     static class Item { String name; double resale; Set<String> words; }
     static class Tag { RectF box; String text; int color; String query; TextView view; boolean side; }
@@ -152,6 +156,7 @@ public class OverlayService extends Service {
             if (s != null) {
                 feePct = s.optDouble("fee", 13); ship = s.optDouble("ship", 5);
                 ebayUrl = normUrl(s.optString("ebayProxy", "")); ebayKey = s.optString("ebayKey", "").trim();
+                gKey = s.optString("gkey", "").trim(); gModel = s.optString("gmodel", "").trim();
             }
             JSONArray a = o.optJSONArray("catalog");
             List<Item> fresh = new ArrayList<>();
@@ -237,6 +242,7 @@ public class OverlayService extends Service {
     private void scan() {
         loadCatalog();
         showChips(Collections.emptyList());
+        removePanel();
         tags.set(Collections.emptyList(), "Reading listings…");
         bubble.setAlpha(0.5f);
         main.postDelayed(() -> {
@@ -265,6 +271,7 @@ public class OverlayService extends Service {
         for (Text.TextBlock b : text.getTextBlocks()) for (Text.Line l : b.getLines()) if (l.getBoundingBox() != null) lines.add(l);
         List<Tag> out = new ArrayList<>();
         List<String> unknownTitles = new ArrayList<>(); List<Tag> unknownTags = new ArrayList<>(); List<Double> unknownPrices = new ArrayList<>();
+        int mainCount = 0; double mainPrice = 0; String mainTitle = "";
         for (Text.Line pl : lines) {
             Matcher mt = PRICE.matcher(pl.getText().trim());
             if (!mt.matches() || ITEM_AFTER.matcher(pl.getText().trim()).matches()) continue;
@@ -273,6 +280,7 @@ public class OverlayService extends Service {
             Rect pb = pl.getBoundingBox();
             String title = findTitle(lines, pl, pb);
             if (title.isEmpty()) continue;
+            mainCount++; mainPrice = price; mainTitle = title;
             Tag t = new Tag(); t.box = new RectF(pb);
             Item best = match(title);
             t.query = best != null ? best.name : title;
@@ -283,10 +291,11 @@ public class OverlayService extends Service {
             } else { t.text = "? not in Scoutora"; t.color = Color.parseColor("#4b4560"); }
             out.add(t);
         }
+        final boolean deep = !gKey.isEmpty() && mainCount <= 1 && hasDescription(lines);
         // bulk lots: description lines like "Zelda BOTW - $40" or "$15 Pikachu plush"
         int inline = 0;
         for (Text.Line l : lines) {
-            if (inline >= 15) break;
+            if (deep || inline >= 15) break;
             String raw = l.getText().trim();
             String item = null; double price = 0;
             Matcher a = ITEM_THEN_PRICE.matcher(raw), b = ITEM_AFTER.matcher(raw), c = ITEM_THEN_DOLLARS.matcher(raw);
@@ -309,7 +318,12 @@ public class OverlayService extends Service {
             } else { t.text = "? not in Scoutora"; t.color = Color.parseColor("#4b4560"); }
             out.add(t); inline++;
         }
-        done(out, out.isEmpty() ? "No prices found. Tap \"See more\" to open the description, then tap the bubble." : null);
+        done(out, out.isEmpty() && !deep ? "No prices found. Tap \"See more\" to open the description, then tap the bubble." : null);
+        if (deep) {
+            final String t0 = mainTitle, scr = screenText(lines); final double ask = mainPrice;
+            main.post(() -> showPanel(null, "Reading the description…", 0));
+            pool.execute(() -> breakdown(t0, ask, scr));
+        }
         for (int i = 0; i < unknownTitles.size(); i++) {
             final String q = unknownTitles.get(i); final Tag t = unknownTags.get(i); final double price = unknownPrices.get(i);
             pool.execute(() -> {
@@ -428,6 +442,171 @@ public class OverlayService extends Service {
         });
     }
 
+
+    // ---------- description breakdown (PC builds, bundles, lots) ----------
+    static class Part { String name; int qty = 1; double listed = Double.NaN, est = 0; }
+    static class Breakdown { String title, condition = ""; double asking, total, profit; List<Part> parts = new ArrayList<>(); List<String> notes = new ArrayList<>(); }
+
+    private static final Pattern DESC_HEAD = Pattern.compile("(?i)^(description|details|about this item|seller.?s description|specs?|specifications)\\b.*");
+
+    private boolean hasDescription(List<Text.Line> lines) {
+        int chars = 0;
+        for (Text.Line l : lines) {
+            String t = l.getText().trim();
+            if (DESC_HEAD.matcher(t).matches()) return true;
+            if (titleLike(t)) chars += t.length();
+        }
+        return chars > 160;
+    }
+
+    private String screenText(List<Text.Line> lines) {
+        List<Text.Line> sorted = new ArrayList<>(lines);
+        sorted.sort((a, b) -> a.getBoundingBox().top != b.getBoundingBox().top ? a.getBoundingBox().top - b.getBoundingBox().top : a.getBoundingBox().left - b.getBoundingBox().left);
+        StringBuilder sb = new StringBuilder();
+        for (Text.Line l : sorted) { if (sb.length() > 3500) break; sb.append(l.getText().trim()).append('\n'); }
+        return sb.toString();
+    }
+
+    private void breakdown(String title, double asking, String screen) {
+        String prompt = "Text read from a Facebook Marketplace listing on a phone screen. Listing title: \"" + title + "\". Asking price: $" + Math.round(asking)
+                + ". Ignore app buttons, seller name, location, ratings and text from other listings.\n"
+                + "Reply with JSON only: {\"items\":[{\"name\": a short eBay search query for one sellable item or component, e.g. \"RTX 3070 Founders Edition\", \"Ryzen 7 5800X\", \"32GB DDR4 3200 RAM 2x16GB\", \"1TB NVMe SSD\", \"750W 80+ Gold power supply\", \"qty\": number, \"price\": the price the description gives for this item, or null}], "
+                + "\"condition\": short phrase or \"\", \"notes\": [up to 4 short facts that change the value, e.g. \"does not power on\", \"missing charger\", \"cracked screen\", \"sealed\"]}.\n"
+                + "For a built PC or bundle, list each part that has resale value separately (GPU, CPU, motherboard, RAM, storage, power supply, case, cooler, monitor, accessories). For a lot, list each item. For a single item, list just that item with its exact model. At most 12 items.\n\nScreen text:\n" + screen;
+        JSONObject r = geminiJson(prompt);
+        if (r == null) { main.post(() -> showPanel(null, "Couldn't read the description. The AI may be busy, or check your Gemini key in Settings.", 0)); return; }
+        Breakdown b = new Breakdown(); b.title = title; b.asking = asking; b.condition = r.optString("condition", "");
+        JSONArray notes = r.optJSONArray("notes");
+        for (int i = 0; notes != null && i < notes.length() && i < 4; i++) { String n = notes.optString(i, "").trim(); if (!n.isEmpty()) b.notes.add(n); }
+        JSONArray items = r.optJSONArray("items");
+        for (int i = 0; items != null && i < items.length() && b.parts.size() < 12; i++) {
+            JSONObject o = items.optJSONObject(i); if (o == null) continue;
+            Part pt = new Part(); pt.name = o.optString("name", "").trim(); if (pt.name.length() < 2) continue;
+            pt.qty = Math.max(1, Math.min(50, o.optInt("qty", 1)));
+            if (!o.isNull("price")) { double v = o.optDouble("price", Double.NaN); if (v > 0) pt.listed = v; }
+            b.parts.add(pt);
+        }
+        if (b.parts.isEmpty()) { main.post(() -> showPanel(null, "No items found in the description.", 0)); return; }
+        main.post(() -> showPanel(null, "Pricing " + b.parts.size() + " item" + (b.parts.size() > 1 ? "s" : "") + " on eBay…", 0));
+        if (!ebayUrl.isEmpty()) {
+            ExecutorService ex = Executors.newFixedThreadPool(4);
+            List<Future<?>> fs = new ArrayList<>();
+            for (Part pt : b.parts) fs.add(ex.submit(() -> { Item known = match(pt.name); pt.est = known != null ? known.resale : Math.max(0, ebayEstimate(pt.name)); }));
+            for (Future<?> fu : fs) try { fu.get(); } catch (Exception ignored) { }
+            ex.shutdown();
+        }
+        int priced = 0;
+        for (Part pt : b.parts) if (pt.est > 0) { b.total += pt.est * pt.qty; priced++; }
+        b.profit = b.total * (1 - feePct / 100.0) - ship * Math.max(1, priced) - asking;
+        main.post(() -> showPanel(b, null, 0));
+    }
+
+    private JSONObject geminiJson(String prompt) {
+        List<String> models = new ArrayList<>();
+        for (String m : new String[]{"gemini-flash-lite-latest", gModel, "gemini-flash-latest"}) if (m != null && !m.isEmpty() && !models.contains(m)) models.add(m);
+        for (String m : models) {
+            for (int think = 1; think >= 0; think--) {
+                try {
+                    JSONObject cfg = new JSONObject().put("responseMimeType", "application/json");
+                    if (think == 1) cfg.put("thinkingConfig", new JSONObject().put("thinkingBudget", 0));
+                    JSONObject body = new JSONObject()
+                            .put("contents", new JSONArray().put(new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", prompt)))))
+                            .put("generationConfig", cfg);
+                    HttpURLConnection c = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/" + URLEncoder.encode(m, "UTF-8") + ":generateContent").openConnection();
+                    c.setRequestMethod("POST"); c.setDoOutput(true); c.setConnectTimeout(8000); c.setReadTimeout(20000);
+                    c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", gKey);
+                    c.getOutputStream().write(body.toString().getBytes(StandardCharsets.UTF_8));
+                    int code = c.getResponseCode();
+                    if (code == 400 && think == 1) continue;   // model doesn't take the speed setting: ask again without it
+                    if (code != 200) break;                    // busy or unavailable: next model
+                    String txt = readAll(c.getInputStream());
+                    JSONArray parts = new JSONObject(txt).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
+                    StringBuilder t = new StringBuilder();
+                    for (int i = 0; i < parts.length(); i++) t.append(parts.getJSONObject(i).optString("text", ""));
+                    String clean = t.toString().trim().replaceAll("^```(json)?", "").replaceAll("```$", "").trim();
+                    return new JSONObject(clean);
+                } catch (Exception e) { break; }
+            }
+        }
+        return null;
+    }
+
+    private static String readAll(InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] chunk = new byte[8192]; int n;
+        while ((n = in.read(chunk)) > 0) bo.write(chunk, 0, n);
+        return bo.toString("UTF-8");
+    }
+
+    static class MaxScroll extends ScrollView {
+        int max; MaxScroll(Context c, int max) { super(c); this.max = max; }
+        @Override protected void onMeasure(int w, int h) { super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST)); }
+    }
+
+    private void removePanel() { if (panel != null) { try { wm.removeView(panel); } catch (Exception ignored) { } panel = null; } }
+
+    private TextView label(String text, float sp, int color, boolean bold) {
+        TextView tv = new TextView(this); tv.setText(text); tv.setTextSize(sp); tv.setTextColor(color);
+        if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
+        return tv;
+    }
+
+    private static String money(double v) { return (v < 0 ? "-$" : "$") + (Math.abs(v) >= 100 ? String.valueOf(Math.round(Math.abs(v))) : String.format(Locale.US, "%.2f", Math.abs(v))); }
+
+    /** Card at the bottom of the screen: what's in the listing, what each part sells for, and the part-out profit. */
+    private void showPanel(Breakdown b, String status, int unused) {
+        removePanel();
+        float d = getResources().getDisplayMetrics().density;
+        int dim = Color.parseColor("#b9b3cc");
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (14 * d); box.setPadding(pad, (int) (10 * d), pad, pad);
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(Color.parseColor("#F2161226")); bg.setCornerRadius(16 * d);
+        bg.setStroke((int) (1.5f * d), Color.parseColor("#a78bfa")); box.setBackground(bg);
+
+        LinearLayout head = new LinearLayout(this); head.setOrientation(LinearLayout.HORIZONTAL); head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView ttl = label(b == null ? "Scoutora" : "What's in this listing", 15, Color.WHITE, true);
+        head.addView(ttl, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView x = label("✕", 18, dim, true); x.setPadding((int) (12 * d), (int) (4 * d), (int) (4 * d), (int) (4 * d));
+        x.setOnClickListener(v -> removePanel()); head.addView(x);
+        box.addView(head);
+
+        if (b == null) {
+            TextView st = label(status, 14, dim, false); st.setPadding(0, (int) (6 * d), 0, 0); box.addView(st);
+        } else {
+            boolean anyPrice = b.total > 0;
+            TextView sum = label(anyPrice ? "Part-out value " + money(b.total) + "  ·  asking " + money(b.asking) : "No eBay prices found for these parts", 14, Color.WHITE, true);
+            sum.setPadding(0, (int) (6 * d), 0, 0); box.addView(sum);
+            if (anyPrice) {
+                int col = b.profit >= Math.max(10, b.asking * 0.3) ? Color.parseColor("#4ade80") : b.profit > 0 ? Color.parseColor("#facc15") : Color.parseColor("#f87171");
+                box.addView(label((b.profit >= 0 ? "+" : "") + money(b.profit) + " profit if you part it out (after " + Math.round(feePct) + "% fees and shipping)", 13, col, true));
+            }
+            if (!b.condition.isEmpty() || !b.notes.isEmpty()) {
+                StringBuilder n = new StringBuilder();
+                if (!b.condition.isEmpty()) n.append("Condition: ").append(b.condition);
+                for (String s : b.notes) n.append(n.length() > 0 ? "\n" : "").append("• ").append(s);
+                TextView nt = label(n.toString(), 13, Color.parseColor("#fde68a"), false); nt.setPadding(0, (int) (6 * d), 0, 0); box.addView(nt);
+            }
+            for (Part pt : b.parts) {
+                LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(0, (int) (9 * d), 0, (int) (9 * d));
+                String left = (pt.qty > 1 ? pt.qty + "× " : "") + pt.name + (Double.isNaN(pt.listed) ? "" : "  (listed " + money(pt.listed) + ")");
+                TextView nm = label(left, 14, Color.WHITE, false);
+                row.addView(nm, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+                TextView val = label(pt.est > 0 ? money(pt.est * pt.qty) + "  Sold ›" : "Sold ›", 14, pt.est > 0 ? Color.parseColor("#4ade80") : dim, true);
+                val.setPadding((int) (10 * d), 0, 0, 0); row.addView(val);
+                final String q = pt.name; row.setOnClickListener(v -> openSoldQuery(q));
+                View line = new View(this); line.setBackgroundColor(Color.parseColor("#2a2540"));
+                box.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, (int) d)));
+                box.addView(row);
+            }
+            TextView foot = label("Values are eBay asking prices × 85%. Tap a part for sold listings.", 11, dim, false);
+            foot.setPadding(0, (int) (6 * d), 0, 0); box.addView(foot);
+        }
+        MaxScroll sv = new MaxScroll(this, (int) (height * 0.45f)); sv.addView(box);
+        WindowManager.LayoutParams p = params(width - (int) (20 * d), WindowManager.LayoutParams.WRAP_CONTENT, 0);
+        p.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL; p.y = (int) (70 * d);
+        try { wm.addView(sv, p); panel = sv; } catch (Exception ignored) { }
+    }
+
     /** Each tag is a small tappable window: tap it to open eBay sold listings for that item. */
     private void showChips(List<Tag> list) {
         for (View v : chipViews) try { wm.removeView(v); } catch (Exception ignored) { }
@@ -464,10 +643,11 @@ public class OverlayService extends Service {
         t.view.setBackground(g);
     }
 
-    private void openSold(Tag t) {
-        if (t.query == null) return;
+    private void openSold(Tag t) { if (t.query != null) openSoldQuery(t.query); }
+
+    private void openSoldQuery(String query) {
         try {
-            String q = t.query.replaceAll("(\\.\\.\\.|…)$", "").replaceAll("[^A-Za-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
+            String q = query.replaceAll("(\\.\\.\\.|…)$", "").replaceAll("[^A-Za-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
             String[] w = q.split(" ");
             q = String.join(" ", java.util.Arrays.copyOf(w, Math.min(w.length, 9)));
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ebay.com/sch/i.html?_nkw=" + URLEncoder.encode(q, "UTF-8")
@@ -493,6 +673,7 @@ public class OverlayService extends Service {
         try { if (bubble != null) wm.removeView(bubble); } catch (Exception ignored) { }
         try { if (tags != null) wm.removeView(tags); } catch (Exception ignored) { }
         for (View v : chipViews) try { wm.removeView(v); } catch (Exception ignored) { }
+        removePanel();
         if (display != null) display.release();
         synchronized (lock) { if (latest != null) { latest.close(); latest = null; } }
         if (reader != null) reader.close();
