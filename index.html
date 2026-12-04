@@ -41,6 +41,10 @@ button{cursor:pointer;border:0;background:none}
 .mhd{display:flex;gap:10px;align-items:center}.mhd>.sp{flex:1;min-width:0}.mhd>svg{width:20px;height:20px;flex:none;color:var(--dim);transition:transform .2s}.mhd img{width:54px;height:54px;border-radius:10px;object-fit:cover;flex:none;background:#000}
 .mnum{flex:none;width:24px;height:24px;border-radius:99px;background:#a78bfa;color:#0a0910;font-weight:800;font-size:13px;display:grid;place-items:center}
 .mrow.on .mnum{background:#22c55e}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.calc button{height:62px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:22px;font-weight:700}
+.calc .op{background:#2a2148;color:var(--vio2)}.calc .eq{background:var(--vio);color:#fff}.calc .fn{color:var(--dim)}.calc .z{grid-column:span 2}
+.cdisp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;text-align:right;margin-top:10px}.cdisp small{display:block;color:var(--dim);min-height:18px;font-size:14px;overflow-wrap:anywhere}.cdisp b{display:block;font-size:40px;line-height:1.15;overflow-wrap:anywhere}
+.pres{display:grid;gap:8px;margin-top:10px}.pres div{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.pres b{font-size:18px}
 </style>
 </head>
 <body>
@@ -672,6 +676,47 @@ function fillDept(){const s=cur();if(!s||s.v!=='dept')return;const box=$('#dlist
   <b class="nw ${x.c?(x.c.net>=0?'g':'r'):'mute'}">${x.c?money(x.c.net,1):''}</b></button>`}).join('')}</div>
  <p class="small dim" style="margin-top:10px">Profit after ~${settings.fee}% fees and ${money(settings.ship)} shipping. Tap any item for stores, MSRP, trends and listings.</p>`}
 
+
+/* ---------- CALCULATOR: basic, percent, flip ---------- */
+const CS={expr:'',out:'0',hist:''};
+const fmtN=v=>{if(!isFinite(v))return 'Error';const r=Math.round(v*1e10)/1e10;return Math.abs(r)>=1e12?r.toExponential(6):r.toLocaleString('en-US',{maximumFractionDigits:10})};
+function calcEval(e){const t=e.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').match(/\d*\.?\d+%?|[-+*/()]/g)||[];let i=0;
+ const num=()=>{let x=t[i++];if(x==='('){const v=expr();i++;return v}if(x==='-')return -num();if(x==='+')return num();if(x==null)throw 0;return x.endsWith('%')?parseFloat(x)/100:parseFloat(x)};
+ const term=()=>{let v=num();while(t[i]==='*'||t[i]==='/'){const o=t[i++],r=num();v=o==='*'?v*r:v/r}return v};
+ const expr=()=>{let v=term();while(t[i]==='+'||t[i]==='-'){const o=t[i++];let r;const save=i;const raw=t[i];r=term();
+  if(raw&&raw.endsWith('%')&&i===save+1)r=v*parseFloat(raw)/100; // 80 − 15% = 68, like a phone calculator
+  v=o==='+'?v+r:v-r}return v};
+ const v=expr();if(i<t.length)throw 0;return v}
+V.calc=s=>{header('Calculator');const t=s.t||'basic';
+ return `<div class="seg" style="margin-top:8px">${[['basic','Calculator'],['pct','Percent'],['flip','Flip profit']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="calcTab" data-v="${k}">${l}</button>`).join('')}</div>${t==='basic'?calcBasic():t==='pct'?calcPct(s):calcFlip(s)}`};
+function calcBasic(){return `<div class="cdisp"><small id="cexpr">${esc(CS.expr||CS.hist)}</small><b id="cout">${esc(CS.out)}</b></div>
+ <div class="calc">${[['C','fn'],['⌫','fn'],['%','fn'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['0','z'],['.'],['=','eq']].map(([k,c])=>`<button class="${c||''}" data-a="ck" data-v="${k}">${k}</button>`).join('')}</div>`}
+function calcKey(k){const ops='+−×÷';let e=CS.expr;
+ if(k==='C'){CS.expr='';CS.out='0';CS.hist=''}
+ else if(k==='⌫'){CS.expr=e.slice(0,-1)}
+ else if(k==='='){if(!e)return;try{const v=calcEval(e);CS.hist=e+' =';CS.out=fmtN(v);CS.expr=''}catch(x){CS.out='Error'}}
+ else if(ops.includes(k)){if(!e&&CS.out!=='0'&&CS.out!=='Error')e=CS.out.replace(/,/g,'');if(!e&&k!=='−')return;if(ops.includes(e.slice(-1)))e=e.slice(0,-1);CS.expr=e+k}
+ else if(k==='%'){if(/\d$/.test(e))CS.expr=e+'%'}
+ else if(k==='.'){const last=e.split(/[+−×÷]/).pop();if(!last.includes('.'))CS.expr=e+(last===''?'0.':'.')}
+ else{if(!e&&CS.hist)CS.hist='';CS.expr=e+k}
+ if(CS.expr&&k!=='='){try{CS.out=fmtN(calcEval(CS.expr))}catch(x){}}
+ const a=$('#cexpr'),b=$('#cout');if(a)a.textContent=CS.expr||CS.hist;if(b)b.textContent=CS.out}
+const numIn=(id,label,val,ph)=>`<div><label class="lbl" for="${id}">${label}</label><input class="inp" id="${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="${ph||'0'}" value="${esc(val??'')}"></div>`;
+function calcPct(s){const P=s.p||{};return `<div class="card" style="margin-top:10px"><b>Number and percent</b><div class="two" style="margin-top:8px">${numIn('pn','Number',P.n,'100')}${numIn('pp','Percent (%)',P.p,'15')}</div><div class="pres" id="pres1"></div></div>
+ <div class="card" style="margin-top:10px"><b>Compare two numbers</b><div class="two" style="margin-top:8px">${numIn('pa','From / part',P.a,'40')}${numIn('pb','To / whole',P.b,'50')}</div><div class="pres" id="pres2"></div></div>`}
+function fillPct(){const s=cur();if(!s||s.v!=='calc'||(s.t||'basic')!=='pct')return;const g=id=>{const v=parseFloat(($('#'+id).value||'').replace(/[^0-9.\-]/g,''));return isFinite(v)?v:null};
+ const n=g('pn'),p=g('pp'),a=g('pa'),b=g('pb');s.p={n:$('#pn').value,p:$('#pp').value,a:$('#pa').value,b:$('#pb').value};
+ const row=(l,v,c)=>`<div><span class="small mute">${l}</span><b class="${c||''}">${v}</b></div>`;
+ $('#pres1').innerHTML=n!=null&&p!=null?row(`${fmtN(p)}% of ${fmtN(n)}`,fmtN(n*p/100))+row(`${fmtN(n)} + ${fmtN(p)}%`,fmtN(n*(1+p/100)),'g')+row(`${fmtN(n)} − ${fmtN(p)}% (sale price)`,fmtN(n*(1-p/100)),'y')+row('You save',fmtN(n*p/100)):'<p class="small dim" style="margin:0">Enter a number and a percent.</p>';
+ $('#pres2').innerHTML=a!=null&&b!=null&&b!==0?row(`${fmtN(a)} is what % of ${fmtN(b)}`,fmtN(Math.round(a/b*10000)/100)+'%')+(a!==0?row(`Change from ${fmtN(a)} to ${fmtN(b)}`,(b>=a?'+':'')+fmtN(Math.round((b-a)/Math.abs(a)*10000)/100)+'%',b>=a?'g':'r'):'')+row('Difference',fmtN(b-a)):'<p class="small dim" style="margin:0">Enter two numbers.</p>'}
+function calcFlip(s){const F=s.f||{};return `<div class="card" style="margin-top:10px"><b>Flip profit</b><div class="two" style="margin-top:8px">${numIn('fc','You pay ($)',F.c,'25')}${numIn('fs','Sells for ($)',F.s,'60')}</div>
+ <div class="two" style="margin-top:8px">${numIn('ff','Fees (%)',F.f??settings.fee,String(settings.fee))}${numIn('fh','Shipping ($)',F.h??settings.ship,String(settings.ship))}</div>
+ <div class="two" style="margin-top:8px">${numIn('ft','Sales tax you paid (%)',F.t,'0')}${numIn('fq','Quantity',F.q??1,'1')}</div><div class="pres" id="fres"></div></div>`}
+function fillFlip(){const s=cur();if(!s||s.v!=='calc'||(s.t||'basic')!=='flip')return;const g=id=>{const v=parseFloat(($('#'+id).value||'').replace(/[^0-9.]/g,''));return isFinite(v)?v:0};
+ s.f={c:$('#fc').value,s:$('#fs').value,f:$('#ff').value,h:$('#fh').value,t:$('#ft').value,q:$('#fq').value};
+ const c=g('fc')*(1+g('ft')/100),sp=g('fs'),fee=sp*g('ff')/100,sh=g('fh'),q=Math.max(1,Math.round(g('fq'))||1),net=sp-fee-sh-c,roi=c>0?net/c*100:0,mg=sp>0?net/sp*100:0,be=(c+sh)/(1-g('ff')/100||1);
+ const row=(l,v,cl)=>`<div><span class="small mute">${l}</span><b class="${cl||''}">${v}</b></div>`;
+ $('#fres').innerHTML=sp>0?row('Profit per item',money(net,1),net>=0?'g':'r')+(q>1?row(`Profit for ${q}`,money(net*q,1),net>=0?'g':'r'):'')+row('ROI',fmtN(Math.round(roi))+'%',roi>=0?'g':'r')+row('Margin',fmtN(Math.round(mg))+'%')+row('Fees',money(fee))+row('Break-even sale price',money(be))+row('Max to pay for 50% ROI',money(Math.max(0,(sp-fee-sh)/1.5/(1+g('ft')/100)))):'<p class="small dim" style="margin:0">Enter what it sells for.</p>'}
 /* ---------- STOCK MONITORS: online restock alerts (worker + ntfy), in-store checks, finds log ---------- */
 let FINDS=store.get('finds',[]);let ALERTS=store.get('alerts',null)||{items:[],ntfy:'scoutora-'+Math.random().toString(36).slice(2,10)};
 const alertsOn=()=>{try{return !!(window.ScoutoraAndroid&&ScoutoraAndroid.alertsRunning())}catch(e){return false}};
@@ -1017,6 +1062,7 @@ V.more=()=>{header();return `<h1>More</h1><div class="stack">
  <button class="opt" data-a="watchlist">${I('heart')}Watchlist<span class="sp"></span><span class="mute small">${watch.length}</span>${I('chev')}</button>
  ${window.ScoutoraAndroid?`<button class="opt pri" data-a="overlay">${I('monitor')}<span>Marketplace overlay<br><span class="small" style="font-weight:500;opacity:.85">${ovOn()?'On · tap to turn off':'Profit tags over Facebook Marketplace'}</span></span><span class="sp"></span>${I('chev')}</button>`:''}
  <button class="opt pri" data-a="monitor">${I('bell')}<span>Stock Monitors<br><span class="small" style="font-weight:500;opacity:.85">Restock alerts, in-store checks and your finds</span></span><span class="sp"></span>${I('chev')}</button>
+ <button class="opt" data-a="calc">${I('coins')}Calculator<span class="sp"></span><span class="mute small">%, flips</span>${I('chev')}</button>
  <button class="opt" data-a="profit">${I('bars')}Profit Tracker<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="mkt">${I('monitor')}Marketplace Scanner<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="backup">${I('copy')}Back Up &amp; Restore<span class="sp"></span>${I('chev')}</button>
@@ -1263,7 +1309,7 @@ function sheet(html,onMount){const el=document.createElement('div');el.className
 
 /* ---------- render ---------- */
 function render(){const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
- if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
+ if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
  if(s.v==='detail'){chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('#chart'))}}
@@ -1324,6 +1370,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'alDel':ALERTS.items=ALERTS.items.filter(x=>x.id!==t.dataset.v);return syncAlerts(s);
  case 'alPause':{const it=ALERTS.items.find(x=>x.id===t.dataset.v);if(it)it.paused=!it.paused;return syncAlerts(s)}
  case 'findDel':FINDS=FINDS.filter(x=>x.id!==t.dataset.v);store.set('finds',FINDS);return fillMonitor();
+ case 'calc':return go('calc',{t:'basic'});
+ case 'calcTab':s.t=t.dataset.v;return render();
+ case 'ck':return calcKey(t.dataset.v);
  case 'superGo':return go('super',{q:t.dataset.v});
  case 'stTrendRefresh':return fillStoreTrends(true);
  case 'ssOpen':{const q=s.q.trim(),r=s.web,a=s.ai;if(!r)return;const st=compStats(r.items);const p=makeCustom({name:(a&&a.name)||q,brand:a&&a.brand,cat:a&&CATS_ALL.includes(a.category)?a.category:'Other',msrp:a&&+a.msrp||0,cost:a&&+a.msrp||0,est:st?st.est:0,img:(r.items.find(x=>x.img)||{}).img||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:a&&+a.msrp||0})}
