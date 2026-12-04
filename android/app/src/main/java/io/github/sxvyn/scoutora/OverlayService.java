@@ -164,7 +164,7 @@ public class OverlayService extends Service {
                 JSONObject j = a.getJSONObject(i);
                 Item it = new Item();
                 it.name = j.optString("n"); it.resale = j.optDouble("r", 0); it.words = words(it.name);
-                if (it.resale > 0 && it.words.size() >= 2) fresh.add(it);
+                if (it.resale > 0 && it.words.size() >= 1) fresh.add(it);
             }
             catalog = fresh;
         } catch (Exception ignored) { }
@@ -387,14 +387,17 @@ public class OverlayService extends Service {
 
     private Item match(String title) {
         Set<String> q = words(title);
-        if (q.size() < 2) return null;
+        if (q.isEmpty()) return null;
         Item best = null; double bestScore = 0;
         for (Item it : catalog) {
-            int hits = 0; for (String w : it.words) if (q.contains(w)) hits++;
-            double score = hits / (double) Math.min(it.words.size(), 6);
-            if (hits >= 2 && score > bestScore) { bestScore = score; best = it; }
+            if (it.words.isEmpty()) continue;
+            int hits = 0; boolean numOk = true;
+            for (String w : it.words) { if (q.contains(w)) hits++; else if (w.matches(".*\\d.*")) numOk = false; }
+            int need = Math.min(it.words.size(), 2);
+            double score = hits / (double) Math.min(it.words.size(), 5);
+            if (numOk && hits >= need && score > bestScore) { bestScore = score; best = it; }
         }
-        return bestScore >= 0.6 ? best : null;
+        return bestScore >= 0.75 ? best : null;   // when unsure, let eBay price the listing instead
     }
 
     private double ebayEstimate(String title) {
@@ -673,10 +676,16 @@ public class OverlayService extends Service {
         } catch (Exception e) { Toast.makeText(this, "Couldn't open eBay", Toast.LENGTH_SHORT).show(); }
     }
 
+    // words every product in a category shares: they can't tell two Pokémon boxes apart, so they don't count
+    static final Set<String> GENERIC = new HashSet<>(java.util.Arrays.asList(("the and for new with pokemon tcg trading card cards game premium collection box boxes elite trainer etb booster bundle pack packs "
+            + "blister tin tins set sealed english scarlet violet sword shield edition special deluxe ultra ex gx vmax vstar figure mini display case kit "
+            + "official authentic brand nib nwt nwb size men mens women womens").split(" ")));
+
     static Set<String> words(String s) {
         Set<String> out = new HashSet<>();
-        for (String w : s.toLowerCase(Locale.US).replaceAll("[^a-z0-9 ]", " ").split("\\s+"))
-            if (w.length() > 2 && !w.equals("the") && !w.equals("and") && !w.equals("for") && !w.equals("new")) out.add(w);
+        String n = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        for (String w : n.toLowerCase(Locale.US).replaceAll("[^a-z0-9 ]", " ").split("\\s+"))
+            if ((w.length() > 2 || w.matches("\\d+")) && !GENERIC.contains(w)) out.add(w);
         return out;
     }
 

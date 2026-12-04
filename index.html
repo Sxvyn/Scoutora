@@ -778,7 +778,7 @@ function lookPanel(){const a=settings.look||{},th=a.theme||'midnight',T=THEMES[t
  <label class="lbl" style="margin-top:12px">Text size</label>${seg('text',[['s','Small'],['m','Normal'],['l','Large'],['xl','Extra large']],a.text||'m')}
  <button type="button" class="btn out" data-a="look" data-k="reset" data-v="" style="margin:12px 0 18px">Reset to default look</button>`}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 18:52';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-04 18:54';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1359,8 +1359,11 @@ function cleanComps(q,items){let L=items.filter(i=>i&&+i.price>0);const all=L;
 function compStats(items){const ps=items.map(i=>i.price+(i.ship||0)).filter(v=>v>0).sort((a,b)=>a-b);if(!ps.length)return null;
  const lo=Math.floor(ps.length*.1),hi=Math.ceil(ps.length*.9),core=ps.slice(lo,Math.max(hi,lo+1));const med=core[Math.floor(core.length/2)];
  return{n:ps.length,low:core[0],med,high:core[core.length-1],est:+(med*EBAY_CUT).toFixed(2)}}
-function strongMatch(q){const t=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2);const qa=new Set(t(q));if(qa.size<2)return null;
- let best=null;for(const p of PRODUCTS){if(p.custom)continue;const pa=t(p.name);const hit=pa.filter(w=>qa.has(w)).length,sc=hit/Math.max(pa.length,1);if(sc>=.75&&hit>=3&&(!best||sc>best.sc))best={p,sc}}return best&&best.p}
+const GENERIC_W=new Set('the and for new with pokemon tcg trading card cards game premium collection box boxes elite trainer etb booster bundle pack packs blister tin tins set sealed english scarlet violet sword shield edition special deluxe ultra ex gx vmax vstar figure mini display case kit official authentic brand nib nwt nwb size men mens women womens'.split(' '));
+const mwords=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>(w.length>2||/^\d+$/.test(w))&&!GENERIC_W.has(w));
+function strongMatch(q){const qa=new Set(mwords(q));if(!qa.size)return null;let best=null;
+ for(const p of PRODUCTS){if(p.custom)continue;const pa=[...new Set(mwords(p.name))];if(!pa.length)continue;let hit=0,num=true;for(const w of pa){if(qa.has(w))hit++;else if(/\d/.test(w))num=false}
+  const sc=hit/Math.min(pa.length,5);if(num&&hit>=Math.min(pa.length,2)&&sc>=.75&&(!best||sc>best.sc))best={p,sc}}return best&&best.p}
 function warmScan(){try{const u=ebayBase();if(u&&!warmScan.done){warmScan.done=1;const l=document.createElement('link');l.rel='preconnect';l.href=new URL(u).origin;l.crossOrigin='';document.head.appendChild(l);fetch(u+'/',{mode:'cors'}).catch(()=>{})}}catch(e){}}
 setTimeout(warmScan,1500);
 V.auto=s=>{header();if(!s.started){s.started=true;setTimeout(()=>autoRun(s),50)}
