@@ -724,8 +724,57 @@ V.iphone=()=>{header('iPhone setup');return `<p class="sub" style="margin-top:8p
  <div class="card" style="margin-top:10px"><b>Try it without the Shortcut</b><p class="small mute" style="margin:6px 0 8px">Paste text copied from a listing:</p><textarea class="inp" id="chkpaste" rows="5" placeholder="Paste listing text here"></textarea><button class="btn pri" data-a="chkPaste" style="margin-top:8px">${I('search')}Check prices</button></div>`};
 function hashCheck(){const h=location.hash||'';if(!h.startsWith('#check='))return false;let t='';try{t=decodeURIComponent(h.slice(7).replace(/\+/g,' '))}catch(e){t=h.slice(7)}window.history.replaceState(null,'',location.pathname+location.search);if(t.trim())go('check',{text:t});return true}
 window.addEventListener('hashchange',hashCheck);
+
+/* ---------- APPEARANCE: themes, accent colors, styles ---------- */
+const THEMES={
+ midnight:{n:'Midnight',bg:'#07060b',bg2:'#0f0d16',card:'#15131d',card2:'#1c1927',line:'#2a2638',ink:'#f4f2fa',mute:'#a7a2b8',dim:'#736e86',tint:'#1a1030',inp:'#110f18',acc:'purple'},
+ oled:{n:'OLED Black',bg:'#000000',bg2:'#050505',card:'#0d0d10',card2:'#141418',line:'#23232a',ink:'#f5f5f7',mute:'#a1a1aa',dim:'#6b6b74',tint:'#000000',inp:'#08080a',acc:'purple'},
+ slate:{n:'Modern Slate',bg:'#0f1115',bg2:'#151821',card:'#171a21',card2:'#1e222b',line:'#2a2f3a',ink:'#eef1f6',mute:'#a3abba',dim:'#6f7787',tint:'#141a26',inp:'#12151b',acc:'blue'},
+ ocean:{n:'Ocean',bg:'#06111c',bg2:'#0a1826',card:'#0c1a29',card2:'#112336',line:'#1d3550',ink:'#eaf4ff',mute:'#9bb3cc',dim:'#5f7a96',tint:'#0b2a48',inp:'#081522',acc:'cyan'},
+ forest:{n:'Forest',bg:'#07110c',bg2:'#0b1811',card:'#0e1b14',card2:'#13251b',line:'#1f3a2a',ink:'#eefaf2',mute:'#9fbfab',dim:'#62806d',tint:'#0d2a1a',inp:'#0a1610',acc:'teal'},
+ sunset:{n:'Sunset',bg:'#120a0b',bg2:'#190f11',card:'#1c1214',card2:'#25181a',line:'#3a2628',ink:'#fff3f0',mute:'#c9aaa6',dim:'#8a6b68',tint:'#3a1420',inp:'#150c0e',acc:'orange'},
+ light:{n:'Clean Light',light:true,bg:'#f4f5f9',bg2:'#eceef4',card:'#ffffff',card2:'#f2f3f8',line:'#e1e4ec',ink:'#15151c',mute:'#5b6070',dim:'#8a8f9e',tint:'#e9e6ff',inp:'#ffffff',acc:'indigo'},
+ paper:{n:'Warm Light',light:true,bg:'#f7f3ec',bg2:'#efe9df',card:'#fffdf9',card2:'#f5f0e7',line:'#e6ddd0',ink:'#1d1a16',mute:'#665e52',dim:'#958b7d',tint:'#f3e6d0',inp:'#fffdf9',acc:'orange'}};
+const ACCENTS={purple:['#7c4dff','#a78bfa'],indigo:['#5b5bf6','#a5b4fc'],blue:['#3b82f6','#93c5fd'],cyan:['#06b6d4','#67e8f9'],teal:['#14b8a6','#5eead4'],green:['#22c55e','#86efac'],gold:['#eab308','#fde047'],orange:['#f97316','#fdba74'],pink:['#ec4899','#f9a8d4'],red:['#ef4444','#fca5a5']};
+function applyTheme(){const a=settings.look||{},T=THEMES[a.theme]||THEMES.midnight,ak=a.accent&&ACCENTS[a.accent]?a.accent:T.acc,[A1,A2]=ACCENTS[ak];const R=document.documentElement.style;
+ const v={bg:T.bg,bg2:T.bg2,card:T.card,card2:T.card2,line:T.line,ink:T.ink,mute:T.mute,dim:T.dim,vio:A1,vio2:T.light?A1:A2,vioD:`color-mix(in srgb,${A1} 70%,#000)`,acc:A1,acc2:A2,tint:T.tint,inp:T.inp,accSoft:`color-mix(in srgb,${A1} ${T.light?14:22}%,${T.card})`,accGlow:`color-mix(in srgb,${A1} 40%,transparent)`};
+ for(const k in v)R.setProperty('--'+k,v[k]);R.colorScheme=T.light?'light':'dark';
+ const style=a.style||'glow',corner=a.corner||'round',L=T.light;
+ let css=`body{background:radial-gradient(120% 60% at 50% 0%,var(--tint) 0%,var(--bg) 55%)}
+ .app{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 85%,transparent),var(--bg) 340px);box-shadow:0 0 0 1px var(--line)}
+ .top{background:color-mix(in srgb,var(--bg) 88%,transparent)}.nav{background:color-mix(in srgb,var(--bg) 94%,transparent)}
+ .pri,.tabs button.on,.seg button.on{background:linear-gradient(180deg,var(--acc),var(--vioD));box-shadow:0 6px 22px var(--accGlow);color:#fff}
+ .nav button.on{background:linear-gradient(180deg,var(--acc),var(--vioD));box-shadow:0 0 18px var(--accGlow);color:#fff}
+ .glow{border-color:var(--acc);box-shadow:0 0 0 1px var(--accGlow),0 0 24px var(--accGlow)}
+ .hero{background:linear-gradient(160deg,var(--acc),var(--vioD) 70%);box-shadow:0 0 0 1px var(--accGlow),0 12px 34px var(--accGlow)}
+ .mkt,.hot{background:linear-gradient(160deg,var(--accSoft),var(--card));border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+ .tile.hl{border-color:var(--acc);box-shadow:0 0 18px var(--accGlow)}.frame{background:radial-gradient(circle,var(--accSoft) 0%,transparent 70%)}
+ .inp,.costin input{background:var(--inp);border-color:var(--line);color:var(--ink)}.out{border-color:color-mix(in srgb,var(--line) 70%,var(--ink) 15%)}
+ .toast,.tip,#updbar{background:var(--card2);border-color:var(--acc);color:var(--ink)}.calc .op{background:var(--accSoft);color:var(--vio2)}
+ .mbox,.mnum{border-color:var(--acc2)}.mbox b,.mnum{background:var(--acc2)}.th,.bar,.cbar,.src,.hl3>div,.seg.sm{background:var(--bg2)}.hlrow{background:var(--accSoft)}
+ .tr5:hover,.st:hover{background:var(--card2)}.lv i{background:var(--line)}.star{color:var(--acc2)}`;
+ if(L)css+=`.top,.nav{box-shadow:0 1px 0 var(--line)}.p-g{background:#dcfce7;color:#166534}.p-y{background:#fef3c7;color:#854d0e}.p-r{background:#fee2e2;color:#991b1b}.p-n{background:#eceef4;color:#5b6070}.p-v{background:var(--accSoft);color:var(--acc)}
+  .g{color:#16a34a}.r{color:#dc2626}.y{color:#b45309}.v-buy,.v-good,.profit{background:#e8f8ee;border-color:#86efac;color:#14532d}.v-good svg,.v-good b{color:#15803d}.v-risky{background:#fef6e0;border-color:#facc15;color:#713f12}.v-avoid,.profit.neg,.warn{background:#fdecec;border-color:#fca5a5;color:#7f1d1d}
+  .tr.up{background:#dcfce7}.tr.dn{background:#fee2e2}.rk{color:#2a1d00}.t10 .rk{background:#eceef4;color:#15151c}.steps .dot{border-color:#c9cdd8}.ring::before{border-color:#e1e4ec}.bell i{border-color:#fff}
+  .sheet>div,.sheet [role=dialog]{background:var(--card);color:var(--ink)}.chip{background:var(--card2)}.chip.on{color:#fff;background:var(--acc)}.mbox.mlow{border-color:#0005}.mbox.mlow b{background:#0006;color:#fff}`;
+ if(style==='flat')css+=`body,.app{background:var(--bg)!important;box-shadow:none!important}.pri,.tabs button.on,.seg button.on,.nav button.on,.hero{background:var(--acc)!important;box-shadow:none!important}.glow,.tile.hl{box-shadow:none!important}.mkt,.hot{background:var(--card)!important}.card,.it,.opt,.tile{box-shadow:none!important}`;
+ if(style==='glass')css+=`body{background:radial-gradient(90% 50% at 20% 0%,color-mix(in srgb,var(--acc) 35%,var(--bg)) 0%,transparent 60%),radial-gradient(80% 50% at 100% 30%,color-mix(in srgb,var(--acc2) 18%,var(--bg)) 0%,transparent 60%),var(--bg)!important}.app{background:transparent!important}
+  .card,.it,.opt,.tile,.mrow,.cat,.st,.t10,.tr5,.hl3>div{background:color-mix(in srgb,var(--card) 62%,transparent)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-color:color-mix(in srgb,var(--ink) 12%,transparent)!important}`;
+ const rad={soft:'10px',sharp:'4px'}[corner];if(rad)css+=`.card,.it,.opt,.tile,.mrow,.cat,.st,.t10,.hero,.mkt,.btn,.inp,.cdisp,.calc button,.pres div,.hl3>div,.sheet [role=dialog],#updbar,.toast,.art,.mpi,.verdict,.warn,.links .chip,.seg button,.tabs button,.nav button{border-radius:${rad}!important}`;
+ let el=$('#themecss');if(!el){el=document.createElement('style');el.id='themecss'}document.body.appendChild(el);el.textContent=css;
+ document.body.style.zoom={s:.92,l:1.08,xl:1.16}[a.text]||'';
+ const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=T.bg}
+function setLook(k,v){settings.look={...(settings.look||{}),[k]:v};store.set('settings',settings);applyTheme();render()}
+function lookPanel(){const a=settings.look||{},th=a.theme||'midnight',T=THEMES[th],acc=a.accent||'';const seg=(k,opts,cur)=>`<div class="seg sm" style="margin-top:6px">${opts.map(([v,l])=>`<button type="button" class="${cur===v?'on':''}" data-a="look" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+ return `<h2 style="font-size:18px;margin:4px 0 8px">Appearance</h2>
+ <div class="cgrid">${Object.entries(THEMES).map(([k,t])=>{const [a1]=ACCENTS[t.acc];return `<button type="button" class="cat" data-a="look" data-k="theme" data-v="${k}" style="${th===k?'border:2px solid var(--acc);':''}padding:0;overflow:hidden"><span style="display:block;height:54px;background:radial-gradient(120% 90% at 50% 0%,${t.tint},${t.bg} 70%);position:relative"><span style="position:absolute;left:10px;right:10px;bottom:8px;height:20px;border-radius:7px;background:${t.card};border:1px solid ${t.line}"></span><span style="position:absolute;right:10px;top:8px;width:26px;height:12px;border-radius:6px;background:${a1}"></span></span><b style="padding:8px 10px 2px">${esc(t.n)}</b><span class="small mute" style="padding:0 10px 8px">${th===k?'In use':t.light?'Light':'Dark'}</span></button>`}).join('')}</div>
+ <label class="lbl" style="margin-top:12px">Accent color</label><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="chip ${!acc?'on':''}" data-a="look" data-k="accent" data-v="">Theme</button>${Object.entries(ACCENTS).map(([k,[c]])=>`<button type="button" data-a="look" data-k="accent" data-v="${k}" aria-label="${k}" style="width:34px;height:34px;border-radius:50%;background:${c};border:${acc===k?'3px solid var(--ink)':'2px solid transparent'}"></button>`).join('')}</div>
+ <label class="lbl" style="margin-top:12px">Style</label>${seg('style',[['glow','Glow'],['flat','Flat & clean'],['glass','Glass']],a.style||'glow')}
+ <label class="lbl" style="margin-top:12px">Corners</label>${seg('corner',[['round','Round'],['soft','Soft'],['sharp','Sharp']],a.corner||'round')}
+ <label class="lbl" style="margin-top:12px">Text size</label>${seg('text',[['s','Small'],['m','Normal'],['l','Large'],['xl','Extra large']],a.text||'m')}
+ <button type="button" class="btn out" data-a="look" data-k="reset" data-v="" style="margin:12px 0 18px">Reset to default look</button>`}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 18:20';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-04 18:38';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1107,7 +1156,7 @@ function storeSheet(s,id){const p=byId(s.pid),zip=settings.zip||'10001',x=storeL
 V.watchlist=()=>{header('Watchlist');const items=watch.map(w=>({w,p:byId(w.pid)})).filter(x=>x.p);
  return items.length?`<div class="stack">${items.map(({w,p})=>{const a=analyze(p,w.cost);return `<div class="row"><button class="it sp" data-a="product" data-id="${p.id}" data-cost="${w.cost}"><span class="art">${art(p,w.photo)}</span><span class="sp"><b>${esc(p.name)}</b><span class="ln">Cost ${money(w.cost)} · <span class="${a.net>=0?'g':'r'}">Est. ${money(a.net,1)}</span></span></span></button><button class="ib" data-a="unwatch" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${I('trash')}</button></div>`}).join('')}</div>`:`<div class="empty">Nothing saved yet. Tap Save for Later on a scan result.</div>`};
 
-V.settings=()=>{header('Settings');return `<form id="sf"><label class="lbl" for="sfee">Marketplace fees (% of sale price)</label><input class="inp" id="sfee" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${settings.fee}">
+V.settings=()=>{header('Settings');return `${lookPanel()}<h2 style="font-size:18px;margin:4px 0 8px">Pricing</h2><form id="sf"><label class="lbl" for="sfee">Marketplace fees (% of sale price)</label><input class="inp" id="sfee" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${settings.fee}">
  <label class="lbl" for="sship">Default shipping cost ($)</label><input class="inp" id="sship" type="number" inputmode="decimal" min="0" step="0.01" value="${settings.ship}">
  <p class="small dim">Used for every estimated profit. eBay is roughly 13%; local pickup can be 0% fees and $0 shipping.</p>
  <h2>AI photo ID (optional, free)</h2>
@@ -1466,6 +1515,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'updApk':return sheet(`<b style="font-size:18px">Update the Android app</b><ol class="small" style="padding-left:18px;margin:10px 0"><li><b>Back up first</b> (More → Back Up &amp; Restore).</li><li>Uninstall Scoutora.</li><li>Download and install the new version.</li><li>Restore your backup and re-enter your settings.</li></ol><p class="small dim">Until the app has a permanent signing key, Android needs the uninstall step.</p><div class="stack"><button class="btn out" data-x data-a="backup">${I('copy')}Back up now</button><a class="btn pri" href="${APK}" style="text-decoration:none">${I('plus')}Download new version</a></div>`);
  case 'iphone':return go('iphone');
  case 'chkPaste':{const t=$('#chkpaste').value.trim();if(t)return go('check',{text:t});return}
+ case 'look':{if(t.dataset.k==='reset'){settings.look={};store.set('settings',settings);applyTheme();return render()}return setLook(t.dataset.k,t.dataset.v)}
  case 'superGo':return go('super',{q:t.dataset.v});
  case 'stTrendRefresh':return fillStoreTrends(true);
  case 'ssOpen':{const q=s.q.trim(),r=s.web,a=s.ai;if(!r)return;const st=compStats(r.items);const p=makeCustom({name:(a&&a.name)||q,brand:a&&a.brand,cat:a&&CATS_ALL.includes(a.category)?a.category:'Other',msrp:a&&+a.msrp||0,cost:a&&+a.msrp||0,est:st?st.est:0,img:(r.items.find(x=>x.img)||{}).img||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:a&&+a.msrp||0})}
@@ -1559,6 +1609,7 @@ function applyFeed(f){if(!f||!Array.isArray(f.items))return;FEED=f;const ud=new 
   Object.assign(p,{live:true,liveH:e.h,end:e.est,c7:e.c7,c30:e.c30,c90:null,lo:e.low,ebay:e,src:`eBay live: ${e.n} listings${e.checked?`, ${(+e.sold||0).toLocaleString()} sold on the top ${e.checked}`:''}, typical asking ${money(e.ask)} (shown as ${money(e.est)} likely sold). Updated ${ago(f.updated)}.`});delete HIST[p.id]});
  RANK=null;HOT=new Map();render()}
 fetch('data/feed.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(applyFeed).catch(()=>{});
+applyTheme();
 if(!hashCheck())render();
 }
 </script>
