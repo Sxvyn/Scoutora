@@ -681,8 +681,49 @@ function fillDept(){const s=cur();if(!s||s.v!=='dept')return;const box=$('#dlist
 
 
 
+
+/* ---------- iPHONE: Back Tap / Shortcut sends screen text here, Scoutora prices every listing on it ---------- */
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const LJUNK=/(\bago\b|just listed|listed |\bmiles?\b|\bmi\b|away|shipping|\bships?\b|tax|delivery|pickup|buy now|make an offer|add to cart|message|send|seller|details|condition|is this still|sponsored|today's picks|marketplace|notifications|inbox|·|see more|description|location)/i;
+const ITEM_THEN_PRICE=/^(.*?[A-Za-z]{2,}.*?)[\s\-–—:=@|,(]*\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)\b.*$/,PRICE_ONLY=/^\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)(\s+\$[0-9,.]+)?\s*$/,PRICE_THEN_ITEM=/^\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*[-–—:=]?\s*(.*[A-Za-z]{3,}.*)$/,ITEM_DOLLARS=/^(.*?[A-Za-z]{2,}.*?)[\s\-–—:=]+([0-9]{1,5}(?:\.[0-9]{1,2})?)\s?(\$|dollars|bucks)(\W.*)?$/i;
+function parseListingText(text){const L=String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,300);const tl=t=>t&&t.length>=4&&/[a-z]{2,}/i.test(t)&&!PRICE_ONLY.test(t)&&!LJUNK.test(t);
+ const priceIdx=L.map((l,i)=>PRICE_ONLY.test(l)?i:-1).filter(i=>i>=0),out=[],seen=new Set();const detail=priceIdx.length===1;
+ for(const i of priceIdx){const price=+L[i].match(PRICE_ONLY)[1].replace(/,/g,'');let title='';
+  if(detail){const a=[];for(let k=i-1;k>=0&&a.length<2&&tl(L[k]);k--)a.unshift(L[k]);title=a.join(' ')||(tl(L[i+1])?L[i+1]:'')}
+  else title=tl(L[i+1])?L[i+1]:tl(L[i-1])?L[i-1]:'';
+  if(title&&price>0){out.push({title:title.replace(/(\.\.\.|…)$/,'').slice(0,90),price,main:true});seen.add(title)}}
+ for(const l of L){if(PRICE_ONLY.test(l)||out.length>=25)continue;let m,item=null,price=0;
+  if((m=l.match(PRICE_THEN_ITEM)))item=m[2],price=+m[1].replace(/,/g,'');else if((m=l.match(ITEM_THEN_PRICE)))item=m[1],price=+m[2].replace(/,/g,'');else if((m=l.match(ITEM_DOLLARS)))item=m[1],price=+m[2];
+  if(!item||!(price>0))continue;item=item.replace(/^[\s\-–—•*·>#0-9.)]+(?=[A-Za-z])/,'').replace(/[\s\-–—:=@|,(]+$/,'').replace(/\b(each|ea|obo|firm|or best offer)\b/ig,'').trim();
+  if(item.length<3||LJUNK.test(item)||seen.has(item))continue;seen.add(item);out.push({title:item.slice(0,90),price,main:false})}
+ return{items:out,detail,lines:L}}
+V.check=s=>{header('Listing check');if(!s.started){s.started=true;const r=parseListingText(s.text);s.items=r.items.map(x=>({...x,state:settings.ebayProxy?'load':'none'}));s.detail=r.detail;s.lines=r.lines;checkRun(s)}
+ return `<p class="sub" style="margin-top:8px">${s.items.length?`Found ${s.items.length} price${s.items.length>1?'s':''} on your screen. Values are live eBay prices.`:'No prices found in that screen. Try again on a listing or search results page.'}</p><div id="chkai"></div><div id="chklist"></div>
+ <details class="card" style="margin-top:12px"><summary class="small mute">Text Scoutora read (${s.lines.length} lines)</summary><pre class="small dim" style="white-space:pre-wrap;margin:8px 0 0">${esc(s.lines.join('\n').slice(0,3000))}</pre></details>`};
+async function checkRun(s){const draw=()=>{if(cur()===s)fillCheck()};setTimeout(draw,0);
+ if(settings.gkey&&s.detail&&s.lines.length>4){s.aiState='load';gemini([{text:`Text read from a marketplace listing screenshot (Facebook Marketplace, OfferUp, Mercari or similar). Work out what is actually being sold from the title and description. Ignore app buttons, seller names, locations and ratings.
+Reply with JSON only: {"items":[{"name": short eBay search query for one sellable item or component, "qty": number, "price": price the description gives for it or null}], "condition": short phrase or "", "notes": [up to 4 short facts that change the value]}. For a built PC or bundle list each valuable part separately, for a lot list each item, for a single item list just it. At most 12 items.\n\nScreen text:\n${s.lines.join('\n').slice(0,3500)}`}]).then(r=>{s.ai=r;s.aiState='ok';s.parts=(r.items||[]).filter(x=>x&&x.name).slice(0,12).map(x=>({n:String(x.name).slice(0,80),qty:Math.max(1,Math.min(50,+x.qty||1)),listed:+x.price>0?+x.price:null,state:settings.ebayProxy?'load':'none'}));draw();
+   if(settings.ebayProxy)runQ(s.parts,x=>x.n,draw)}).catch(e=>{s.aiState='err';s.aiErr=String(e.message||e);draw()})}
+ if(settings.ebayProxy)runQ(s.items,x=>x.title,draw)}
+function runQ(rows,qf,draw){let i=0;const w=async()=>{while(i<rows.length){const x=rows[i++];try{const r=await ebay('/search?q='+encodeURIComponent(qf(x)));x.r=r;x.st=r&&r.items?compStats(r.items):null;x.state=x.st?'ok':'none'}catch(e){x.state='err';x.err=String(e.message||e)}draw()}};for(let k=0;k<4;k++)w()}
+function fillCheck(){const s=cur();if(!s||s.v!=='check')return;const L=$('#chklist'),A=$('#chkai');if(!L)return;
+ L.innerHTML=`<div class="stack">${s.items.map(x=>{const c=x.st?calc(x.st.est,x.price):null;return `<button class="it" data-a="superGo" data-v="${esc(x.title)}"><span class="sp"><b style="display:block">${esc(x.title)}</b><span class="small mute" style="display:block">${x.main?'Listed':'In description'}: ${money(x.price)} → ${x.st?`<b class="g">${money(x.st.est)}</b> on eBay`:x.state==='load'?'checking eBay…':x.state==='err'?esc(x.err):settings.ebayProxy?'no eBay match':'add eBay in Settings'}</span>${x.st?`<span class="small dim" style="display:block">${(x.r.total||x.st.n).toLocaleString()} listings · range ${money(x.st.low)}–${money(x.st.high)}</span>`:''}</span><b class="nw ${c?(c.net>=Math.max(10,x.price*.3)?'g':c.net>0?'y':'r'):'mute'}">${c?money(c.net,1):''}</b></button>`}).join('')}</div>`;
+ if(!A)return;if(!s.aiState){A.innerHTML='';return}
+ if(s.aiState==='load'){A.innerHTML=`<div class="card" style="margin-top:10px"><b>What's in this listing</b><p class="small dim" style="margin:6px 0 0">Reading the title and description…</p></div>`;return}
+ if(s.aiState==='err'){A.innerHTML=`<div class="card" style="margin-top:10px"><b>What's in this listing</b><p class="small dim" style="margin:6px 0 0">${esc(s.aiErr)}</p></div>`;return}
+ const P=s.parts||[],tot=P.reduce((a,x)=>a+(x.st?x.st.est*x.qty:0),0),ask=(s.items.find(x=>x.main)||{}).price||0,priced=P.filter(x=>x.st).length,pc=tot?tot*(1-settings.fee/100)-settings.ship*Math.max(1,priced)-ask:0;
+ A.innerHTML=`<div class="card" style="margin-top:10px"><b>What's in this listing</b>${tot?`<p style="margin:6px 0 0"><b>Part-out value ${money(tot)}</b>${ask?` · asking ${money(ask)}`:''}</p>${ask?`<p class="small ${pc>=Math.max(10,ask*.3)?'g':pc>0?'y':'r'}" style="margin:2px 0 0"><b>${money(pc,1)}</b> if you part it out (after fees and shipping)</p>`:''}`:''}
+  ${s.ai&&(s.ai.condition||(s.ai.notes||[]).length)?`<p class="small" style="margin:6px 0 0;color:var(--yel)">${s.ai.condition?'Condition: '+esc(s.ai.condition)+'<br>':''}${(s.ai.notes||[]).slice(0,4).map(n=>'• '+esc(n)).join('<br>')}</p>`:''}
+  <div style="margin-top:6px">${P.map(x=>`<button class="st" data-a="superGo" data-v="${esc(x.n)}"><span class="sp small">${x.qty>1?x.qty+'× ':''}${esc(x.n)}${x.listed?` <span class="dim">(listed ${money(x.listed)})</span>`:''}</span><b class="nw ${x.st?'g':'mute'}">${x.st?money(x.st.est*x.qty):x.state==='load'?'…':'—'}</b></button>`).join('')}</div></div>`}
+V.iphone=()=>{header('iPhone setup');return `<p class="sub" style="margin-top:8px">iPhones don't let apps draw over other apps, so Scoutora uses a Shortcut instead: on any Marketplace screen, <b>double-tap the back of your iPhone</b> and Scoutora opens with the profit for every listing on that screen.</p>
+ <div class="card"><b>1. Make the Shortcut</b><ol class="small" style="padding-left:18px;margin:8px 0 0;line-height:1.6"><li>Open the <b>Shortcuts</b> app → <b>+</b>.</li><li>Add the action <b>Take Screenshot</b>.</li><li>Add <b>Extract Text from Image</b> (it uses the screenshot).</li><li>Add <b>URL Encode</b> (Encode the text).</li><li>Add <b>Text</b> and type <code>${esc(location.origin+location.pathname)}#check=</code> then tap the variable button and pick <b>URL Encoded Text</b> right after it.</li><li>Add <b>Open URLs</b>.</li><li>Name it <b>Scoutora Check</b> → Done.</li></ol></div>
+ <div class="card" style="margin-top:10px"><b>2. Turn on Back Tap</b><ol class="small" style="padding-left:18px;margin:8px 0 0;line-height:1.6"><li><b>Settings → Accessibility → Touch → Back Tap</b>.</li><li><b>Double Tap</b> → pick <b>Scoutora Check</b>.</li></ol><p class="small dim" style="margin:6px 0 0">Now open a Marketplace listing or search, double-tap the back of the phone, and Scoutora shows the eBay value and profit for each price it sees, plus a parts breakdown for a single listing.</p></div>
+ <div class="card" style="margin-top:10px"><b>3. Add Scoutora to your Home Screen</b><p class="small mute" style="margin:6px 0 0">In Safari tap <b>Share → Add to Home Screen</b>. Scanning, Discover, Stores, the calculator and everything else work there like an app.</p></div>
+ <div class="card" style="margin-top:10px"><b>Try it without the Shortcut</b><p class="small mute" style="margin:6px 0 8px">Paste text copied from a listing:</p><textarea class="inp" id="chkpaste" rows="5" placeholder="Paste listing text here"></textarea><button class="btn pri" data-a="chkPaste" style="margin-top:8px">${I('search')}Check prices</button></div>`};
+function hashCheck(){const h=location.hash||'';if(!h.startsWith('#check='))return false;let t='';try{t=decodeURIComponent(h.slice(7).replace(/\+/g,' '))}catch(e){t=h.slice(7)}window.history.replaceState(null,'',location.pathname+location.search);if(t.trim())go('check',{text:t});return true}
+window.addEventListener('hashchange',hashCheck);
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 17:57';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-04 18:04';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1081,6 +1122,7 @@ V.more=()=>{header();return `<h1>More</h1><div class="stack">
  <button class="opt" data-a="watchlist">${I('heart')}Watchlist<span class="sp"></span><span class="mute small">${watch.length}</span>${I('chev')}</button>
  ${window.ScoutoraAndroid?`<button class="opt pri" data-a="overlay">${I('monitor')}<span>Marketplace overlay<br><span class="small" style="font-weight:500;opacity:.85">${ovOn()?'On · tap to turn off':'Profit tags over Facebook Marketplace'}</span></span><span class="sp"></span>${I('chev')}</button>`:''}
  <button class="opt pri" data-a="monitor">${I('bell')}<span>Stock Monitors<br><span class="small" style="font-weight:500;opacity:.85">Restock alerts, in-store checks and your finds</span></span><span class="sp"></span>${I('chev')}</button>
+ ${isIOS||!inApp?`<button class="opt${isIOS?' pri':''}" data-a="iphone">${I('monitor')}<span>iPhone Marketplace check<br><span class="small" style="font-weight:500;opacity:.85">Double-tap your iPhone's back to price any screen</span></span><span class="sp"></span>${I('chev')}</button>`:''}
  <button class="opt" data-a="calc">${I('coins')}Calculator<span class="sp"></span><span class="mute small">%, flips</span>${I('chev')}</button>
  <button class="opt" data-a="profit">${I('bars')}Profit Tracker<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="mkt">${I('monitor')}Marketplace Scanner<span class="sp"></span>${I('chev')}</button>
@@ -1329,7 +1371,7 @@ function sheet(html,onMount){const el=document.createElement('div');el.className
 
 /* ---------- render ---------- */
 function render(){const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
- if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
+ if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='check')fillCheck();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
  if(s.v==='detail'){chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('#chart'))}}
@@ -1397,6 +1439,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'updHide':sessionStorage.setItem('updHide',String(UPD.web||UPD.apk));return showUpd();
  case 'updCheck':return checkUpdate(true);
  case 'updApk':return sheet(`<b style="font-size:18px">Update the Android app</b><ol class="small" style="padding-left:18px;margin:10px 0"><li><b>Back up first</b> (More → Back Up &amp; Restore).</li><li>Uninstall Scoutora.</li><li>Download and install the new version.</li><li>Restore your backup and re-enter your settings.</li></ol><p class="small dim">Until the app has a permanent signing key, Android needs the uninstall step.</p><div class="stack"><button class="btn out" data-x data-a="backup">${I('copy')}Back up now</button><a class="btn pri" href="${APK}" style="text-decoration:none">${I('plus')}Download new version</a></div>`);
+ case 'iphone':return go('iphone');
+ case 'chkPaste':{const t=$('#chkpaste').value.trim();if(t)return go('check',{text:t});return}
  case 'superGo':return go('super',{q:t.dataset.v});
  case 'stTrendRefresh':return fillStoreTrends(true);
  case 'ssOpen':{const q=s.q.trim(),r=s.web,a=s.ai;if(!r)return;const st=compStats(r.items);const p=makeCustom({name:(a&&a.name)||q,brand:a&&a.brand,cat:a&&CATS_ALL.includes(a.category)?a.category:'Other',msrp:a&&+a.msrp||0,cost:a&&+a.msrp||0,est:st?st.est:0,img:(r.items.find(x=>x.img)||{}).img||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:a&&+a.msrp||0})}
@@ -1490,7 +1534,7 @@ function applyFeed(f){if(!f||!Array.isArray(f.items))return;FEED=f;const ud=new 
   Object.assign(p,{live:true,liveH:e.h,end:e.est,c7:e.c7,c30:e.c30,c90:null,lo:e.low,ebay:e,src:`eBay live: ${e.n} listings${e.checked?`, ${(+e.sold||0).toLocaleString()} sold on the top ${e.checked}`:''}, typical asking ${money(e.ask)} (shown as ${money(e.est)} likely sold). Updated ${ago(f.updated)}.`});delete HIST[p.id]});
  RANK=null;HOT=new Map();render()}
 fetch('data/feed.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(applyFeed).catch(()=>{});
-render();
+if(!hashCheck())render();
 }
 </script>
 </body>
