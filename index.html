@@ -47,6 +47,8 @@ button{cursor:pointer;border:0;background:none}
 .pres{display:grid;gap:8px;margin-top:10px}.pres div{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.pres b{font-size:18px}
 #updbar{position:fixed;left:12px;right:12px;bottom:92px;z-index:60;display:none;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:#2a1f55;border:1px solid var(--vio);box-shadow:0 10px 30px #0008}
 #updbar.on{display:flex}#updbar b{display:block}#updbar .btn{width:auto;padding:0 14px;height:40px;flex:none}
+.mbox.mhot{border:3px solid #22c55e;box-shadow:0 0 0 2px #22c55e55,0 0 16px #22c55e}.mbox.mhot b{background:#22c55e}.mbox.mmid{border-color:#facc15}.mbox.mmid b{background:#facc15}.mbox.mlow{border:1px dashed #ffffff66}.mbox.mlow b{background:#ffffff99}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 2px #22c55e55,0 0 10px #22c55e}50%{box-shadow:0 0 0 4px #22c55e88,0 0 22px #22c55e}}.mpi:not(.sel) .mbox.mhot{animation:pulse 1.6s infinite}
 </style>
 </head>
 <body>
@@ -723,7 +725,7 @@ V.iphone=()=>{header('iPhone setup');return `<p class="sub" style="margin-top:8p
 function hashCheck(){const h=location.hash||'';if(!h.startsWith('#check='))return false;let t='';try{t=decodeURIComponent(h.slice(7).replace(/\+/g,' '))}catch(e){t=h.slice(7)}window.history.replaceState(null,'',location.pathname+location.search);if(t.trim())go('check',{text:t});return true}
 window.addEventListener('hashchange',hashCheck);
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 18:14';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-04 18:20';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1318,7 +1320,8 @@ const compsCard=p=>p.comps&&p.comps.length?`<div class="card" style="margin-top:
 let pendingMulti=false;
 V.multi=s=>{header('Multiple Items');if(!s.started){s.started=true;s.items=[];setTimeout(()=>multiRun(s),50)}
  return `<div class="mph" id="mph"></div><div class="row" style="margin-top:4px"><b class="sp" id="mttl">Finding items…</b></div><p class="small dim" id="mmsg" style="margin:4px 0 0"></p>
- <div class="card" id="mlot" style="margin-top:10px;display:none"></div><div id="mlist"></div>`};
+ <div class="card" id="mlot" style="margin-top:10px;display:none"></div>
+ <div class="two" style="margin-top:10px;align-items:end"><div><label class="lbl" for="mshelf">Price per item here (optional)</label><input class="inp" id="mshelf" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 4.99"></div><p class="small dim" style="margin:0 0 8px">Helps judge which finds are worth it.</p></div><div id="mlist"></div>`};
 function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
 function cropBox(img,b,max=480){const W=img.width,H=img.height;let[y0,x0,y1,x1]=b.map(v=>Math.max(0,Math.min(1000,+v||0)));if(y1<y0)[y0,y1]=[y1,y0];if(x1<x0)[x0,x1]=[x1,x0];
  const px=(x1-x0)*.08,py=(y1-y0)*.08;x0=Math.max(0,x0-px);x1=Math.min(1000,x1+px);y0=Math.max(0,y0-py);y1=Math.min(1000,y1+py);
@@ -1326,10 +1329,10 @@ function cropBox(img,b,max=480){const W=img.width,H=img.height;let[y0,x0,y1,x1]=
  const c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
 async function multiRun(s){const live=()=>cur()===s,msg=t=>{const m=$('#mmsg');if(m)m.textContent=t};
  try{const img=await loadImg(s.photo);s.w=img.width;s.h=img.height;if(live())fillMulti();msg('Looking for separate items…');
-  const r=await gemini([{text:'List every separate item someone could resell in this photo, up to 12, biggest first. Reply with JSON only: {"items":[{"name": specific product name with edition, model, size or colorway when visible, short like an eBay title, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "box_2d": [ymin, xmin, ymax, xmax] around that one item, scaled 0-1000}]}. Skip people, hands, furniture, tables, shelves and background. If two items are identical, list each one. Never put a double-quote character inside a name; write inches as in.'},{inline_data:{mime_type:'image/jpeg',data:s.photo.split(',')[1]}}]);
-  const list=(Array.isArray(r)?r:(r&&r.items)||[]).filter(x=>x&&x.name&&Array.isArray(x.box_2d)&&x.box_2d.length===4).slice(0,12);
+  const r=await gemini([{text:'You are an expert reseller scanning this photo (a store shelf, thrift aisle, pile or lot). List the separate items, up to 20, putting the ones most worth reselling FIRST: known brands (Le Creuset, Pyrex, Fiesta, Lodge, Corningware, Waterford, Lenox, Dansk, Starbucks, Disney, Lego, Nintendo...), vintage or collectible pieces, sealed products, designer goods. Reply with JSON only: {"items":[{"name": specific product name with brand, model, pattern, size or colorway when visible, short like an eBay title, "brand": string or "", "category": one of '+JSON.stringify(CATS_ALL)+', "interest": 0 to 3 (3 = likely worth flipping, 2 = worth a closer look, 1 = maybe, 0 = common/low value), "why": a few words on why it stands out or "", "est": rough typical resale price in USD as a number, "box_2d": [ymin, xmin, ymax, xmax] around that one item, scaled 0-1000}]}. Skip people, hands, furniture, tables, shelves and background. If two items are identical, list each one. Never put a double-quote character inside a name; write inches as in.'},{inline_data:{mime_type:'image/jpeg',data:s.photo.split(',')[1]}}]);
+  const list=(Array.isArray(r)?r:(r&&r.items)||[]).filter(x=>x&&x.name&&Array.isArray(x.box_2d)&&x.box_2d.length===4).slice(0,20);
   if(!live())return;if(!list.length){msg('No separate items found. Try a photo with the items spread out a bit more.');$('#mttl').textContent='No items found';return}
-  s.items=list.map((x,i)=>({n:i+1,name:String(x.name).slice(0,90),brand:x.brand||'',cat:CATS_ALL.includes(x.category)?x.category:'Other',box:x.box_2d.map(Number),crop:cropBox(img,x.box_2d.map(Number)),status:settings.ebayProxy?'loading':'noebay'}));
+  s.items=list.map((x,i)=>({n:i+1,name:String(x.name).slice(0,90),brand:x.brand||'',interest:Math.max(0,Math.min(3,+x.interest||0)),why:String(x.why||'').slice(0,60),aiEst:+x.est>0?+x.est:0,cat:CATS_ALL.includes(x.category)?x.category:'Other',box:x.box_2d.map(Number),crop:cropBox(img,x.box_2d.map(Number)),status:settings.ebayProxy?'loading':'noebay'}));
   fillMulti();msg(settings.ebayProxy?'Pricing each item on eBay…':'Add your eBay server in More → Settings to price each item.');
   if(!settings.ebayProxy)return;
   let next=0;const worker=async()=>{while(next<s.items.length){const it=s.items[next++];await multiPrice(it);if(live())fillMulti()}};
@@ -1339,18 +1342,29 @@ async function multiPrice(it){const has=r=>r&&r.items&&r.items.length>=3;
  const [txt,pic]=await Promise.all([ebay('/search?q='+encodeURIComponent(it.name)).catch(()=>null),ebay('/image',{method:'POST',body:JSON.stringify({image:it.crop.split(',')[1]})}).catch(()=>null)]);
  const use=has(txt)?txt:has(pic)?pic:(txt&&txt.items&&txt.items.length?txt:pic);
  it.comps=use&&use.items?use.items.slice(0,12):null;it.stats=it.comps?compStats(use.items):null;it.total=use&&use.total;it.status=it.stats?'done':'none'}
+
+/* how interesting an item is: live eBay value when we have it, the AI's read of the shelf before that */
+const hotVal=it=>it.stats?it.stats.est:it.aiEst||0;
+function hotLevel(it,cost){const v=hotVal(it),net=v?calc(v,+cost||0).net:0;
+ if((it.stats&&net>=20)||(!it.stats&&it.interest>=3)||(it.stats&&it.interest>=3&&net>=8))return 'hot';
+ if((it.stats&&net>=5)||(!it.stats&&it.interest>=2)||it.interest>=2&&net>0)return 'mid';
+ if(it.status==='loading'&&it.interest>=1)return 'mid';return 'low'}
 function fillMulti(){const s=cur();if(!s||s.v!=='multi')return;const ph=$('#mph');if(!ph)return;const items=s.items||[];
- ph.innerHTML=`<div class="mpi${s.sel!=null?' sel':''}" style="aspect-ratio:${s.w||4}/${s.h||3}"><img src="${s.photo}" alt="Your photo">${items.map((it,i)=>{const[y0,x0,y1,x1]=it.box;return `<button class="mbox${s.sel===i?' on':''}" data-a="msel" data-i="${i}" aria-label="Item ${it.n}" style="left:${Math.min(x0,x1)/10}%;top:${Math.min(y0,y1)/10}%;width:${Math.abs(x1-x0)/10}%;height:${Math.abs(y1-y0)/10}%"><b>${it.n}</b></button>`}).join('')}</div>`;
- const t=$('#mttl');if(t&&items.length)t.textContent=`${items.length} item${items.length>1?'s':''} found`;
+ ph.innerHTML=`<div class="mpi${s.sel!=null?' sel':''}" style="aspect-ratio:${s.w||4}/${s.h||3}"><img src="${s.photo}" alt="Your photo">${items.map((it,i)=>{const[y0,x0,y1,x1]=it.box;const lv=hotLevel(it,s.shelf);if(s.onlyHot&&lv==='low'&&s.sel!==i)return '';return `<button class="mbox m${lv}${s.sel===i?' on':''}" data-a="msel" data-i="${i}" aria-label="Item ${it.n}" style="left:${Math.min(x0,x1)/10}%;top:${Math.min(y0,y1)/10}%;width:${Math.abs(x1-x0)/10}%;height:${Math.abs(y1-y0)/10}%"><b>${lv==='hot'?'★ ':''}${it.n}</b></button>`}).join('')}</div>
+ <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="small"><span class="g">■</span> worth flipping <span class="y">■</span> closer look <span class="dim">■</span> low</span><span class="sp"></span><button class="chip ${s.onlyHot?'on':''}" data-a="mHot">${s.onlyHot?'Showing finds only':'Only show finds'}</button></div>`;
+ const t=$('#mttl'),nh=items.filter(x=>hotLevel(x,s.shelf)==='hot').length;if(t&&items.length)t.textContent=`${items.length} item${items.length>1?'s':''} found${nh?` · ${nh} worth flipping`:''}`;
  const priced=items.filter(it=>it.stats),lot=$('#mlot');
  if(lot&&priced.length){const tot=priced.reduce((a,it)=>a+it.stats.est,0),c=calc(tot,+s.lotCost||0);lot.style.display='';
   if(!lot.dataset.ready){lot.dataset.ready=1;lot.innerHTML=`<div class="row"><b class="sp">Whole lot</b><span class="small mute" id="mlc"></span></div><div class="two" style="margin-top:8px;align-items:end"><div><label class="lbl" for="mlp">Price for everything ($)</label><input class="inp" id="mlp" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div><div id="mlr"></div></div>`;
    const inp=$('#mlp');inp.value=s.lotCost||'';inp.oninput=()=>{s.lotCost=inp.value.replace(/[^0-9.]/g,'');fillMulti()}}
   $('#mlc').textContent=`${priced.length} of ${items.length} priced`;
   $('#mlr').innerHTML=`<div class="small mute">Likely sells for</div><b style="font-size:18px">${money(tot)}</b><div class="small ${+s.lotCost>0?(c.net>=0?'g':'r'):'mute'}">${+s.lotCost>0?`${money(c.net,1)} profit after fees`:`Pay ${money(c.maxBuy)} or less`}</div>`}
- $('#mlist').innerHTML=items.map((it,i)=>{const on=s.sel===i,st=it.stats,c=st?calc(st.est,0):null;
-  const line=it.status==='loading'?'<span class="dim">Checking eBay…</span>':it.status==='noebay'?'<span class="dim">Add eBay in Settings for prices</span>':!st?'<span class="dim">No eBay match. Tap for sold links</span>':`Likely sells <b class="g">${money(st.est)}</b> · pay ≤ ${money(c.maxBuy)}`;
-  return `<div class="mrow${on?' on':''}" data-a="msel" data-i="${i}" role="button" tabindex="0"><div class="mhd"><span class="mnum">${it.n}</span><img src="${it.crop}" alt=""><div class="sp" style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.name)}</b><span class="small">${line}</span></div>${I('chev',on?'style="transform:rotate(90deg)"':'')}</div>
+ const order=items.map((it,i)=>i).sort((a,b)=>{const L={hot:0,mid:1,low:2},la=hotLevel(items[a],s.shelf),lb=hotLevel(items[b],s.shelf);return L[la]-L[lb]||hotVal(items[b])-hotVal(items[a])});
+ {const sh=$('#mshelf');if(sh&&!sh.dataset.w){sh.dataset.w=1;sh.value=s.shelf||'';sh.oninput=()=>{s.shelf=sh.value.replace(/[^0-9.]/g,'');fillMulti()}}}
+ $('#mlist').innerHTML=order.map(i=>{const it=items[i];if(s.onlyHot&&hotLevel(it,s.shelf)==='low'&&s.sel!==i)return '';const on=s.sel===i,st=it.stats,c=st?calc(st.est,+s.shelf||0):null,lv=hotLevel(it,s.shelf);
+  const tag=lv==='hot'?`<span class="pill p-g" style="margin-right:6px">★ Worth flipping</span>`:lv==='mid'?`<span class="pill p-y" style="margin-right:6px">Closer look</span>`:'';
+  const line=it.status==='loading'?'<span class="dim">Checking eBay…</span>':it.status==='noebay'?'<span class="dim">Add eBay in Settings for prices</span>':!st?'<span class="dim">No eBay match. Tap for sold links</span>':`Likely sells <b class="g">${money(st.est)}</b> · ${+s.shelf>0?`profit <b class="${c.net>=0?'g':'r'}">${money(c.net,1)}</b>`:`pay ≤ ${money(c.maxBuy)}`}`;
+  return `<div class="mrow${on?' on':''}" data-a="msel" data-i="${i}" role="button" tabindex="0"><div class="mhd"><span class="mnum">${it.n}</span><img src="${it.crop}" alt=""><div class="sp" style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.name)}</b>${tag||it.why?`<span class="small" style="display:block;margin:2px 0">${tag}${it.why?`<span class="dim">${esc(it.why)}</span>`:''}</span>`:''}<span class="small">${line}</span></div>${I('chev',on?'style="transform:rotate(90deg)"':'')}</div>
   ${on?`<div style="margin-top:10px" onclick="event.stopPropagation()">${st?`<div class="hl3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Low</small><b>${money(st.low)}</b></div><div><small>Typical</small><b>${money(st.med)}</b></div><div><small>High</small><b>${money(st.high)}</b></div></div>
    <p class="small dim" style="margin:6px 0">${it.total||st.n} eBay listings · ${esc(it.cat)}${it.brand?' · '+esc(it.brand):''}. After ~${settings.fee}% fees and ${money(settings.ship)} shipping, paying ${money(c.maxBuy)} or less leaves about a 50% return.</p>`:''}
    ${it.comps&&it.comps.length?`<div class="hscroll">${it.comps.map(x=>`<a class="comp" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(x.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(x.price)}</b><span class="ct">${esc(x.title)}</span></a>`).join('')}</div>`:''}
@@ -1403,6 +1417,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
   return sheet(`<b style="font-size:18px">Scan multiple items</b><p class="small mute" style="margin:4px 0 12px">Spread things out a little so each item is visible. Up to 12 per photo.</p><div class="stack"><button class="btn pri" data-x data-a="mcam">${I('cam')}Take Photo</button><button class="btn out" data-x data-a="mlib">${I('img')}Choose from Photos</button></div>`)}
  case 'mcam':pendingMulti=true;return $('#fCam').click();
  case 'mlib':pendingMulti=true;return $('#fLib').click();
+ case 'mHot':s.onlyHot=!s.onlyHot;return fillMulti();
  case 'msel':{const i=+t.dataset.i;s.sel=s.sel===i?null:i;fillMulti();if(s.sel!=null){const r=document.querySelector(`.mrow[data-i="${i}"]`);if(r&&t.classList.contains('mbox'))r.scrollIntoView({behavior:'smooth',block:'nearest'})}return}
  case 'mfull':{const it=s.items[+t.dataset.i];if(!it)return;const p=makeCustom({name:it.name,brand:it.brand,cat:it.cat,cost:0,est:it.stats?it.stats.est:0,img:(it.comps&&it.comps[0]&&it.comps[0].img)||'',src:it.stats?`Estimated from ${it.stats.n} live eBay listings (typical asking ${money(it.stats.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'No price found automatically. Check eBay sold.'});
   p.comps=it.comps||null;p.stats=it.stats||null;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,photo:it.crop,cost:0})}
