@@ -825,7 +825,7 @@ setTimeout(cloudStartup,1500);
 const needGate=()=>!AUTH&&!!gcid();
 function renderGate(){document.body.classList.add('gated');const ready=settings.ebayProxy&&settings.ebayKey,app=!!window.ScoutoraAndroid,canApp=app&&!!ScoutoraAndroid.openBrowser;
  $('#main').innerHTML=`<div class="gate"><div class="lg">${LOGO}</div><h1 style="margin:0 0 6px">Scoutora</h1><p class="mute" style="margin:0 0 22px">Sign in to use Scoutora. Your inventory, finds and settings are saved to your account.</p>
- ${!ready?`<div class="card" style="text-align:left"><b>Connect your Scoutora server</b><p class="small mute" style="margin:4px 0 8px">Sign-in runs through your own server. Enter it once:</p><input class="inp" id="gsu" placeholder="https://scoutora-ebay.yourname.workers.dev" value="${esc(settings.ebayProxy||'')}" autocomplete="off"><input class="inp" id="gsk" placeholder="APP_KEY" value="${esc(settings.ebayKey||'')}" autocomplete="off" style="margin-top:8px"><button class="btn pri" data-a="gateSave" style="margin-top:8px">Continue</button></div>`
+ ${!ready?`<div class="card" style="text-align:left"><b>Connect your Scoutora server</b><p class="small mute" style="margin:4px 0 8px">Sign-in runs through your own server. Enter it once:</p><input class="inp" id="gsu" placeholder="https://scoutora-ebay.yourname.workers.dev" value="${esc(settings.ebayProxy||'https://scoutora-ebay.gagemhayes5.workers.dev')}" autocomplete="off"><input class="inp" id="gsk" placeholder="APP_KEY" value="${esc(settings.ebayKey||'')}" autocomplete="off" style="margin-top:8px"><button class="btn pri" data-a="gateSave" style="margin-top:8px">Continue</button></div>`
  :app?(canApp?`<button class="btn pri" data-a="signinApp" style="height:54px;font-size:17px">${I('user')}Sign in with Google</button><p class="small dim" style="margin-top:10px">Opens your browser for Google, then comes right back.</p>`
    :`<div class="card"><b>Update the Android app to sign in</b><p class="small mute" style="margin:6px 0 10px">This version can't open Google sign-in. Install the newest version (back up first if you have data).</p><a class="btn pri" href="${APK}" style="text-decoration:none">${I('plus')}Download new version</a></div>`)
  :`<div id="gbtn" style="display:flex;justify-content:center;min-height:46px"></div>`}
@@ -833,7 +833,7 @@ function renderGate(){document.body.classList.add('gated');const ready=settings.
  if(ready&&!app)fillGateBtn()}
 async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 19:37';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-04 19:39';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
