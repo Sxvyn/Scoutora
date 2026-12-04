@@ -833,7 +833,7 @@ function renderGate(){document.body.classList.add('gated');const ready=settings.
  if(ready&&!app)fillGateBtn()}
 async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 19:39';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-04 20:53';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1255,7 +1255,7 @@ function storeSheet(s,id){const p=byId(s.pid),zip=settings.zip||'10001',x=storeL
 V.watchlist=()=>{header('Watchlist');const items=watch.map(w=>({w,p:byId(w.pid)})).filter(x=>x.p);
  return items.length?`<div class="stack">${items.map(({w,p})=>{const a=analyze(p,w.cost);return `<div class="row"><button class="it sp" data-a="product" data-id="${p.id}" data-cost="${w.cost}"><span class="art">${art(p,w.photo)}</span><span class="sp"><b>${esc(p.name)}</b><span class="ln">Cost ${money(w.cost)} · <span class="${a.net>=0?'g':'r'}">Est. ${money(a.net,1)}</span></span></span></button><button class="ib" data-a="unwatch" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${I('trash')}</button></div>`}).join('')}</div>`:`<div class="empty">Nothing saved yet. Tap Save for Later on a scan result.</div>`};
 
-V.settings=()=>{header('Settings');return `${lookPanel()}<h2 style="font-size:18px;margin:4px 0 8px">Pricing</h2><form id="sf"><label class="lbl" for="sfee">Marketplace fees (% of sale price)</label><input class="inp" id="sfee" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${settings.fee}">
+V.settings=()=>{header('Settings');return `${privCard()}${lookPanel()}<h2 style="font-size:18px;margin:4px 0 8px">Pricing</h2><form id="sf"><label class="lbl" for="sfee">Marketplace fees (% of sale price)</label><input class="inp" id="sfee" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${settings.fee}">
  <label class="lbl" for="sship">Default shipping cost ($)</label><input class="inp" id="sship" type="number" inputmode="decimal" min="0" step="0.01" value="${settings.ship}">
  <p class="small dim">Used for every estimated profit. eBay is roughly 13%; local pickup can be 0% fees and $0 shipping.</p>
  <h2>AI photo ID (optional, free)</h2>
@@ -1546,7 +1546,7 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$|
 function sheet(html,onMount){const el=document.createElement('div');el.className='sheet';el.innerHTML=`<div role="dialog" aria-modal="true">${html}</div>`;el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-x]'))el.remove()});document.body.appendChild(el);onMount&&onMount(el);return el}
 
 /* ---------- render ---------- */
-function render(){if(needGate())return renderGate();document.body.classList.remove('gated');const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
+function render(){if(needGate()){privSync(true);return renderGate()}document.body.classList.remove('gated');privSync();const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
  if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='account')fillAccount();if(s.v==='discover'&&s.t==='cal')fillCal();if(s.v==='check')fillCheck();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
@@ -1564,6 +1564,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'back':return back();
  case 'notif':{const A=alerts();sheet(`<b style="font-size:19px">Alerts</b><p class="small mute" style="margin:4px 0 10px">Price drops on items you own or watch.</p>${A.length?`<div class="stack">${A.map(x=>`<button class="it" data-a="detail" data-id="${x.p.id}" data-x>${'<span class="art">'+art(x.p)+'</span>'}<span class="sp"><b>${esc(x.p.name)}</b><span class="ln"><span class="r">${esc(x.msg)}</span><br>${esc(x.why)}</span></span></button>`).join('')}</div>`:'<div class="empty">No price drops right now on your inventory or watchlist.</div>'}<button class="btn out" data-x style="margin-top:12px">Close</button>`);return}
  case 'scan':return tab('scan');
+ case 'privOn':return privSet(true);
  case 'cam':return $('#fCam').click();
  case 'multi':{if(!settings.gkey)return sheet(`<b style="font-size:18px">Add your free Gemini key first</b><p class="mute">Finding several items in one photo uses Google's free AI. Add your key in More → Settings, then try again.</p><button class="btn pri" data-x data-a="settings">Open Settings</button>`);
   return sheet(`<b style="font-size:18px">Scan multiple items</b><p class="small mute" style="margin:4px 0 12px">Spread things out a little so each item is visible. Up to 12 per photo.</p><div class="stack"><button class="btn pri" data-x data-a="mcam">${I('cam')}Take Photo</button><button class="btn out" data-x data-a="mlib">${I('img')}Choose from Photos</button></div>`)}
@@ -1731,9 +1732,78 @@ function applyFeed(f){if(!f||!Array.isArray(f.items))return;FEED=f;const ud=new 
   Object.assign(p,{live:true,liveH:e.h,end:e.est,c7:e.c7,c30:e.c30,c90:null,lo:e.low,ebay:e,src:`eBay live: ${e.n} listings${e.checked?`, ${(+e.sold||0).toLocaleString()} sold on the top ${e.checked}`:''}, typical asking ${money(e.ask)} (shown as ${money(e.est)} likely sold). Updated ${ago(f.updated)}.`});delete HIST[p.id]});
  RANK=null;HOT=new Map();render()}
 fetch('data/feed.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(applyFeed).catch(()=>{});
+/* ---------- Privacy mode: Scoutora disguised as a text-message thread ---------- */
+const PCHAT={msgs:store.get('chat',[]),busy:0};
+function privCard(){return `<div class="card" style="margin-bottom:14px"><div class="row"><b class="sp">Privacy mode</b><span class="pill p-n">Off</span></div>
+ <p class="small mute" style="margin:4px 0 8px">Scoutora turns into what looks like a text conversation. Snap a photo or type an item, and the price check comes back as a text. Press and hold the contact name to come back here.</p>
+ <label class="lbl" for="pname">Contact name shown</label><input class="inp" id="pname" value="${esc(settings.privName||'Mom')}" autocomplete="off" maxlength="24">
+ <button class="btn pri" data-a="privOn" style="margin-top:8px">Turn on privacy mode</button></div>`}
+function privSet(on){if(on){const n=document.getElementById('pname');settings.privName=(n&&n.value.trim())||settings.privName||'Mom'}settings.priv=!!on;store.set('settings',settings);if(!on){stack=[{v:'home'}]}render()}
+function privSave(){PCHAT.msgs=PCHAT.msgs.slice(-80);if(!store.set('chat',PCHAT.msgs)){PCHAT.msgs.forEach(m=>{delete m.img});store.set('chat',PCHAT.msgs)}}
+function privSync(gated){let el=document.getElementById('pchat');const on=settings.priv&&!gated;
+ if(!on){if(el){el.remove();document.title='Scoutora';applyTheme()}return}
+ if(el)return;el=document.createElement('div');el.id='pchat';document.body.appendChild(el);document.title='Messages';const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content='#ffffff';privDraw()}
+const pTime=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const pLink=t=>esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,'<br>');
+function privDraw(){const el=document.getElementById('pchat');if(!el)return;const nm=settings.privName||'Mom';
+ let last=0;const body=PCHAT.msgs.map(m=>{const gap=m.t-last>15*60e3;last=m.t;return `${gap?`<div class="pc-ts">${new Date(m.t).toLocaleDateString('en-US',{weekday:'short'})} ${pTime(m.t)}</div>`:''}<div class="pc-b ${m.me?'me':'them'}">${m.img?`<img src="${m.img}" alt="">`:''}${m.text?`<span>${pLink(m.text)}</span>`:''}</div>`}).join('');
+ el.innerHTML=`<div class="pc-top"><span class="pc-av">${esc(nm.slice(0,1).toUpperCase())}</span><b id="pcName">${esc(nm)}</b><span class="sp"></span><button class="pc-ic" id="pcMenu" aria-label="More">⋮</button></div>
+ <div class="pc-list" id="pcList">${body||`<div class="pc-ts">Today</div>`}${PCHAT.busy?'<div class="pc-b them pc-typ"><i></i><i></i><i></i></div>':''}</div>
+ <form class="pc-bar" id="pcForm"><button type="button" class="pc-ic" id="pcCam" aria-label="Camera"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg></button><button type="button" class="pc-ic" id="pcPic" aria-label="Gallery"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></button>
+ <input id="pcIn" placeholder="Text message" autocomplete="off" enterkeyhint="send"><button class="pc-send" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z"/></svg></button></form>
+ <input type="file" id="pcFile" accept="image/*" capture="environment" hidden><input type="file" id="pcFile2" accept="image/*" hidden>`;
+ const L=el.querySelector('#pcList');L.scrollTop=L.scrollHeight;
+ el.querySelector('#pcForm').onsubmit=e=>{e.preventDefault();const v=el.querySelector('#pcIn').value.trim();if(!v)return;el.querySelector('#pcIn').value='';privAsk({text:v})};
+ el.querySelector('#pcCam').onclick=()=>el.querySelector('#pcFile').click();el.querySelector('#pcPic').onclick=()=>el.querySelector('#pcFile2').click();
+ ['#pcFile','#pcFile2'].forEach(id=>el.querySelector(id).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{privAsk({photo:await readPhoto(f)})}catch(err){privReply("Couldn't open that pic")}});
+ let hold;const n=el.querySelector('#pcName');const up=()=>clearTimeout(hold);n.addEventListener('pointerdown',()=>{hold=setTimeout(()=>{navigator.vibrate&&navigator.vibrate(30);privSet(false)},800)});['pointerup','pointerleave','pointercancel'].forEach(x=>n.addEventListener(x,up));
+ el.querySelector('#pcMenu').onclick=()=>{const sh=sheet(`<div class="stack"><button class="btn out" data-pm="clear">Delete conversation</button><button class="btn out" data-pm="exit">Back to Scoutora</button><button class="btn out" data-x>Cancel</button></div>`);sh.style.zIndex=10001;sh.addEventListener('click',ev=>{const b=ev.target.closest('[data-pm]');if(!b)return;sh.remove();if(b.dataset.pm==='clear'){PCHAT.msgs=[];privSave();privDraw()}else privSet(false)})}}
+function privReply(text){PCHAT.msgs.push({me:false,t:Date.now(),text});privSave();privDraw()}
+async function privAsk(q){let thumb='';if(q.photo){try{thumb=await new Promise(r=>{const im=new Image();im.onload=()=>{const k=Math.min(1,220/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.6))};im.onerror=()=>r('');im.src=q.photo})}catch(e){}}
+ PCHAT.msgs.push({me:true,t:Date.now(),text:q.text||'',img:thumb});PCHAT.busy++;privSave();privDraw();
+ let out;try{out=await privLookup(q)}catch(e){out="Couldn't check that one 🤷 "+String(e.message||e).slice(0,120)}
+ PCHAT.busy=Math.max(0,PCHAT.busy-1);privReply(out)}
+async function privLookup(q){let name='',cost=0,comps=null,tag=0;
+ if(q.text){let t=q.text;const m=t.match(/(?:\s+(?:@|at|for)\s*\$?|\s+\$)(\d+(?:\.\d{1,2})?)\s*$/i);if(m){cost=+m[1];t=t.slice(0,m.index)}name=t.trim()}
+ if(q.photo&&settings.ebayProxy){try{const r=await ebay('/image',{method:'POST',body:JSON.stringify({image:q.photo.split(',')[1]})});if(r&&r.items&&r.items.length){comps=r;name=bestTitle(r.items)}}catch(e){}}
+ if(q.photo&&!name&&settings.gkey){const ai=await gemini([{text:'Identify the product in this photo for an eBay search. Reply with JSON only: {"name": short eBay-style title with edition/model/size if visible, "price_tag": store price on a visible tag as a number, else null}'},{inline_data:{mime_type:'image/jpeg',data:q.photo.split(',')[1]}}],true);name=(ai&&ai.name)||'';tag=ai&&+ai.price_tag>0?+ai.price_tag:0}
+ if(!name)return q.photo?"Can't tell what that is, send a clearer pic of the front or the label":"What item?";
+ cost=cost||tag;
+ if(!comps&&settings.ebayProxy){try{comps=await ebay('/search?q='+encodeURIComponent(name))}catch(e){}}
+ const st=comps&&comps.items&&comps.items.length?compStats(comps.items):null;const known=strongMatch(name);
+ let est=st?st.est:0;if(!est&&known){est=market(known).avg}
+ const sold='https://www.ebay.com/sch/i.html?_nkw='+encodeURIComponent(name).replace(/%20/g,'+')+'&LH_Sold=1&LH_Complete=1';
+ if(!est)return `${name}\nCouldn't find prices on that one. Sold ones: ${sold}`;
+ const L=[name,`Goes for about ${money(est)} on eBay`+(st?` (${st.n} listed, ${money(st.low)}–${money(st.high)})`:'')];
+ if(known&&known.ebay&&known.ebay.checked&&+known.ebay.sold)L.push(`${(+known.ebay.sold).toLocaleString()} sold recently`);
+ if(known&&known.msrp)L.push(`Retail ${money(known.msrp)}`);
+ if(cost){const c=calc(est,cost);L.push(`At ${money(cost)} you'd make ${money(c.net,1)} after fees ${c.net>=Math.max(10,cost*.3)?'👍 grab it':c.net>0?'😐 small':'👎 skip'}`)}
+ else{const c=calc(est,0);L.push(`Worth it if it's under ${money(c.maxBuy)}`)}
+ L.push(sold);return L.join('\n')}
+document.head.insertAdjacentHTML('beforeend',`<style>
+#pchat{position:fixed;inset:0;z-index:10000;background:#fff;color:#1f1f1f;display:flex;flex-direction:column;font-family:system-ui,-apple-system,Roboto,sans-serif}
+#pchat .pc-top{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;border-bottom:1px solid #eee}
+#pchat .pc-top b{font-size:18px;font-weight:500;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:6px 0}
+#pchat .pc-av{width:36px;height:36px;border-radius:50%;background:#7cacf8;color:#fff;display:grid;place-items:center;font-weight:600}
+#pchat .sp{flex:1}#pchat .pc-ic{background:none;border:0;color:#444;font-size:22px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+#pchat .pc-list{flex:1;overflow-y:auto;padding:10px 12px 16px;display:flex;flex-direction:column;gap:4px}
+#pchat .pc-ts{text-align:center;font-size:12px;color:#777;margin:12px 0 6px}
+#pchat .pc-b{max-width:78%;padding:9px 14px;border-radius:20px;font-size:16px;line-height:1.35;word-wrap:break-word;overflow-wrap:anywhere}
+#pchat .pc-b.them{align-self:flex-start;background:#e9e9eb;color:#1f1f1f;border-bottom-left-radius:6px}
+#pchat .pc-b.me{align-self:flex-end;background:#0b57d0;color:#fff;border-bottom-right-radius:6px}
+#pchat .pc-b img{display:block;max-width:200px;border-radius:14px;margin:-3px -7px 4px}#pchat .pc-b.me img:last-child{margin-bottom:-3px}
+#pchat .pc-b a{color:inherit;text-decoration:underline}
+#pchat .pc-typ{display:flex;gap:4px;padding:13px 14px}#pchat .pc-typ i{width:8px;height:8px;border-radius:50%;background:#999;animation:pcd 1.2s infinite}#pchat .pc-typ i:nth-child(2){animation-delay:.2s}#pchat .pc-typ i:nth-child(3){animation-delay:.4s}
+@keyframes pcd{0%,60%,100%{opacity:.3}30%{opacity:1}}
+#pchat .pc-bar{display:flex;align-items:center;gap:4px;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
+#pchat #pcIn{flex:1;min-width:0;border:0;background:#f0f2f5;border-radius:24px;padding:12px 16px;font-size:16px;color:#1f1f1f;outline:none}
+#pchat .pc-send{width:44px;height:44px;border-radius:50%;border:0;background:#0b57d0;color:#fff;display:grid;place-items:center;flex:none}
+@media (prefers-color-scheme:dark){#pchat{background:#121212;color:#e8e8e8}#pchat .pc-top{border-color:#2a2a2a}#pchat .pc-ic{color:#ccc}#pchat .pc-b.them{background:#2b2b2e;color:#eee}#pchat #pcIn{background:#242427;color:#eee}#pchat .pc-ts{color:#999}}
+</style>`);
 applyTheme();
 if(!hashCheck())render();
 }
 </script>
+
 </body>
 </html>
