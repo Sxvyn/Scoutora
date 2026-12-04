@@ -92,11 +92,19 @@ def ebay_token():
               f"spaces: {cid != cid.strip() or sec != sec.strip()}")
         raise
 
+SOLD_CHECK = 4   # listings per item to read sold counts from (eBay allows 5,000 calls a day)
+_TOKEN = {"t": ""}
+
+def eget(path):
+    req = urllib.request.Request("https://api.ebay.com" + path, headers={"Authorization": "Bearer " + _TOKEN["t"], "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
+    with urllib.request.urlopen(req, timeout=30) as r: return json.loads(r.read())
+
 def ebay_prices(now):
     """Live eBay asking prices for everything in data/watchlist.json (needs EBAY_CLIENT_ID/SECRET secrets)."""
     token = ebay_token()
     if not token or not os.path.exists(WFILE):
         print("eBay: no keys yet, skipping"); return None
+    _TOKEN["t"] = token
     watch = json.load(open(WFILE))
     hist = json.load(open(EFILE)) if os.path.exists(EFILE) else {}
     stamp = now.strftime("%Y-%m-%dT%H:%M")
@@ -105,10 +113,7 @@ def ebay_prices(now):
         p = {"limit": "50", "filter": "buyingOptions:{FIXED_PRICE},priceCurrency:USD,conditionIds:{1000}"}
         if w.get("gtin"): p["gtin"] = w["gtin"]
         else: p["q"] = w["q"]
-        req = urllib.request.Request("https://api.ebay.com/buy/browse/v1/item_summary/search?" + urllib.parse.urlencode(p),
-                                     headers={"Authorization": "Bearer " + token, "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
-        try:
-            with urllib.request.urlopen(req, timeout=30) as r: data = json.loads(r.read())
+        try: data = eget("/buy/browse/v1/item_summary/search?" + urllib.parse.urlencode(p))
         except Exception as e:
             print("eBay fail", w["id"], e); continue
         ps = sorted(float(i["price"]["value"]) + float(((i.get("shippingOptions") or [{}])[0].get("shippingCost") or {}).get("value", 0) or 0)
@@ -122,9 +127,21 @@ def ebay_prices(now):
             target = (now - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M")
             past = [k for k in keys if k <= target]
             return round((h[keys[-1]] - h[past[-1]]) / h[past[-1]] * 100, 1) if past else None
-        out.append({"id": w["id"], "est": h[keys[-1]], "ask": round(med, 2), "low": round(core[0], 2), "high": round(core[-1], 2),
-                    "n": data.get("total", len(ps)), "c7": ch(24 * 7), "c30": ch(24 * 30), "h": [[k, h[k]] for k in keys]})
-        time.sleep(0.2)
+        # sales: eBay reports how many each multi-quantity listing has sold; add up the top listings
+        sold, checked = 0, 0
+        for it in (data.get("itemSummaries") or [])[:SOLD_CHECK]:
+            try:
+                d = eget("/buy/browse/v1/item/" + urllib.parse.quote(it["itemId"], safe=""))
+                sold += sum(int(a.get("estimatedSoldQuantity") or 0) for a in d.get("estimatedAvailabilities") or []); checked += 1
+            except Exception: pass
+        img = next(((i.get("image") or {}).get("imageUrl") for i in data.get("itemSummaries", []) if (i.get("image") or {}).get("imageUrl")), "")
+        e = {"id": w["id"], "est": h[keys[-1]], "ask": round(med, 2), "low": round(core[0], 2), "high": round(core[-1], 2),
+             "n": data.get("total", len(ps)), "sold": sold, "checked": checked, "c7": ch(24 * 7), "c30": ch(24 * 30), "h": [[k, h[k]] for k in keys]}
+        for k in ("name", "cat", "retail", "stores", "brand"):
+            if k in w: e[k] = w[k]
+        if img: e["img"] = img.replace("s-l225", "s-l500")
+        out.append(e)
+        time.sleep(0.1)
     json.dump(hist, open(EFILE, "w"), separators=(",", ":"))
     print("eBay priced:", len(out))
     return out

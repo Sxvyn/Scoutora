@@ -54,5 +54,746 @@
  {
   "id": "stanley-cat",
   "q": "Stanley Dia de Muertos Quencher 30 oz Midnight Catrina"
+ },
+ {
+  "id": "fb-squish8",
+  "name": "Squishmallows 8 inch plush",
+  "q": "Squishmallows 8 inch plush new with tags",
+  "cat": "Toys",
+  "retail": 6,
+  "stores": [
+   "fivebelow",
+   "walmart",
+   "target"
+  ],
+  "brand": "Squishmallows"
+ },
+ {
+  "id": "fb-squishclip",
+  "name": "Squishmallows 3.5 inch clip-on",
+  "q": "Squishmallows 3.5 inch clip on new",
+  "cat": "Toys",
+  "retail": 5,
+  "stores": [
+   "fivebelow",
+   "walmart",
+   "target"
+  ],
+  "brand": "Squishmallows"
+ },
+ {
+  "id": "fb-needoh-cube",
+  "name": "NeeDoh Nice Cube",
+  "q": "NeeDoh Nice Cube new",
+  "cat": "Toys",
+  "retail": 5,
+  "stores": [
+   "fivebelow",
+   "target",
+   "walmart"
+  ],
+  "brand": "Schylling"
+ },
+ {
+  "id": "fb-needoh-gumdrop",
+  "name": "NeeDoh Gumdrop",
+  "q": "NeeDoh Gumdrop new",
+  "cat": "Toys",
+  "retail": 5,
+  "stores": [
+   "fivebelow",
+   "target",
+   "walmart"
+  ],
+  "brand": "Schylling"
+ },
+ {
+  "id": "fb-minibrands",
+  "name": "Zuru 5 Surprise Mini Brands capsule",
+  "q": "Zuru Mini Brands sealed capsule",
+  "cat": "Toys",
+  "retail": 7,
+  "stores": [
+   "fivebelow",
+   "target",
+   "walmart"
+  ],
+  "brand": "Zuru"
+ },
+ {
+  "id": "fb-pkmn-minitin",
+  "name": "Pokémon TCG mini tin",
+  "q": "Pokemon mini tin sealed",
+  "cat": "Trading cards",
+  "retail": 7,
+  "stores": [
+   "fivebelow",
+   "target",
+   "walmart",
+   "gamestop"
+  ],
+  "brand": "Pokémon"
+ },
+ {
+  "id": "fb-lego-poly",
+  "name": "LEGO polybag set",
+  "q": "LEGO polybag sealed new",
+  "cat": "Toys",
+  "retail": 5,
+  "stores": [
+   "fivebelow",
+   "target",
+   "walmart"
+  ],
+  "brand": "LEGO"
+ },
+ {
+  "id": "fb-stitch",
+  "name": "Disney Stitch plush",
+  "q": "Disney Stitch plush new with tags",
+  "cat": "Toys",
+  "retail": 10,
+  "stores": [
+   "fivebelow",
+   "target",
+   "walmart",
+   "ross"
+  ],
+  "brand": "Disney"
+ },
+ {
+  "id": "fb-hk-plush",
+  "name": "Hello Kitty Sanrio plush",
+  "q": "Hello Kitty Sanrio plush new with tags",
+  "cat": "Toys",
+  "retail": 10,
+  "stores": [
+   "fivebelow",
+   "tjmaxx",
+   "marshalls",
+   "ross"
+  ],
+  "brand": "Sanrio"
+ },
+ {
+  "id": "fb-kuromi",
+  "name": "Kuromi Sanrio plush",
+  "q": "Kuromi plush new with tags",
+  "cat": "Toys",
+  "retail": 10,
+  "stores": [
+   "fivebelow",
+   "tjmaxx",
+   "marshalls",
+   "ross"
+  ],
+  "brand": "Sanrio"
+ },
+ {
+  "id": "fb-wednesday",
+  "name": "Funko Pop Stitch",
+  "q": "Funko Pop Stitch new",
+  "cat": "Collectibles",
+  "retail": 10,
+  "stores": [
+   "fivebelow",
+   "target",
+   "walmart",
+   "gamestop"
+  ],
+  "brand": "Funko"
+ },
+ {
+  "id": "fb-skullcandy",
+  "name": "Skullcandy Dime wireless earbuds",
+  "q": "Skullcandy Dime earbuds new sealed",
+  "cat": "Electronics",
+  "retail": 15,
+  "stores": [
+   "fivebelow",
+   "walmart",
+   "target"
+  ],
+  "brand": "Skullcandy"
+ },
+ {
+  "id": "dt-hotwheels",
+  "name": "Hot Wheels Treasure Hunt car",
+  "q": "Hot Wheels treasure hunt 2026",
+  "cat": "Toys",
+  "retail": 1.25,
+  "stores": [
+   "dollartree",
+   "walmart",
+   "target"
+  ],
+  "brand": "Hot Wheels"
+ },
+ {
+  "id": "dt-matchbox",
+  "name": "Matchbox car single",
+  "q": "Matchbox 2026 new on card",
+  "cat": "Toys",
+  "retail": 1.25,
+  "stores": [
+   "dollartree",
+   "walmart",
+   "target"
+  ],
+  "brand": "Matchbox"
+ },
+ {
+  "id": "dt-xmas-mugs",
+  "name": "Christmas village houses",
+  "q": "Christmas village lighted house new",
+  "cat": "Home goods",
+  "retail": 1.25,
+  "stores": [
+   "dollartree",
+   "walmart",
+   "target"
+  ],
+  "brand": ""
+ },
+ {
+  "id": "dt-pkmn-stickers",
+  "name": "Pokémon sticker pack",
+  "q": "Pokemon sticker sheets sealed",
+  "cat": "Trading cards",
+  "retail": 1.25,
+  "stores": [
+   "dollartree",
+   "fivebelow"
+  ],
+  "brand": "Pokémon"
+ },
+ {
+  "id": "dt-bbw-dupes",
+  "name": "Brand-name lip gloss closeout",
+  "q": "NYX lip gloss new",
+  "cat": "Beauty",
+  "retail": 1.25,
+  "stores": [
+   "dollartree",
+   "fivebelow",
+   "ross"
+  ],
+  "brand": ""
+ },
+ {
+  "id": "tg-owala",
+  "name": "Owala FreeSip 24 oz",
+  "q": "Owala FreeSip 24 oz new limited color",
+  "cat": "Home goods",
+  "retail": 27.99,
+  "stores": [
+   "target",
+   "walmart",
+   "tjmaxx"
+  ],
+  "brand": "Owala"
+ },
+ {
+  "id": "tg-squish16",
+  "name": "Squishmallows 16 inch plush",
+  "q": "Squishmallows 16 inch new with tags",
+  "cat": "Toys",
+  "retail": 24.99,
+  "stores": [
+   "target",
+   "walmart",
+   "fivebelow"
+  ],
+  "brand": "Squishmallows"
+ },
+ {
+  "id": "tg-hw-premium",
+  "name": "Hot Wheels Car Culture premium",
+  "q": "Hot Wheels Car Culture premium new",
+  "cat": "Toys",
+  "retail": 6.99,
+  "stores": [
+   "target",
+   "walmart"
+  ],
+  "brand": "Hot Wheels"
+ },
+ {
+  "id": "tg-lego-orchid",
+  "name": "LEGO Botanicals Orchid 10311",
+  "q": "LEGO 10311 Orchid sealed",
+  "cat": "Toys",
+  "retail": 49.99,
+  "stores": [
+   "target",
+   "walmart"
+  ],
+  "brand": "LEGO"
+ },
+ {
+  "id": "tg-lego-helmet",
+  "name": "LEGO Star Wars helmet",
+  "q": "LEGO Star Wars helmet sealed",
+  "cat": "Toys",
+  "retail": 79.99,
+  "stores": [
+   "target",
+   "walmart",
+   "bestbuy"
+  ],
+  "brand": "LEGO"
+ },
+ {
+  "id": "tg-funko-excl",
+  "name": "Funko Pop Target exclusive",
+  "q": "Funko Pop Target exclusive new",
+  "cat": "Collectibles",
+  "retail": 15,
+  "stores": [
+   "target"
+  ],
+  "brand": "Funko"
+ },
+ {
+  "id": "tg-pkmn-blister",
+  "name": "Pokémon TCG 3-pack blister",
+  "q": "Pokemon 3 pack blister sealed",
+  "cat": "Trading cards",
+  "retail": 14.99,
+  "stores": [
+   "target",
+   "walmart",
+   "gamestop"
+  ],
+  "brand": "Pokémon"
+ },
+ {
+  "id": "tg-pkmn-bundle",
+  "name": "Pokémon TCG booster bundle",
+  "q": "Pokemon booster bundle sealed",
+  "cat": "Trading cards",
+  "retail": 26.99,
+  "stores": [
+   "target",
+   "walmart",
+   "gamestop",
+   "bestbuy"
+  ],
+  "brand": "Pokémon"
+ },
+ {
+  "id": "tg-onepiece",
+  "name": "One Piece card game booster pack",
+  "q": "One Piece card game booster pack sealed",
+  "cat": "Trading cards",
+  "retail": 5.99,
+  "stores": [
+   "target",
+   "walmart",
+   "gamestop"
+  ],
+  "brand": "Bandai"
+ },
+ {
+  "id": "tg-lorcana",
+  "name": "Disney Lorcana booster pack",
+  "q": "Disney Lorcana booster pack sealed",
+  "cat": "Trading cards",
+  "retail": 5.99,
+  "stores": [
+   "target",
+   "walmart",
+   "gamestop"
+  ],
+  "brand": "Ravensburger"
+ },
+ {
+  "id": "tg-barbie",
+  "name": "Barbie collector doll",
+  "q": "Barbie signature collector doll new",
+  "cat": "Toys",
+  "retail": 40,
+  "stores": [
+   "target",
+   "walmart"
+  ],
+  "brand": "Mattel"
+ },
+ {
+  "id": "tg-amiibo",
+  "name": "Nintendo amiibo figure",
+  "q": "Nintendo amiibo new sealed",
+  "cat": "Collectibles",
+  "retail": 15.99,
+  "stores": [
+   "target",
+   "walmart",
+   "gamestop",
+   "bestbuy"
+  ],
+  "brand": "Nintendo"
+ },
+ {
+  "id": "wm-mtg",
+  "name": "Magic: The Gathering play booster pack",
+  "q": "Magic the Gathering play booster pack sealed",
+  "cat": "Trading cards",
+  "retail": 5.99,
+  "stores": [
+   "walmart",
+   "target",
+   "gamestop"
+  ],
+  "brand": "Wizards of the Coast"
+ },
+ {
+  "id": "wm-creami",
+  "name": "Ninja CREAMi ice cream maker",
+  "q": "Ninja Creami new sealed",
+  "cat": "Home goods",
+  "retail": 199,
+  "stores": [
+   "walmart",
+   "target"
+  ],
+  "brand": "Ninja"
+ },
+ {
+  "id": "wm-crocs",
+  "name": "Crocs Classic Clog",
+  "q": "Crocs Classic Clog new with tags",
+  "cat": "Shoes",
+  "retail": 30,
+  "stores": [
+   "walmart",
+   "ross",
+   "tjmaxx",
+   "marshalls"
+  ],
+  "brand": "Crocs"
+ },
+ {
+  "id": "wm-yeti",
+  "name": "YETI Rambler 20 oz tumbler",
+  "q": "YETI Rambler 20 oz new",
+  "cat": "Home goods",
+  "retail": 20,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "homegoods",
+   "walmart"
+  ],
+  "brand": "YETI"
+ },
+ {
+  "id": "rs-dunk",
+  "name": "Nike Dunk Low",
+  "q": "Nike Dunk Low men new with box",
+  "cat": "Shoes",
+  "retail": 60,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Nike"
+ },
+ {
+  "id": "rs-aj1low",
+  "name": "Air Jordan 1 Low",
+  "q": "Air Jordan 1 Low new with box",
+  "cat": "Shoes",
+  "retail": 70,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Jordan"
+ },
+ {
+  "id": "rs-nb550",
+  "name": "New Balance 550",
+  "q": "New Balance 550 new with box",
+  "cat": "Shoes",
+  "retail": 50,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "New Balance"
+ },
+ {
+  "id": "rs-hoka",
+  "name": "Hoka Clifton 9",
+  "q": "Hoka Clifton 9 new with box",
+  "cat": "Shoes",
+  "retail": 70,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Hoka"
+ },
+ {
+  "id": "rs-oncloud",
+  "name": "On Cloud 5",
+  "q": "On Cloud 5 new with box",
+  "cat": "Shoes",
+  "retail": 70,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "On"
+ },
+ {
+  "id": "rs-veja",
+  "name": "Veja sneakers",
+  "q": "Veja sneakers new with box",
+  "cat": "Shoes",
+  "retail": 70,
+  "stores": [
+   "tjmaxx",
+   "marshalls"
+  ],
+  "brand": "Veja"
+ },
+ {
+  "id": "rs-ugg-tasman",
+  "name": "UGG Tasman slipper",
+  "q": "UGG Tasman slipper new with box",
+  "cat": "Shoes",
+  "retail": 70,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "burlington",
+   "ross"
+  ],
+  "brand": "UGG"
+ },
+ {
+  "id": "rs-ugg-mini",
+  "name": "UGG Classic Mini boot",
+  "q": "UGG Classic Mini boot new",
+  "cat": "Shoes",
+  "retail": 90,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "UGG"
+ },
+ {
+  "id": "rs-tnf",
+  "name": "The North Face fleece jacket",
+  "q": "The North Face fleece jacket new with tags",
+  "cat": "Clothing",
+  "retail": 40,
+  "stores": [
+   "burlington",
+   "tjmaxx",
+   "marshalls",
+   "ross"
+  ],
+  "brand": "The North Face"
+ },
+ {
+  "id": "rs-carhartt",
+  "name": "Carhartt knit beanie",
+  "q": "Carhartt beanie new with tags",
+  "cat": "Clothing",
+  "retail": 10,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Carhartt"
+ },
+ {
+  "id": "rs-champion",
+  "name": "Champion Reverse Weave hoodie",
+  "q": "Champion Reverse Weave hoodie new with tags",
+  "cat": "Clothing",
+  "retail": 25,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Champion"
+ },
+ {
+  "id": "tj-beaded",
+  "name": "Beaded novelty bag",
+  "q": "beaded bag lobster new",
+  "cat": "Clothing",
+  "retail": 30,
+  "stores": [
+   "tjmaxx",
+   "marshalls"
+  ],
+  "brand": ""
+ },
+ {
+  "id": "tj-coach",
+  "name": "Coach crossbody bag",
+  "q": "Coach crossbody bag new with tags",
+  "cat": "Clothing",
+  "retail": 80,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "ross"
+  ],
+  "brand": "Coach"
+ },
+ {
+  "id": "tj-mk",
+  "name": "Michael Kors Jet Set tote",
+  "q": "Michael Kors Jet Set tote new with tags",
+  "cat": "Clothing",
+  "retail": 70,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "ross",
+   "burlington"
+  ],
+  "brand": "Michael Kors"
+ },
+ {
+  "id": "tj-kate",
+  "name": "Kate Spade wallet",
+  "q": "Kate Spade wallet new with tags",
+  "cat": "Clothing",
+  "retail": 40,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "ross"
+  ],
+  "brand": "Kate Spade"
+ },
+ {
+  "id": "tj-hk-halloween",
+  "name": "Hello Kitty seasonal plush",
+  "q": "Hello Kitty holiday plush new",
+  "cat": "Toys",
+  "retail": 20,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "homegoods"
+  ],
+  "brand": "Sanrio"
+ },
+ {
+  "id": "tj-jellycat",
+  "name": "Jellycat plush",
+  "q": "Jellycat plush new with tags",
+  "cat": "Toys",
+  "retail": 25,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "homegoods"
+  ],
+  "brand": "Jellycat"
+ },
+ {
+  "id": "hg-lecreuset",
+  "name": "Le Creuset Dutch oven",
+  "q": "Le Creuset Dutch oven new",
+  "cat": "Home goods",
+  "retail": 150,
+  "stores": [
+   "homegoods",
+   "tjmaxx",
+   "marshalls"
+  ],
+  "brand": "Le Creuset"
+ },
+ {
+  "id": "hg-staub",
+  "name": "Staub cocotte",
+  "q": "Staub cocotte new",
+  "cat": "Home goods",
+  "retail": 120,
+  "stores": [
+   "homegoods",
+   "tjmaxx",
+   "marshalls"
+  ],
+  "brand": "Staub"
+ },
+ {
+  "id": "rs-perfume",
+  "name": "Designer perfume gift set",
+  "q": "designer perfume gift set new sealed",
+  "cat": "Fragrances",
+  "retail": 30,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": ""
+ },
+ {
+  "id": "gs-pkmn-etb",
+  "name": "Pokémon TCG Elite Trainer Box (new set)",
+  "q": "Pokemon Elite Trainer Box sealed 2026",
+  "cat": "Trading cards",
+  "retail": 49.99,
+  "stores": [
+   "target",
+   "walmart",
+   "gamestop",
+   "bestbuy"
+  ],
+  "brand": "Pokémon"
+ },
+ {
+  "id": "bb-airpods4",
+  "name": "Apple AirPods 4",
+  "q": "Apple AirPods 4 new sealed",
+  "cat": "Electronics",
+  "retail": 129,
+  "stores": [
+   "bestbuy",
+   "target",
+   "walmart"
+  ],
+  "brand": "Apple"
+ },
+ {
+  "id": "bb-ps5-ctrl",
+  "name": "PS5 DualSense limited color controller",
+  "q": "PS5 DualSense controller limited edition new",
+  "cat": "Electronics",
+  "retail": 74.99,
+  "stores": [
+   "bestbuy",
+   "target",
+   "walmart",
+   "gamestop"
+  ],
+  "brand": "Sony"
  }
 ]
