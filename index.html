@@ -723,7 +723,7 @@ V.iphone=()=>{header('iPhone setup');return `<p class="sub" style="margin-top:8p
 function hashCheck(){const h=location.hash||'';if(!h.startsWith('#check='))return false;let t='';try{t=decodeURIComponent(h.slice(7).replace(/\+/g,' '))}catch(e){t=h.slice(7)}window.history.replaceState(null,'',location.pathname+location.search);if(t.trim())go('check',{text:t});return true}
 window.addEventListener('hashchange',hashCheck);
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 18:04';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-04 18:14';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1197,6 +1197,16 @@ async function aiIdentify(s){const b=$('#aiBtn');if(b){b.disabled=true;b.textCon
 const EBAY_CUT=.85; // asking prices run above sold prices; estimate conservatively
 let GMODELS=null;
 const tfetch=(u,o={},ms=15000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{...o,signal:c.signal}).catch(e=>{throw new Error(e.name==='AbortError'?'timed out':'network error')}).finally(()=>clearTimeout(t))};
+
+/* AI answers are sometimes almost-JSON (an inch mark like 12" inside a name, a cut-off list): repair before giving up */
+function safeJSON(t){let x=String(t).replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim();const a=x.search(/[\[{]/);if(a>0)x=x.slice(a);
+ const tryP=v=>{try{return JSON.parse(v)}catch(e){return null}};let d=tryP(x);if(d)return d;
+ let y=x.replace(/(\d)\s*"(?=\s*[A-Za-z(])/g,'$1 in ').replace(/(\d)''/g,'$1 in').replace(/,\s*([}\]])/g,'$1');d=tryP(y);if(d)return d;
+ // close a cut-off answer: drop the half-written last element, then close brackets
+ for(let cut=y.length;cut>0&&y.length-cut<4000;cut=y.lastIndexOf('},',cut-1)){if(cut<0)break;let z=cut===y.length?y:y.slice(0,cut+1);const st=[];let q=false,esc=false;
+  for(const ch of z){if(q){if(esc)esc=false;else if(ch==='\\')esc=true;else if(ch==='"')q=false;continue}if(ch==='"')q=true;else if(ch==='{'||ch==='[')st.push(ch==='{'?'}':']');else if(ch==='}'||ch===']')st.pop()}
+  if(q)z+='"';d=tryP(z.replace(/,\s*$/,'')+st.reverse().join(''));if(d)return d;if(cut===y.length)continue}
+ return null}
 async function geminiModels(){if(GMODELS)return GMODELS;let found=[];
  try{const r=await tfetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':settings.gkey}});const j=await r.json();
   found=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/image|tts|audio|live|embed|vision-only/i.test(m.name)).map(m=>m.name.replace(/^models\//,''))
@@ -1211,7 +1221,7 @@ async function gemini(parts,fast){let think=true,last='',extended=false;const tr
   const cfg={responseMimeType:'application/json'};if(think)cfg.thinkingConfig={thinkingBudget:0};
   const body=JSON.stringify({contents:[{parts}],generationConfig:cfg});
   let r,j;try{r=await tfetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body},12000);j=await r.json()}catch(e){last=e.message||'network error';const m=$('#amsg');if(m)m.textContent='AI was slow, trying another model…';break}
-  if(r.ok){const t=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.map(x=>x.text||'').join('');if(t)return JSON.parse(t.replace(/^```(json)?|```$/g,'').trim());last='empty';break}
+  if(r.ok){const t=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.map(x=>x.text||'').join('');if(t){const d=safeJSON(t);if(d)return d;last='Google\'s AI sent a broken answer. Try again.';const m=$('#amsg')||$('#mmsg');if(m)m.textContent='Fixing a bad AI answer, trying again…';continue}last='empty';break}
   last=(j.error&&j.error.message)||('AI error '+r.status);
   if(r.status===400&&/API key/i.test(last))throw new Error('Your Gemini key was rejected. Check it in More → Settings.');
   if(r.status===400&&think){think=false;attempt--;continue} // this model doesn't accept the speed setting: ask again without it // model doesn't accept the speed setting
@@ -1316,7 +1326,7 @@ function cropBox(img,b,max=480){const W=img.width,H=img.height;let[y0,x0,y1,x1]=
  const c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
 async function multiRun(s){const live=()=>cur()===s,msg=t=>{const m=$('#mmsg');if(m)m.textContent=t};
  try{const img=await loadImg(s.photo);s.w=img.width;s.h=img.height;if(live())fillMulti();msg('Looking for separate items…');
-  const r=await gemini([{text:'List every separate item someone could resell in this photo, up to 12, biggest first. Reply with JSON only: {"items":[{"name": specific product name with edition, model, size or colorway when visible, short like an eBay title, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "box_2d": [ymin, xmin, ymax, xmax] around that one item, scaled 0-1000}]}. Skip people, hands, furniture, tables and background. If two items are identical, list each one.'},{inline_data:{mime_type:'image/jpeg',data:s.photo.split(',')[1]}}]);
+  const r=await gemini([{text:'List every separate item someone could resell in this photo, up to 12, biggest first. Reply with JSON only: {"items":[{"name": specific product name with edition, model, size or colorway when visible, short like an eBay title, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "box_2d": [ymin, xmin, ymax, xmax] around that one item, scaled 0-1000}]}. Skip people, hands, furniture, tables, shelves and background. If two items are identical, list each one. Never put a double-quote character inside a name; write inches as in.'},{inline_data:{mime_type:'image/jpeg',data:s.photo.split(',')[1]}}]);
   const list=(Array.isArray(r)?r:(r&&r.items)||[]).filter(x=>x&&x.name&&Array.isArray(x.box_2d)&&x.box_2d.length===4).slice(0,12);
   if(!live())return;if(!list.length){msg('No separate items found. Try a photo with the items spread out a bit more.');$('#mttl').textContent='No items found';return}
   s.items=list.map((x,i)=>({n:i+1,name:String(x.name).slice(0,90),brand:x.brand||'',cat:CATS_ALL.includes(x.category)?x.category:'Other',box:x.box_2d.map(Number),crop:cropBox(img,x.box_2d.map(Number)),status:settings.ebayProxy?'loading':'noebay'}));
