@@ -87,7 +87,7 @@ public class OverlayService extends Service {
     private TagView tags;
     private int width, height, dpi;
 
-    private final List<Item> catalog = new ArrayList<>();
+    private volatile List<Item> catalog = new ArrayList<>();
     private double feePct = 13, ship = 5;
     private String ebayUrl = "", ebayKey = "";
 
@@ -133,6 +133,13 @@ public class OverlayService extends Service {
         else startForeground(7, n);
     }
 
+    private static String normUrl(String u) {
+        u = u == null ? "" : u.trim();
+        if (u.isEmpty()) return "";
+        if (!u.matches("(?i)^https?://.*")) u = "https://" + u;
+        try { URL x = new URL(u); return x.getProtocol() + "://" + x.getHost(); } catch (Exception e) { return ""; }
+    }
+
     private void loadCatalog() {
         try {
             File f = new File(getFilesDir(), "overlay.json");
@@ -140,15 +147,17 @@ public class OverlayService extends Service {
             JSONObject s = o.optJSONObject("settings");
             if (s != null) {
                 feePct = s.optDouble("fee", 13); ship = s.optDouble("ship", 5);
-                ebayUrl = s.optString("ebayProxy", "").replaceAll("/+$", ""); ebayKey = s.optString("ebayKey", "");
+                ebayUrl = normUrl(s.optString("ebayProxy", "")); ebayKey = s.optString("ebayKey", "").trim();
             }
             JSONArray a = o.optJSONArray("catalog");
+            List<Item> fresh = new ArrayList<>();
             for (int i = 0; a != null && i < a.length(); i++) {
                 JSONObject j = a.getJSONObject(i);
                 Item it = new Item();
                 it.name = j.optString("n"); it.resale = j.optDouble("r", 0); it.words = words(it.name);
-                if (it.resale > 0 && it.words.size() >= 2) catalog.add(it);
+                if (it.resale > 0 && it.words.size() >= 2) fresh.add(it);
             }
+            catalog = fresh;
         } catch (Exception ignored) { }
     }
 
@@ -222,6 +231,7 @@ public class OverlayService extends Service {
 
     /** Clear old tags, wait for a fresh frame, then read the screen. */
     private void scan() {
+        loadCatalog();
         tags.set(Collections.emptyList(), "Reading listings…");
         bubble.setAlpha(0.5f);
         main.postDelayed(() -> {
@@ -256,7 +266,7 @@ public class OverlayService extends Service {
             double price;
             try { price = Double.parseDouble(mt.group(1).replace(",", "")); } catch (NumberFormatException e) { continue; }
             Rect pb = pl.getBoundingBox();
-            String title = titleBelow(lines, pl, pb);
+            String title = findTitle(lines, pl, pb);
             if (title.isEmpty()) continue;
             Tag t = new Tag(); t.box = new RectF(pb);
             Item best = match(title);
@@ -272,24 +282,44 @@ public class OverlayService extends Service {
             final String q = unknownTitles.get(i); final Tag t = unknownTags.get(i); final double price = unknownPrices.get(i);
             pool.execute(() -> {
                 double est = ebayEstimate(q);
-                if (est > 0) fill(t, price, est, "eBay est."); else { t.text = "? no eBay match"; }
+                if (est > 0) fill(t, price, est, "eBay est.");
+                else t.text = est == -1 ? "eBay key wrong: fix in Settings" : est == -2 ? "? eBay not reachable" : "? no eBay match";
                 main.post(() -> tags.invalidate());
             });
         }
     }
 
-    private String titleBelow(List<Text.Line> lines, Text.Line price, Rect pb) {
-        Text.Line best = null; int bestGap = Integer.MAX_VALUE;
+    private static final Pattern JUNK = Pattern.compile("(?i).*(\\bago\\b|just listed|listed |\\bmiles?\\b|\\bmi\\b|away|shipping|message|send|seller|details|condition|is this still|sponsored|today's picks|·).*");
+
+    private boolean titleLike(String t) {
+        t = t.trim();
+        return t.length() >= 4 && t.matches(".*[A-Za-z]{2,}.*") && !PRICE.matcher(t).matches() && !JUNK.matcher(t).matches();
+    }
+
+    // Grid view: the title sits under the price. Listing page: the title sits above it (often 2 lines).
+    private String findTitle(List<Text.Line> lines, Text.Line price, Rect pb) {
         int maxGap = Math.max(pb.height() * 4, 40), maxDx = Math.max(width / 8, 40);
+        Text.Line below = null; int bestBelow = Integer.MAX_VALUE;
+        List<Text.Line> above = new ArrayList<>();
         for (Text.Line l : lines) {
             if (l == price) continue;
             Rect b = l.getBoundingBox();
-            int gap = b.top - pb.top;
-            if (gap <= 0 || gap > maxGap || Math.abs(b.left - pb.left) > maxDx) continue;
-            if (PRICE.matcher(l.getText().trim()).matches()) continue;
-            if (gap < bestGap) { bestGap = gap; best = l; }
+            if (Math.abs(b.left - pb.left) > maxDx) continue;
+            int down = b.top - pb.top, up = pb.top - b.bottom;
+            if (down > 0 && down <= maxGap && down < bestBelow && titleLike(l.getText())) { bestBelow = down; below = l; }
+            if (up >= -pb.height() / 2 && b.top < pb.top && up <= maxGap * 2 && titleLike(l.getText())) above.add(l);
         }
-        return best == null ? "" : best.getText().trim();
+        if (below != null) return below.getText().trim();
+        if (above.isEmpty()) return "";
+        above.sort((x, y) -> y.getBoundingBox().top - x.getBoundingBox().top);   // nearest first
+        StringBuilder t = new StringBuilder(above.get(0).getText().trim());
+        Rect last = above.get(0).getBoundingBox();
+        for (int i = 1; i < above.size() && i < 3; i++) {
+            Rect b = above.get(i).getBoundingBox();
+            if (last.top - b.bottom > last.height()) break;
+            t.insert(0, above.get(i).getText().trim() + " "); last = b;
+        }
+        return t.toString();
     }
 
     private void fill(Tag t, double price, double resale, String label) {
@@ -319,7 +349,9 @@ public class OverlayService extends Service {
             c.setConnectTimeout(8000); c.setReadTimeout(10000);
             c.setRequestProperty("X-App-Key", ebayKey);
             c.setRequestProperty("Origin", "https://sxvyn.github.io");
-            if (c.getResponseCode() != 200) return 0;
+            int code = c.getResponseCode();
+            if (code == 401) return -1;
+            if (code != 200) return -2;
             InputStream in = c.getInputStream();
             java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] chunk = new byte[8192]; int n; while ((n = in.read(chunk)) > 0) bo.write(chunk, 0, n);
             JSONArray items = new JSONObject(bo.toString("UTF-8")).optJSONArray("items");
@@ -333,7 +365,7 @@ public class OverlayService extends Service {
             Collections.sort(ps);
             List<Double> core = ps.subList((int) (ps.size() * .1), Math.max((int) (ps.size() * .9), (int) (ps.size() * .1) + 1));
             return core.get(core.size() / 2) * 0.85;   // asking prices run above sold prices
-        } catch (Exception e) { return 0; }
+        } catch (Exception e) { return -2; }
     }
 
     private void done(List<Tag> list, String message) {
