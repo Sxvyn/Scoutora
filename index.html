@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Scoutora">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: premium dark resale tool, fast to read in a store aisle
@@ -833,9 +834,9 @@ async function geminiModels(){if(GMODELS)return GMODELS;let found=[];
   found=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/image|tts|audio|live|embed|vision-only/i.test(m.name)).map(m=>m.name.replace(/^models\//,''))
    .sort((a,b)=>(/preview|exp/.test(a)-/preview|exp/.test(b))||b.localeCompare(a,undefined,{numeric:true}))}catch(e){}
  return GMODELS=found.slice(0,6)}
-async function gemini(parts){let think=true,last='',extended=false;const tried=new Set();
+async function gemini(parts,fast){let think=true,last='',extended=false;const tried=new Set();
  // quick models first; only look up the full model list if those fail (saves a round trip on every scan)
- const queue=[...new Set([(settings.gmodel||'gemini-flash-latest').trim(),'gemini-flash-latest','gemini-flash-lite-latest'])];
+ const queue=[...new Set([...(fast?['gemini-flash-lite-latest']:[]),(settings.gmodel||'gemini-flash-latest').trim(),'gemini-flash-latest','gemini-flash-lite-latest'])];
  for(let qi=0;qi<queue.length;qi++){const model=queue[qi];if(tried.has(model))continue;tried.add(model);
   for(let attempt=0;attempt<2;attempt++){
   // thinking off: a photo ID doesn't need it and it makes replies several times faster
@@ -858,6 +859,8 @@ function compStats(items){const ps=items.map(i=>i.price+(i.ship||0)).filter(v=>v
  return{n:ps.length,low:core[0],med,high:core[core.length-1],est:+(med*EBAY_CUT).toFixed(2)}}
 function strongMatch(q){const t=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2);const qa=new Set(t(q));if(qa.size<2)return null;
  let best=null;for(const p of PRODUCTS){if(p.custom)continue;const pa=t(p.name);const hit=pa.filter(w=>qa.has(w)).length,sc=hit/Math.max(pa.length,1);if(sc>=.75&&hit>=3&&(!best||sc>best.sc))best={p,sc}}return best&&best.p}
+function warmScan(){try{const u=(settings.ebayProxy||'').replace(/\/+$/,'');if(u&&!warmScan.done){warmScan.done=1;const l=document.createElement('link');l.rel='preconnect';l.href=new URL(u).origin;l.crossOrigin='';document.head.appendChild(l);fetch(u+'/',{mode:'cors'}).catch(()=>{})}}catch(e){}}
+setTimeout(warmScan,1500);
 V.auto=s=>{header();if(!s.started){s.started=true;setTimeout(()=>autoRun(s),50)}
  return `${s.photo?`<div class="art big" style="max-width:150px;margin-top:10px">${art(null,s.photo)}</div>`:'<div class="ring">'+I('box','style="color:var(--vio2)"')+'</div>'}<h1 style="text-align:center;font-size:26px">Analyzing Item…</h1>
  <div class="card steps" style="margin-top:16px">${['Identifying item',settings.ebayProxy?'Pulling eBay listings':'Estimating resale value','Reading the price tag','Calculating profit'].map(t=>`<div><span class="dot"></span>${t}</div>`).join('')}</div><p class="small dim" style="text-align:center" id="amsg"></p>`};
@@ -866,13 +869,15 @@ async function autoRun(s){const tick=i=>{const d=document.querySelectorAll('.ste
  try{let ai=null,comps=null,name='',brand='',cat='Other',code=s.code||'';
   const b64=s.photo?s.photo.split(',')[1]:null;
   const tasks=[];
-  if(b64&&settings.gkey)tasks.push(gemini([{text:'You help a reseller price items. Look at the photo and reply with JSON only: {"name": the exact product name including edition, set, model, size or colorway when visible (short, how it would be titled on eBay), "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if a barcode is readable else "", "price_tag": the store price on a visible price tag or sticker as a number, else null, "resale_low": typical recent eBay SOLD price in USD for this item in the pictured condition (number), "resale_high": number, "confidence": 0-1}.'},{inline_data:{mime_type:'image/jpeg',data:b64}}]).then(r=>ai=r).catch(e=>{if(!settings.ebayProxy)throw e}));
-  if(b64&&settings.ebayProxy)tasks.push(ebay('/image',{method:'POST',body:JSON.stringify({image:b64})}).then(r=>comps=r).catch(()=>{}));
+  const ePrompt='Identify the product in this photo for an eBay search. Reply with JSON only: {"name": exact product name with edition, set, model, size or colorway when visible, short like an eBay title, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if readable else "", "price_tag": price on a visible store tag or sticker as a number, else null, "confidence": 0-1}.';
+  const fast=!!settings.ebayProxy;
+  if(b64&&settings.gkey)tasks.push(gemini([{text:fast?ePrompt:'You help a reseller price items. Look at the photo and reply with JSON only: {"name": the exact product name including edition, set, model, size or colorway when visible (short, how it would be titled on eBay), "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if a barcode is readable else "", "price_tag": the store price on a visible price tag or sticker as a number, else null, "resale_low": typical recent eBay SOLD price in USD for this item in the pictured condition (number), "resale_high": number, "confidence": 0-1}.'},{inline_data:{mime_type:'image/jpeg',data:b64}}],fast).then(r=>ai=r).catch(e=>{if(!settings.ebayProxy)throw e}));
+  if(b64&&settings.ebayProxy)tasks.push(ebay('/image',{method:'POST',body:JSON.stringify({image:b64})}).then(r=>{comps=r;if(r&&r.items&&r.items.length)tick(0)}).catch(()=>{}));
   if(code&&settings.ebayProxy)tasks.push(ebay('/search?gtin='+encodeURIComponent(code)).then(r=>{if(r&&r.items&&r.items.length)comps=r}).catch(()=>{}));
-  // whichever finishes first: once eBay has matches, give the AI at most 2.5 more seconds
+  // whichever finishes first: once eBay has matches, give the AI at most 1.5 more seconds
   const aiP=tasks[0]&&b64&&settings.gkey?tasks[0]:null;
   if(aiP&&tasks.length>1){await Promise.all(tasks.slice(1));tick(1);
-   if(!ai&&comps&&comps.items&&comps.items.length)await Promise.race([aiP,new Promise(r=>setTimeout(r,2500))]);else await aiP}
+   if(!ai&&comps&&comps.items&&comps.items.length)await Promise.race([aiP,new Promise(r=>setTimeout(r,1500))]);else await aiP}
   else await Promise.all(tasks);
   if(ai){name=ai.name||'';brand=ai.brand||'';cat=CATS_ALL.includes(ai.category)?ai.category:'Other';const bc=String(ai.barcode||'').replace(/\D/g,'');if(bc.length>=8)code=code||bc}
   if(!name&&s.found)name=s.found.name,brand=s.found.brand||'';
