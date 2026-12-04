@@ -805,7 +805,7 @@ async function signinWith(credential){if(!settings.ebayProxy)return toast('Set u
 window.scoutoraSignin=signinWith;
 async function cloudStartup(){if(!AUTH||!settings.ebayProxy)return;try{const d=await ebay('/sync',{headers:authH()});const local=+store.get('syncAt',0);
  if(d&&d.at&&d.at>local+1000&&d.keys){applySnap(d)}}catch(e){if(/signed out/i.test(String(e.message))){AUTH=null;store.set('auth',null)}}}
-const BUILTIN_GCID='';
+const BUILTIN_GCID='456868165446-7pc24ga7hfrnm9b0evol2i16j8ooh6as.apps.googleusercontent.com';
 const gcid=()=>(settings.gcid||BUILTIN_GCID||'').trim();
 function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=res;s.onerror=()=>rej(new Error('Could not load Google sign-in'));document.head.appendChild(s)})}
 V.account=()=>{header('Account');const a=AUTH,at=+store.get('syncAt',0);
@@ -833,7 +833,7 @@ function renderGate(){document.body.classList.add('gated');const ready=settings.
  if(ready&&!app)fillGateBtn()}
 async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 19:06';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-04 19:37';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}

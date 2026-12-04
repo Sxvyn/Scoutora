@@ -6,7 +6,7 @@
 <script src="https://accounts.google.com/gsi/client" async onload="start()"></script></head>
 <body><div class="card"><h1>Sign in to Scoutora</h1><p>Sign in with Google to save your inventory, finds and settings. You'll go right back to the app.</p><div id="btn"></div><div id="msg"></div></div>
 <script>
-function start(){const h=new URLSearchParams(location.hash.slice(1)),cid=h.get('cid');
+function start(){const h=new URLSearchParams(location.hash.slice(1)),cid=h.get('cid')||'456868165446-7pc24ga7hfrnm9b0evol2i16j8ooh6as.apps.googleusercontent.com';
  if(!cid){document.getElementById('msg').textContent='Missing Google Client ID. Add it in Scoutora → Account first.';return}
  google.accounts.id.initialize({client_id:cid,callback:r=>{document.getElementById('msg').textContent='Signed in. Opening Scoutora…';location.href='scoutora://signin#cred='+r.credential}});
  google.accounts.id.renderButton(document.getElementById('btn'),{theme:'filled_black',size:'large',shape:'pill',text:'signin_with'})}
