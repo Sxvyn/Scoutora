@@ -95,7 +95,7 @@ public class OverlayService extends Service {
     private String ebayUrl = "", ebayKey = "";
 
     static class Item { String name; double resale; Set<String> words; }
-    static class Tag { RectF box; String text; int color; String query; TextView view; }
+    static class Tag { RectF box; String text; int color; String query; TextView view; boolean side; }
     private final List<View> chipViews = new ArrayList<>();
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -267,7 +267,7 @@ public class OverlayService extends Service {
         List<String> unknownTitles = new ArrayList<>(); List<Tag> unknownTags = new ArrayList<>(); List<Double> unknownPrices = new ArrayList<>();
         for (Text.Line pl : lines) {
             Matcher mt = PRICE.matcher(pl.getText().trim());
-            if (!mt.matches()) continue;
+            if (!mt.matches() || ITEM_AFTER.matcher(pl.getText().trim()).matches()) continue;
             double price;
             try { price = Double.parseDouble(mt.group(1).replace(",", "")); } catch (NumberFormatException e) { continue; }
             Rect pb = pl.getBoundingBox();
@@ -283,7 +283,33 @@ public class OverlayService extends Service {
             } else { t.text = "? not in Scoutora"; t.color = Color.parseColor("#4b4560"); }
             out.add(t);
         }
-        done(out, out.isEmpty() ? "No listing prices found on this screen." : null);
+        // bulk lots: description lines like "Zelda BOTW - $40" or "$15 Pikachu plush"
+        int inline = 0;
+        for (Text.Line l : lines) {
+            if (inline >= 15) break;
+            String raw = l.getText().trim();
+            String item = null; double price = 0;
+            Matcher a = ITEM_THEN_PRICE.matcher(raw), b = ITEM_AFTER.matcher(raw), c = ITEM_THEN_DOLLARS.matcher(raw);
+            try {
+                if (a.matches()) { item = a.group(1); price = Double.parseDouble(a.group(2).replace(",", "")); }
+                else if (b.matches()) { item = b.group(2); price = Double.parseDouble(b.group(1).replace(",", "")); }
+                else if (c.matches()) { item = c.group(1); price = Double.parseDouble(c.group(2)); }
+            } catch (NumberFormatException e) { continue; }
+            if (item == null || price <= 0) continue;
+            item = item.replaceAll("^[\\s\\-–—•*·>#0-9.)]+(?=[A-Za-z])", "").replaceAll("(?i)[\\s\\-–—:=@|,(]+$", "")
+                       .replaceAll("(?i)\\b(each|ea|obo|firm|or best offer|for all|for both)\\b", "").trim();
+            if (item.length() < 3 || !item.matches(".*[A-Za-z]{2,}.*") || JUNK.matcher(item).matches()) continue;
+            Tag t = new Tag(); t.box = new RectF(l.getBoundingBox()); t.side = true;
+            Item best = match(item);
+            t.query = best != null ? best.name : item;
+            if (best != null) fill(t, price, best.resale, shortName(best.name));
+            else if (!ebayUrl.isEmpty() && unknownTitles.size() < 18) {
+                t.text = "Checking eBay…"; t.color = Color.parseColor("#4b4560");
+                unknownTitles.add(item); unknownTags.add(t); unknownPrices.add(price);
+            } else { t.text = "? not in Scoutora"; t.color = Color.parseColor("#4b4560"); }
+            out.add(t); inline++;
+        }
+        done(out, out.isEmpty() ? "No prices found. Tap \"See more\" to open the description, then tap the bubble." : null);
         for (int i = 0; i < unknownTitles.size(); i++) {
             final String q = unknownTitles.get(i); final Tag t = unknownTags.get(i); final double price = unknownPrices.get(i);
             pool.execute(() -> {
@@ -294,6 +320,13 @@ public class OverlayService extends Service {
             });
         }
     }
+
+    // "Zelda BOTW - $40", "Pikachu plush $15 each"
+    private static final Pattern ITEM_THEN_PRICE = Pattern.compile("^(.*?[A-Za-z]{2,}.*?)[\\s\\-–—:=@|,(]*\\$\\s?([0-9][0-9,]*(?:\\.[0-9]{1,2})?)\\b.*$");
+    // "$40 Zelda BOTW", "$40 - Zelda"
+    private static final Pattern ITEM_AFTER = Pattern.compile("^\\$\\s?([0-9][0-9,]*(?:\\.[0-9]{1,2})?)\\s*[-–—:=]?\\s*(.*[A-Za-z]{3,}.*)$");
+    // "Zelda BOTW 40$", "Zelda 40 dollars"
+    private static final Pattern ITEM_THEN_DOLLARS = Pattern.compile("(?i)^(.*?[A-Za-z]{2,}.*?)[\\s\\-–—:=]+([0-9]{1,5}(?:\\.[0-9]{1,2})?)\\s?(\\$|dollars|bucks)(\\W.*)?$");
 
     private static final Pattern JUNK = Pattern.compile("(?i).*(\\bago\\b|just listed|listed |\\bmiles?\\b|\\bmi\\b|away|shipping|\\bships?\\b|tax|\\$|delivery|pickup|buy now|make an offer|add to cart|message|send|seller|details|condition|is this still|sponsored|today's picks|·).*");
 
@@ -410,9 +443,14 @@ public class OverlayService extends Service {
             WindowManager.LayoutParams p = params(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
             int h = (int) (28 * d);
-            p.x = Math.max((int) (4 * d), Math.min((int) t.box.left, width - (int) (250 * d)));
-            p.y = (int) t.box.top - h - (int) (2 * d);
-            if (p.y < 0) p.y = (int) t.box.bottom + (int) (2 * d);
+            if (t.side) {
+                p.gravity = Gravity.TOP | Gravity.END; p.x = (int) (4 * d);
+                p.y = (int) (t.box.centerY() - h / 2f);
+            } else {
+                p.x = Math.max((int) (4 * d), Math.min((int) t.box.left, width - (int) (250 * d)));
+                p.y = (int) t.box.top - h - (int) (2 * d);
+                if (p.y < 0) p.y = (int) t.box.bottom + (int) (2 * d);
+            }
             try { wm.addView(tv, p); chipViews.add(tv); } catch (Exception ignored) { }
         }
     }
