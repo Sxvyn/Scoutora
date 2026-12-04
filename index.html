@@ -828,20 +828,28 @@ async function aiIdentify(s){const b=$('#aiBtn');if(b){b.disabled=true;b.textCon
 /* ---------- AUTO SCAN: photo -> identify -> price -> profit (no typing) ---------- */
 const EBAY_CUT=.85; // asking prices run above sold prices; estimate conservatively
 let GMODELS=null;
-async function geminiModels(){if(GMODELS)return GMODELS;const first=[(settings.gmodel||'gemini-flash-latest').trim(),'gemini-flash-latest','gemini-flash-lite-latest'];let found=[];
+async function geminiModels(){if(GMODELS)return GMODELS;let found=[];
  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':settings.gkey}});const j=await r.json();
   found=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/image|tts|audio|live|embed|vision-only/i.test(m.name)).map(m=>m.name.replace(/^models\//,''))
    .sort((a,b)=>(/preview|exp/.test(a)-/preview|exp/.test(b))||b.localeCompare(a,undefined,{numeric:true}))}catch(e){}
- return GMODELS=[...new Set([...first,...found])].slice(0,6)}
-async function gemini(parts){const body=JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}});let last='';
- for(const model of await geminiModels()){for(let attempt=0;attempt<2;attempt++){
+ return GMODELS=found.slice(0,6)}
+async function gemini(parts){let think=true,last='',extended=false;const tried=new Set();
+ // quick models first; only look up the full model list if those fail (saves a round trip on every scan)
+ const queue=[...new Set([(settings.gmodel||'gemini-flash-latest').trim(),'gemini-flash-latest','gemini-flash-lite-latest'])];
+ for(let qi=0;qi<queue.length;qi++){const model=queue[qi];if(tried.has(model))continue;tried.add(model);
+  for(let attempt=0;attempt<2;attempt++){
+  // thinking off: a photo ID doesn't need it and it makes replies several times faster
+  const cfg={responseMimeType:'application/json'};if(think)cfg.thinkingConfig={thinkingBudget:0};
+  const body=JSON.stringify({contents:[{parts}],generationConfig:cfg});
   let r,j;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body});j=await r.json()}catch(e){last='network';break}
-  if(r.ok){const t=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts[0].text;if(t)return JSON.parse(t);last='empty';break}
+  if(r.ok){const t=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.map(x=>x.text||'').join('');if(t)return JSON.parse(t.replace(/^```(json)?|```$/g,'').trim());last='empty';break}
   last=(j.error&&j.error.message)||('AI error '+r.status);
   if(r.status===400&&/API key/i.test(last))throw new Error('Your Gemini key was rejected. Check it in More → Settings.');
-  if([429,500,503].includes(r.status)){const m=$('#amsg');if(m)m.textContent=`Google's AI is busy, trying ${attempt?'another model':'again'}…`;if(!attempt){await new Promise(z=>setTimeout(z,1500));continue}break}
+  if(r.status===400&&think&&/think/i.test(last)){think=false;attempt--;continue} // model doesn't accept the speed setting
+  if([429,500,503].includes(r.status)){const m=$('#amsg');if(m)m.textContent=`Google's AI is busy, trying ${attempt?'another model':'again'}…`;if(!attempt){await new Promise(z=>setTimeout(z,1200));continue}break}
   if(r.status===404)break; // model not available for this key: try the next one
-  throw new Error(last)}}
+  throw new Error(last)}
+  if(qi===queue.length-1&&!extended){extended=true;queue.push(...await geminiModels())}}
  throw new Error(/demand|overload|busy|unavailable|quota|exhaust/i.test(last)?"Google's free AI is overloaded right now. Wait a minute and try again.":last)}
 async function ebay(path,opt){const base=(settings.ebayProxy||'').replace(/\/+$/,'');if(!base)return null;
  const r=await fetch(base+path,{...opt,headers:{'Content-Type':'application/json','X-App-Key':settings.ebayKey||'',...(opt&&opt.headers||{})}});const j=await r.json();if(!r.ok)throw new Error(j.error||('eBay '+r.status));return j}
@@ -861,7 +869,11 @@ async function autoRun(s){const tick=i=>{const d=document.querySelectorAll('.ste
   if(b64&&settings.gkey)tasks.push(gemini([{text:'You help a reseller price items. Look at the photo and reply with JSON only: {"name": the exact product name including edition, set, model, size or colorway when visible (short, how it would be titled on eBay), "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if a barcode is readable else "", "price_tag": the store price on a visible price tag or sticker as a number, else null, "resale_low": typical recent eBay SOLD price in USD for this item in the pictured condition (number), "resale_high": number, "confidence": 0-1}.'},{inline_data:{mime_type:'image/jpeg',data:b64}}]).then(r=>ai=r).catch(e=>{if(!settings.ebayProxy)throw e}));
   if(b64&&settings.ebayProxy)tasks.push(ebay('/image',{method:'POST',body:JSON.stringify({image:b64})}).then(r=>comps=r).catch(()=>{}));
   if(code&&settings.ebayProxy)tasks.push(ebay('/search?gtin='+encodeURIComponent(code)).then(r=>{if(r&&r.items&&r.items.length)comps=r}).catch(()=>{}));
-  await Promise.all(tasks);
+  // whichever finishes first: once eBay has matches, give the AI at most 2.5 more seconds
+  const aiP=tasks[0]&&b64&&settings.gkey?tasks[0]:null;
+  if(aiP&&tasks.length>1){await Promise.all(tasks.slice(1));tick(1);
+   if(!ai&&comps&&comps.items&&comps.items.length)await Promise.race([aiP,new Promise(r=>setTimeout(r,2500))]);else await aiP}
+  else await Promise.all(tasks);
   if(ai){name=ai.name||'';brand=ai.brand||'';cat=CATS_ALL.includes(ai.category)?ai.category:'Other';const bc=String(ai.barcode||'').replace(/\D/g,'');if(bc.length>=8)code=code||bc}
   if(!name&&s.found)name=s.found.name,brand=s.found.brand||'';
   if(!name&&comps&&comps.items&&comps.items[0])name=comps.items[0].title;
@@ -880,7 +892,7 @@ async function autoRun(s){const tick=i=>{const d=document.querySelectorAll('.ste
   else{src='No price found automatically. Check eBay sold.'}
   const p=makeCustom({name,brand,cat,upc:code,cost:tag,est,img:(comps&&comps.items&&comps.items[0]&&comps.items[0].img)||'',src});
   p.comps=comps&&comps.items?comps.items.slice(0,12):null;p.stats=st;p.aiConf=ai&&ai.confidence;CUSTOM[p.id]=p;saveCustom();
-  tick(3);if(!live())return;await new Promise(r=>setTimeout(r,250));stack.pop();go('result',{pid:p.id,photo:s.photo,cost:tag,fresh:true})}
+  tick(3);if(!live())return;stack.pop();go('result',{pid:p.id,photo:s.photo,cost:tag,fresh:true})}
  catch(e){if(!live())return;const m=$('#amsg');if(m)m.textContent=String(e.message||e).slice(0,140);toast('Could not finish automatically');setTimeout(()=>{if(live()){stack.pop();go(s.code?'lookup':'identify',{photo:s.photo,code:s.code,msg:String(e.message||e).slice(0,140)})}},1800)}}
 const compsCard=p=>p.comps&&p.comps.length?`<div class="card" style="margin-top:10px"><div class="row"><b class="sp">eBay listings right now</b>${p.stats?`<span class="small mute">${p.stats.n} found</span>`:''}</div>
  ${p.stats?`<div class="hl3" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Low</small><b>${money(p.stats.low)}</b></div><div><small>Typical</small><b>${money(p.stats.med)}</b></div><div><small>High</small><b>${money(p.stats.high)}</b></div></div>`:''}
