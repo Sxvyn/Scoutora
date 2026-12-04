@@ -85,7 +85,8 @@ public class MainActivity extends ComponentActivity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setUserAgentString(s.getUserAgentString() + " ScoutoraApp/1.1");
+        long vc = 0; try { vc = android.os.Build.VERSION.SDK_INT >= 28 ? getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode() : getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception ignored) { }
+        s.setUserAgentString(s.getUserAgentString() + " ScoutoraApp/1.1 build/" + vc);
 
         web.addJavascriptInterface(new Bridge(), "ScoutoraAndroid");
         web.setWebViewClient(new WebViewClient() {

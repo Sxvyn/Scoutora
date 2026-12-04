@@ -45,6 +45,8 @@ button{cursor:pointer;border:0;background:none}
 .calc .op{background:#2a2148;color:var(--vio2)}.calc .eq{background:var(--vio);color:#fff}.calc .fn{color:var(--dim)}.calc .z{grid-column:span 2}
 .cdisp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;text-align:right;margin-top:10px}.cdisp small{display:block;color:var(--dim);min-height:18px;font-size:14px;overflow-wrap:anywhere}.cdisp b{display:block;font-size:40px;line-height:1.15;overflow-wrap:anywhere}
 .pres{display:grid;gap:8px;margin-top:10px}.pres div{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.pres b{font-size:18px}
+#updbar{position:fixed;left:12px;right:12px;bottom:92px;z-index:60;display:none;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:#2a1f55;border:1px solid var(--vio);box-shadow:0 10px 30px #0008}
+#updbar.on{display:flex}#updbar b{display:block}#updbar .btn{width:auto;padding:0 14px;height:40px;flex:none}
 </style>
 </head>
 <body>
@@ -101,6 +103,7 @@ h2{font-size:18px;margin:22px 0 10px}
 
 <div class="app">
   <header class="top" id="top"></header>
+  <div id="updbar" role="status" aria-live="polite"></div>
   <main id="main"><p class="mute">Loading Scoutora…</p></main>
   <nav class="nav" id="nav" aria-label="Main"></nav>
 </div>
@@ -677,6 +680,22 @@ function fillDept(){const s=cur();if(!s||s.v!=='dept')return;const box=$('#dlist
  <p class="small dim" style="margin-top:10px">Profit after ~${settings.fee}% fees and ${money(settings.ship)} shipping. Tap any item for stores, MSRP, trends and listings.</p>`}
 
 
+
+/* ---------- UPDATES: tell the user when a newer app version is out ---------- */
+const BUILD='2026-12-04 17:57';let UPD={web:false,apk:null,checked:0};
+const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
+async function checkUpdate(manual){
+ try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
+ const ab=apkBuild();if(ab){try{const r=await (await fetch('https://api.github.com/repos/Sxvyn/Scoutora/releases/tags/android',{cache:'no-store'})).json();const lb=((r.body||'').match(/Build (\d+)/)||[])[1];UPD.apk=lb&&+lb>+ab?+lb:null}catch(e){}}
+ UPD.checked=Date.now();showUpd();
+ if(manual)toast(UPD.web||UPD.apk?'Update available':'You have the newest version');if(cur().v==='more')render()}
+function showUpd(){const b=$('#updbar');if(!b)return;if(sessionStorage.getItem('updHide')===String(UPD.web||UPD.apk)){b.classList.remove('on');return}
+ if(UPD.web){b.innerHTML=`${I('bolt','width="22" height="22" style="color:var(--yel);flex:none"')}<span class="sp"><b>New Scoutora update</b><span class="small mute">Tap to get the newest features</span></span><button class="btn pri" data-a="updWeb">Update</button><button class="ib" data-a="updHide" aria-label="Later">✕</button>`;b.classList.add('on')}
+ else if(UPD.apk){b.innerHTML=`${I('bolt','width="22" height="22" style="color:var(--yel);flex:none"')}<span class="sp"><b>New Android app version</b><span class="small mute">Build ${UPD.apk} is ready</span></span><button class="btn pri" data-a="updApk">Get it</button><button class="ib" data-a="updHide" aria-label="Later">✕</button>`;b.classList.add('on')}
+ else b.classList.remove('on')}
+async function doWebUpdate(){toast('Updating…');try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()}
+setTimeout(()=>checkUpdate(false),4000);setInterval(()=>checkUpdate(false),30*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-UPD.checked>10*60*1000)checkUpdate(false)});
 /* ---------- CALCULATOR: basic, percent, flip ---------- */
 const CS={expr:'',out:'0',hist:''};
 const fmtN=v=>{if(!isFinite(v))return 'Error';const r=Math.round(v*1e10)/1e10;return Math.abs(r)>=1e12?r.toExponential(6):r.toLocaleString('en-US',{maximumFractionDigits:10})};
@@ -1068,6 +1087,7 @@ V.more=()=>{header();return `<h1>More</h1><div class="stack">
  <button class="opt" data-a="backup">${I('copy')}Back Up &amp; Restore<span class="sp"></span>${I('chev')}</button>
  ${inApp?'':`<a class="opt pri" href="${APK}" style="text-decoration:none">${I('plus')}<span>Download Android app (APK)<br><span class="small" style="font-weight:500;opacity:.85">Free · open the file and tap Install</span></span><span class="sp"></span>${I('chev')}</a>`}
  ${isInstalled()?'':`<button class="opt" data-a="install">${I('home')}Or add to home screen<span class="sp"></span>${I('chev')}</button>`}
+ <button class="opt" data-a="updCheck">${I('bolt')}<span>Check for updates<br><span class="small" style="font-weight:500;color:var(--dim)">Version ${BUILD}${apkBuild()?' · Android build '+apkBuild():''}${UPD.web||UPD.apk?' · <span class="g">update ready</span>':''}</span></span><span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="settings">${I('gear')}Settings<span class="sp"></span><span class="mute small">${settings.fee}% · ${money(settings.ship)}</span>${I('chev')}</button>
  <div class="opt">${I('glass')}<span>Meta Glasses<br><span class="small dim" style="font-weight:500">Not connected · coming later</span></span></div>
  <button class="opt" data-a="reset" style="color:var(--red)">${I('trash')}Reset to example data<span class="sp"></span></button></div>
@@ -1373,6 +1393,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'calc':return go('calc',{t:'basic'});
  case 'calcTab':s.t=t.dataset.v;return render();
  case 'ck':return calcKey(t.dataset.v);
+ case 'updWeb':return doWebUpdate();
+ case 'updHide':sessionStorage.setItem('updHide',String(UPD.web||UPD.apk));return showUpd();
+ case 'updCheck':return checkUpdate(true);
+ case 'updApk':return sheet(`<b style="font-size:18px">Update the Android app</b><ol class="small" style="padding-left:18px;margin:10px 0"><li><b>Back up first</b> (More → Back Up &amp; Restore).</li><li>Uninstall Scoutora.</li><li>Download and install the new version.</li><li>Restore your backup and re-enter your settings.</li></ol><p class="small dim">Until the app has a permanent signing key, Android needs the uninstall step.</p><div class="stack"><button class="btn out" data-x data-a="backup">${I('copy')}Back up now</button><a class="btn pri" href="${APK}" style="text-decoration:none">${I('plus')}Download new version</a></div>`);
  case 'superGo':return go('super',{q:t.dataset.v});
  case 'stTrendRefresh':return fillStoreTrends(true);
  case 'ssOpen':{const q=s.q.trim(),r=s.web,a=s.ai;if(!r)return;const st=compStats(r.items);const p=makeCustom({name:(a&&a.name)||q,brand:a&&a.brand,cat:a&&CATS_ALL.includes(a.category)?a.category:'Other',msrp:a&&+a.msrp||0,cost:a&&+a.msrp||0,est:st?st.est:0,img:(r.items.find(x=>x.img)||{}).img||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:a&&+a.msrp||0})}
