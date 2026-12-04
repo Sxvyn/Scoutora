@@ -289,7 +289,7 @@ public class OverlayService extends Service {
         }
     }
 
-    private static final Pattern JUNK = Pattern.compile("(?i).*(\\bago\\b|just listed|listed |\\bmiles?\\b|\\bmi\\b|away|shipping|message|send|seller|details|condition|is this still|sponsored|today's picks|·).*");
+    private static final Pattern JUNK = Pattern.compile("(?i).*(\\bago\\b|just listed|listed |\\bmiles?\\b|\\bmi\\b|away|shipping|\\bships?\\b|tax|\\$|delivery|pickup|buy now|make an offer|add to cart|message|send|seller|details|condition|is this still|sponsored|today's picks|·).*");
 
     private boolean titleLike(String t) {
         t = t.trim();
@@ -309,9 +309,11 @@ public class OverlayService extends Service {
             if (down > 0 && down <= maxGap && down < bestBelow && titleLike(l.getText())) { bestBelow = down; below = l; }
             if (up >= -pb.height() / 2 && b.top < pb.top && up <= maxGap * 2 && titleLike(l.getText())) above.add(l);
         }
-        if (below != null) return below.getText().trim();
-        if (above.isEmpty()) return "";
         above.sort((x, y) -> y.getBoundingBox().top - x.getBoundingBox().top);   // nearest first
+        // a title right on top of the price means a listing page: use it even if there's text underneath
+        boolean tightAbove = !above.isEmpty() && pb.top - above.get(0).getBoundingBox().bottom <= pb.height() * 1.5;
+        if (below != null && !tightAbove) return below.getText().trim();
+        if (above.isEmpty()) return "";
         StringBuilder t = new StringBuilder(above.get(0).getText().trim());
         Rect last = above.get(0).getBoundingBox();
         for (int i = 1; i < above.size() && i < 3; i++) {
@@ -342,7 +344,15 @@ public class OverlayService extends Service {
         return bestScore >= 0.6 ? best : null;
     }
 
-    private double ebayEstimate(String q) {
+    private double ebayEstimate(String title) {
+        String clean = title.replaceAll("(\\.\\.\\.|…)$", "").replaceAll("[^A-Za-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
+        String[] w = clean.split(" ");
+        double r = ebaySearch(String.join(" ", java.util.Arrays.copyOf(w, Math.min(w.length, 9))));
+        if (r == 0 && w.length > 5) r = ebaySearch(String.join(" ", java.util.Arrays.copyOf(w, 5)));
+        return r;
+    }
+
+    private double ebaySearch(String q) {
         try {
             URL u = new URL(ebayUrl + "/search?q=" + URLEncoder.encode(q, "UTF-8"));
             HttpURLConnection c = (HttpURLConnection) u.openConnection();
