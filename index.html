@@ -829,20 +829,21 @@ async function aiIdentify(s){const b=$('#aiBtn');if(b){b.disabled=true;b.textCon
 /* ---------- AUTO SCAN: photo -> identify -> price -> profit (no typing) ---------- */
 const EBAY_CUT=.85; // asking prices run above sold prices; estimate conservatively
 let GMODELS=null;
+const tfetch=(u,o={},ms=15000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{...o,signal:c.signal}).catch(e=>{throw new Error(e.name==='AbortError'?'timed out':'network error')}).finally(()=>clearTimeout(t))};
 async function geminiModels(){if(GMODELS)return GMODELS;let found=[];
- try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':settings.gkey}});const j=await r.json();
+ try{const r=await tfetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':settings.gkey}});const j=await r.json();
   found=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/image|tts|audio|live|embed|vision-only/i.test(m.name)).map(m=>m.name.replace(/^models\//,''))
    .sort((a,b)=>(/preview|exp/.test(a)-/preview|exp/.test(b))||b.localeCompare(a,undefined,{numeric:true}))}catch(e){}
  return GMODELS=found.slice(0,6)}
-async function gemini(parts,fast){let think=true,last='',extended=false;const tried=new Set();
+async function gemini(parts,fast){let think=true,last='',extended=false;const tried=new Set(),t0=Date.now();
  // quick models first; only look up the full model list if those fail (saves a round trip on every scan)
  const queue=[...new Set([...(fast?['gemini-flash-lite-latest']:[]),(settings.gmodel||'gemini-flash-latest').trim(),'gemini-flash-latest','gemini-flash-lite-latest'])];
- for(let qi=0;qi<queue.length;qi++){const model=queue[qi];if(tried.has(model))continue;tried.add(model);
+ for(let qi=0;qi<queue.length;qi++){const model=queue[qi];if(tried.has(model))continue;tried.add(model);if(Date.now()-t0>25000){last=last||'timed out';break}
   for(let attempt=0;attempt<2;attempt++){
   // thinking off: a photo ID doesn't need it and it makes replies several times faster
   const cfg={responseMimeType:'application/json'};if(think)cfg.thinkingConfig={thinkingBudget:0};
   const body=JSON.stringify({contents:[{parts}],generationConfig:cfg});
-  let r,j;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body});j=await r.json()}catch(e){last='network';break}
+  let r,j;try{r=await tfetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body},12000);j=await r.json()}catch(e){last=e.message||'network error';const m=$('#amsg');if(m)m.textContent='AI was slow, trying another model…';break}
   if(r.ok){const t=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.map(x=>x.text||'').join('');if(t)return JSON.parse(t.replace(/^```(json)?|```$/g,'').trim());last='empty';break}
   last=(j.error&&j.error.message)||('AI error '+r.status);
   if(r.status===400&&/API key/i.test(last))throw new Error('Your Gemini key was rejected. Check it in More → Settings.');
@@ -853,7 +854,7 @@ async function gemini(parts,fast){let think=true,last='',extended=false;const tr
   if(qi===queue.length-1&&!extended){extended=true;queue.push(...await geminiModels())}}
  throw new Error(/demand|overload|busy|unavailable|quota|exhaust/i.test(last)?"Google's free AI is overloaded right now. Wait a minute and try again.":last)}
 async function ebay(path,opt){const base=(settings.ebayProxy||'').replace(/\/+$/,'');if(!base)return null;
- const r=await fetch(base+path,{...opt,headers:{'Content-Type':'application/json','X-App-Key':settings.ebayKey||'',...(opt&&opt.headers||{})}});const j=await r.json();if(!r.ok)throw new Error(j.error||('eBay '+r.status));return j}
+ const r=await tfetch(base+path,{...opt,headers:{'Content-Type':'application/json','X-App-Key':settings.ebayKey||'',...(opt&&opt.headers||{})}},12000);const j=await r.json();if(!r.ok)throw new Error(j.error||('eBay '+r.status));return j}
 function compStats(items){const ps=items.map(i=>i.price+(i.ship||0)).filter(v=>v>0).sort((a,b)=>a-b);if(!ps.length)return null;
  const lo=Math.floor(ps.length*.1),hi=Math.ceil(ps.length*.9),core=ps.slice(lo,Math.max(hi,lo+1));const med=core[Math.floor(core.length/2)];
  return{n:ps.length,low:core[0],med,high:core[core.length-1],est:+(med*EBAY_CUT).toFixed(2)}}
@@ -876,7 +877,7 @@ async function autoRun(s){const tick=i=>{const d=document.querySelectorAll('.ste
   if(code&&settings.ebayProxy)tasks.push(ebay('/search?gtin='+encodeURIComponent(code)).then(r=>{if(r&&r.items&&r.items.length)comps=r}).catch(()=>{}));
   // whichever finishes first: once eBay has matches, give the AI at most 1.5 more seconds
   const aiP=tasks[0]&&b64&&settings.gkey?tasks[0]:null;
-  if(aiP&&tasks.length>1){await Promise.all(tasks.slice(1));tick(1);
+  if(aiP&&tasks.length>1){await Promise.all(tasks.slice(1));{const m=$('#amsg');if(comps&&comps.items&&comps.items.length)tick(1);else if(m)m.textContent=ebErr?'eBay: '+ebErr+' · asking the AI…':'No visual match on eBay, asking the AI…'}
    if(!ai&&comps&&comps.items&&comps.items.length)await Promise.race([aiP,new Promise(r=>setTimeout(r,1500))]);else await aiP}
   else await Promise.all(tasks);
   if(ai){name=ai.name||'';brand=ai.brand||'';cat=CATS_ALL.includes(ai.category)?ai.category:'Other';const bc=String(ai.barcode||'').replace(/\D/g,'');if(bc.length>=8)code=code||bc}
