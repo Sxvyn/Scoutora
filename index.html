@@ -646,7 +646,7 @@ const STORE_DEPTS={target:['toys','squishy','lego','cards','collectibles','elect
 const STORE_FACTOR={ross:.55,tjmaxx:.65,marshalls:.65,burlington:.6,homegoods:.65,walmart:.95};
 const deptPrice=(sid,did,r)=>sid==='dollartree'||did==='dollar'?(r>1.25&&r<=7?r:1.25):did==='fivebelow'?r:sid==='fivebelow'?Math.min(15,r):+(r*(STORE_FACTOR[sid]||1)).toFixed(2);
 async function ebayCached(q){const k=q.toLowerCase();if(WEBC[k])return WEBC[k];const c=ssGet('e:'+k,6);if(c){WEBC[k]=c;return c}
- const r=await ebay('/search?q='+encodeURIComponent(q+' new'));WEBC[k]=r;if(r)ssSet('e:'+k,{total:r.total,items:r.items.slice(0,20)});return r}
+ const r=await ebay('/search?cond=new&q='+encodeURIComponent(q));WEBC[k]=r;if(r)ssSet('e:'+k,{total:r.total,items:r.items.slice(0,20)});return r}
 V.dept=s=>{const R=RET[s.sid],D=DEPTS[s.did];header(D.n+' at '+R.n);if(!s.started){s.started=true;s.rows=D.i.map(([n,r])=>mkRow(s,n,r));deptRun(s)}
  return `<p class="sub" style="margin-top:8px">Top sellers and resale favorites in ${esc(D.n.toLowerCase())} at ${esc(R.n)}, with live eBay prices. Store prices are estimates, so check the tag.</p>
  <p class="small dim" id="dpop" style="margin:-4px 0 10px">${s.popMsg?esc(s.popMsg):settings.gkey?'Finding what\'s popular at '+esc(R.n)+' right now…':'Add your Gemini key in Settings to add what\'s popular at '+esc(R.n)+' right now.'}</p>
@@ -1116,11 +1116,33 @@ const ebayBase=()=>{let u=String(settings.ebayProxy||'').trim();if(!u)return '';
 async function ebay(path,opt){const base=ebayBase();if(!base)return null;
  const r=await tfetch(base+path,{...opt,headers:{'Content-Type':'application/json','X-App-Key':String(settings.ebayKey||'').trim(),...(opt&&opt.headers||{})}},12000);const txt=await r.text();let j;
  try{j=JSON.parse(txt)}catch(e){throw new Error(r.status===404?'worker address not found. Check the eBay server address in Settings':'the eBay server sent a page instead of data ('+r.status+'). Check the address in Settings')}
- if(!r.ok)throw new Error(j.error||('eBay '+r.status));return j}
+ if(!r.ok)throw new Error(j.error||('eBay '+r.status));
+ if(j&&Array.isArray(j.items)&&/^\/(search|image)/.test(path)){const q=path.startsWith('/search')&&!/[?&]gtin=/.test(path)?decodeURIComponent(((path.match(/[?&]q=([^&]*)/)||[])[1]||'').replace(/\+/g,' ')):'';j.raw=j.items.length;j.items=cleanComps(q,j.items)}
+ return j}
 function bestTitle(items){const tk=t=>[...new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^(new|sealed|nib|nwt|brand|free|shipping|fast|lot|of|the|and|for|with|w)$/.test(w)))];
  const top=items.slice(0,10),freq={};top.forEach(i=>tk(i.title).forEach(w=>freq[w]=(freq[w]||0)+1));
  let best=top[0].title,bs=-1;for(const i of top.slice(0,6)){const w=tk(i.title);const sc=w.reduce((a,x)=>a+(freq[x]>1?freq[x]:0),0)/Math.sqrt(w.length||1);if(sc>bs){bs=sc;best=i.title}}
  return best.replace(/\b(new|sealed|brand new|nib|nwt|free shipping|fast shipping)\b/ig,'').replace(/[!*]+/g,'').replace(/\s{2,}/g,' ').trim().slice(0,90)}
+
+/* ---------- eBay accuracy: keep only listings that are really the same item ---------- */
+const JUNK_RE=/\b(lots?|bundle|bulk|wholesale|empty box|box only|case only|no cards|no console|for parts|parts only|broken|not working|untested|as is|replica|inspired|dupe|custom|sticker|decal|poster|keychain|proxy|digital code|code only|read description|damaged|repack|mystery|pick (?:one|your)|you pick|choose|lot of|\d+\s*x\s+lot|empty)\b/i;
+const QSTOP=new Set('new the and for with in of a an sealed brand nib nwt nwb authentic genuine official edition set box size'.split(' '));
+const SYN=[[/\betb\b/g,'elite trainer box'],[/\bsz\b/g,'size'],[/\bwmns\b/g,'womens'],[/\bw\/\s*/g,'with '],[/\bps5\b/g,'ps5 playstation 5'],[/\bpokemon tcg\b/g,'pokemon'],[/\bpokémon\b/g,'pokemon']];
+const norm=t=>{let x=' '+String(t).toLowerCase().replace(/(\d)(oz|ml|fl|in|gb|tb|mm|pc|pk|ct)\b/g,'$1 $2')+' ';for(const[r,v]of SYN)x=x.replace(r,v);return x};
+// words that make a listing a different version than you searched for
+const VARIANT=['pokemon center','gs','td','ps','grade school','toddler','kids','youth','preschool','womens','women','japanese','korean','chinese','graded','psa','bgs','cgc','signed','autographed','used','pre-owned','preowned','refurbished','case','display','mini','jumbo','sample','tester','travel size','unboxed'];
+const qTokens=q=>[...new Set(norm(q).replace(/[^a-z0-9.\s-]/g,' ').split(/[\s-]+/).filter(w=>w.length>1&&!QSTOP.has(w)&&!w.startsWith('-')))];
+function relevant(q,title){const T=' '+norm(title).replace(/[^a-z0-9.\s]/g,' ').replace(/\s+/g,' ')+' ',Q=qTokens(q);if(!Q.length)return true;const NQ=' '+norm(q).replace(/[^a-z0-9.\s]/g,' ').replace(/\s+/g,' ')+' ';
+ for(const v of VARIANT)if(T.includes(' '+v+' ')&&!NQ.includes(' '+v+' '))return false;
+ let hit=0;for(const w of Q){const has=T.includes(' '+w+' ')||T.includes(' '+w.replace(/s$/,'')+' ')||(w.length>4&&T.includes(w));if(has)hit++;else if(/\d/.test(w))return false} // model numbers, sizes and years must match
+ return hit/Q.length>=(Q.length<=2?1:.6)}
+function cleanComps(q,items){let L=items.filter(i=>i&&+i.price>0);const all=L;
+ const qj=JUNK_RE.test(q||'');let A=L.filter(i=>qj||!JUNK_RE.test(i.title||''));if(A.length>=3)L=A;
+ if(q){const B=L.filter(i=>relevant(q,i.title));if(B.length)L=B}
+ // drop accessories and outliers far from the typical price
+ const ps=L.map(i=>i.price+(i.ship||0)).sort((a,b)=>a-b),m=ps[Math.floor(ps.length/2)];
+ if(m){const C=L.filter(i=>{const v=i.price+(i.ship||0);return v>=m*.35&&v<=m*3});if(C.length>=3)L=C}
+ return L.length?L:all}
 function compStats(items){const ps=items.map(i=>i.price+(i.ship||0)).filter(v=>v>0).sort((a,b)=>a-b);if(!ps.length)return null;
  const lo=Math.floor(ps.length*.1),hi=Math.ceil(ps.length*.9),core=ps.slice(lo,Math.max(hi,lo+1));const med=core[Math.floor(core.length/2)];
  return{n:ps.length,low:core[0],med,high:core[core.length-1],est:+(med*EBAY_CUT).toFixed(2)}}

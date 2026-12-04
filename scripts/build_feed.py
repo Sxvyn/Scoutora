@@ -92,6 +92,41 @@ def ebay_token():
               f"spaces: {cid != cid.strip() or sec != sec.strip()}")
         raise
 
+
+# ---- keep only listings that are really the same item (same rules as the app) ----
+import re
+JUNK = re.compile(r"\b(lots?|bundle|bulk|wholesale|empty box|box only|case only|no cards|no console|for parts|parts only|broken|not working|untested|as is|replica|inspired|dupe|custom|sticker|decal|poster|keychain|proxy|digital code|code only|read description|damaged|repack|mystery|pick (?:one|your)|you pick|choose|lot of|empty)\b", re.I)
+QSTOP = set("new the and for with in of a an sealed brand nib nwt nwb authentic genuine official edition set box size".split())
+SYN = [(r"\betb\b", "elite trainer box"), (r"\bsz\b", "size"), (r"\bwmns\b", "womens"), (r"\bpokemon tcg\b", "pokemon"), ("pokémon", "pokemon")]
+VARIANT = ["pokemon center", "gs", "td", "ps", "grade school", "toddler", "kids", "youth", "preschool", "womens", "women", "japanese", "korean", "chinese", "graded", "psa", "bgs", "cgc", "signed", "autographed", "used", "pre-owned", "preowned", "refurbished", "case", "display", "mini", "jumbo", "sample", "tester", "travel size", "unboxed"]
+
+def _norm(t):
+    x = " " + re.sub(r"(\d)(oz|ml|fl|in|gb|tb|mm|pc|pk|ct)\b", r"\1 \2", str(t).lower()) + " "
+    for a, b in SYN: x = re.sub(a, b, x)
+    return " " + re.sub(r"\s+", " ", re.sub(r"[^a-z0-9.\s]", " ", x)).strip() + " "
+
+def _relevant(q, title):
+    T, NQ = _norm(title), _norm(q)
+    Q = [w for w in dict.fromkeys(NQ.split()) if len(w) > 1 and w not in QSTOP and not w.startswith("-")]
+    if not Q: return True
+    for v in VARIANT:
+        if f" {v} " in T and f" {v} " not in NQ: return False
+    hit = 0
+    for w in Q:
+        if f" {w} " in T or f" {w.rstrip('s')} " in T or (len(w) > 4 and w in T): hit += 1
+        elif re.search(r"\d", w): return False
+    return hit / len(Q) >= (1 if len(Q) <= 2 else .6)
+
+def clean_comps(q, items):
+    q = re.sub(r"\s-\S+", "", q or "")
+    L = items
+    A = [i for i in L if JUNK.search(q) or not JUNK.search(i.get("title", ""))]
+    if len(A) >= 3: L = A
+    if q:
+        B = [i for i in L if _relevant(q, i.get("title", ""))]
+        if B: L = B
+    return L or items
+
 SOLD_CHECK = 4   # listings per item to read sold counts from (eBay allows 5,000 calls a day)
 _TOKEN = {"t": ""}
 
@@ -110,7 +145,7 @@ def ebay_prices(now):
     stamp = now.strftime("%Y-%m-%dT%H:%M")
     out = []
     for w in watch:
-        p = {"limit": "50", "filter": "buyingOptions:{FIXED_PRICE},priceCurrency:USD,conditionIds:{1000}"}
+        p = {"limit": "100", "filter": "buyingOptions:{FIXED_PRICE},priceCurrency:USD,conditionIds:{1000|1500}", "fieldgroups": "MATCHING_ITEMS,CATEGORY_REFINEMENTS"}
         if w.get("gtin"): p["gtin"] = w["gtin"]
         else:
             q = w["q"]
@@ -120,8 +155,15 @@ def ebay_prices(now):
         try: data = eget("/buy/browse/v1/item_summary/search?" + urllib.parse.urlencode(p))
         except Exception as e:
             print("eBay fail", w["id"], e); continue
+        sums = data.get("itemSummaries", []) or []
+        dom = (data.get("refinement") or {}).get("dominantCategoryId")
+        if dom:
+            ind = [i for i in sums if any(c.get("categoryId") == dom for c in i.get("categories") or [])]
+            if len(ind) >= 3: sums = ind
+        sums = clean_comps(w.get("q", "") if not w.get("gtin") else "", [i for i in sums if i.get("price")])
+        data["itemSummaries"] = sums
         ps = sorted(float(i["price"]["value"]) + float(((i.get("shippingOptions") or [{}])[0].get("shippingCost") or {}).get("value", 0) or 0)
-                    for i in data.get("itemSummaries", []) if i.get("price"))
+                    for i in sums)
         if len(ps) < 3: continue
         core = ps[int(len(ps) * .1): max(int(len(ps) * .9), int(len(ps) * .1) + 1)]
         med = core[len(core) // 2]

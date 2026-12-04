@@ -64,7 +64,9 @@ export default {
 
     let r;
     if (url.pathname === "/search") {
-      const p = new URLSearchParams({ limit: "40", filter: "buyingOptions:{FIXED_PRICE},priceCurrency:USD" });
+      const cond = url.searchParams.get("cond");
+      const f = "buyingOptions:{FIXED_PRICE},priceCurrency:USD" + (cond === "new" ? ",conditionIds:{1000|1500}" : cond === "used" ? ",conditionIds:{2000|2500|3000|4000|5000}" : "");
+      const p = new URLSearchParams({ limit: "100", filter: f, fieldgroups: "MATCHING_ITEMS,CATEGORY_REFINEMENTS", auto_correct: "KEYWORD" });
       const gtin = (url.searchParams.get("gtin") || "").replace(/\D/g, "");
       if (gtin) p.set("gtin", gtin); else p.set("q", (url.searchParams.get("q") || "").slice(0, 100));
       r = await fetch(`${EBAY}/buy/browse/v1/item_summary/search?${p}`, { headers });
@@ -77,7 +79,11 @@ export default {
     }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) return json({ error: (data.errors && data.errors[0] && data.errors[0].message) || "eBay error " + r.status }, r.status);
-    const items = (data.itemSummaries || []).map(i => ({
+    // keep listings from the category most results fall in (drops cases, cables, posters and other look-alikes)
+    let summaries = data.itemSummaries || [];
+    const dom = data.refinement && data.refinement.dominantCategoryId;
+    if (dom) { const inDom = summaries.filter(i => (i.categories || []).some(c => c.categoryId === dom) || i.leafCategoryIds && i.leafCategoryIds.includes(dom)); if (inDom.length >= 3) summaries = inDom; }
+    const items = summaries.map(i => ({
       title: i.title,
       price: Number(i.price && i.price.value) || 0,
       ship: Number(i.shippingOptions && i.shippingOptions[0] && i.shippingOptions[0].shippingCost && i.shippingOptions[0].shippingCost.value) || 0,
