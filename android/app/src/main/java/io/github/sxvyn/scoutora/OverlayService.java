@@ -249,7 +249,7 @@ public class OverlayService extends Service {
             Bitmap shot = grab();
             if (shot == null) { done(Collections.emptyList(), "Couldn't read the screen. Try again."); return; }
             recognizer.process(InputImage.fromBitmap(shot, 0))
-                    .addOnSuccessListener(text -> pool.execute(() -> analyze(text)))
+                    .addOnSuccessListener(text -> pool.execute(() -> analyze(text, shot)))
                     .addOnFailureListener(e -> done(Collections.emptyList(), "Text reading failed. Try again."));
         }, 250);
     }
@@ -266,7 +266,7 @@ public class OverlayService extends Service {
         }
     }
 
-    private void analyze(Text text) {
+    private void analyze(Text text, Bitmap shot) {
         List<Text.Line> lines = new ArrayList<>();
         for (Text.TextBlock b : text.getTextBlocks()) for (Text.Line l : b.getLines()) if (l.getBoundingBox() != null) lines.add(l);
         List<Tag> out = new ArrayList<>();
@@ -291,7 +291,7 @@ public class OverlayService extends Service {
             } else { t.text = "? not in Scoutora"; t.color = Color.parseColor("#4b4560"); }
             out.add(t);
         }
-        final boolean deep = !gKey.isEmpty() && mainCount <= 1 && hasDescription(lines);
+        final boolean deep = !gKey.isEmpty() && (mainCount == 1 || (mainCount == 0 && hasDescription(lines)));
         // bulk lots: description lines like "Zelda BOTW - $40" or "$15 Pikachu plush"
         int inline = 0;
         for (Text.Line l : lines) {
@@ -321,8 +321,8 @@ public class OverlayService extends Service {
         done(out, out.isEmpty() && !deep ? "No prices found. Tap \"See more\" to open the description, then tap the bubble." : null);
         if (deep) {
             final String t0 = mainTitle, scr = screenText(lines); final double ask = mainPrice;
-            main.post(() -> showPanel(null, "Reading the description…", 0));
-            pool.execute(() -> breakdown(t0, ask, scr));
+            main.post(() -> showPanel(null, "Reading the photo, title and description…", 0));
+            pool.execute(() -> breakdown(t0, ask, scr, shot));
         }
         for (int i = 0; i < unknownTitles.size(); i++) {
             final String q = unknownTitles.get(i); final Tag t = unknownTags.get(i); final double price = unknownPrices.get(i);
@@ -467,13 +467,23 @@ public class OverlayService extends Service {
         return sb.toString();
     }
 
-    private void breakdown(String title, double asking, String screen) {
-        String prompt = "Text read from a Facebook Marketplace listing on a phone screen. Listing title: \"" + title + "\". Asking price: $" + Math.round(asking)
-                + ". Ignore app buttons, seller name, location, ratings and text from other listings.\n"
+    private void breakdown(String title, double asking, String screen, Bitmap shot) {
+        String prompt = "The image is a screenshot of a Facebook Marketplace listing, and below is the text read from it. Listing title: \"" + title + "\". Asking price: " + (asking > 0 ? "$" + Math.round(asking) : "unknown")
+                + ". Work out what is actually being sold using all three: the listing photo (look closely at brands, model names, logos, boxes, labels and visible parts), the title, and the description. "
+                + "If the photo shows something the text doesn't mention, include it. Ignore app buttons, seller name, location, ratings and other listings.\n"
                 + "Reply with JSON only: {\"items\":[{\"name\": a short eBay search query for one sellable item or component, e.g. \"RTX 3070 Founders Edition\", \"Ryzen 7 5800X\", \"32GB DDR4 3200 RAM 2x16GB\", \"1TB NVMe SSD\", \"750W 80+ Gold power supply\", \"qty\": number, \"price\": the price the description gives for this item, or null}], "
-                + "\"condition\": short phrase or \"\", \"notes\": [up to 4 short facts that change the value, e.g. \"does not power on\", \"missing charger\", \"cracked screen\", \"sealed\"]}.\n"
+                + "\"condition\": short phrase or \"\", \"notes\": [up to 4 short facts that change the value, from the photo or text (e.g. \"photo shows RTX 3080, not 3070 as titled\", \"box included\"), also e.g. \"does not power on\", \"missing charger\", \"cracked screen\", \"sealed\"]}.\n"
                 + "For a built PC or bundle, list each part that has resale value separately (GPU, CPU, motherboard, RAM, storage, power supply, case, cooler, monitor, accessories). For a lot, list each item. For a single item, list just that item with its exact model. At most 12 items.\n\nScreen text:\n" + screen;
-        JSONObject r = geminiJson(prompt);
+        String img = null;
+        try {
+            Bitmap small = shot;
+            int mx = Math.max(shot.getWidth(), shot.getHeight());
+            if (mx > 1024) { float k = 1024f / mx; small = Bitmap.createScaledBitmap(shot, Math.round(shot.getWidth() * k), Math.round(shot.getHeight() * k), true); }
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            small.compress(Bitmap.CompressFormat.JPEG, 75, bo);
+            img = android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (Exception ignored) { }
+        JSONObject r = geminiJson(prompt, img);
         if (r == null) { main.post(() -> showPanel(null, "Couldn't read the description. The AI may be busy, or check your Gemini key in Settings.", 0)); return; }
         Breakdown b = new Breakdown(); b.title = title; b.asking = asking; b.condition = r.optString("condition", "");
         JSONArray notes = r.optJSONArray("notes");
@@ -501,7 +511,7 @@ public class OverlayService extends Service {
         main.post(() -> showPanel(b, null, 0));
     }
 
-    private JSONObject geminiJson(String prompt) {
+    private JSONObject geminiJson(String prompt, String imgB64) {
         List<String> models = new ArrayList<>();
         for (String m : new String[]{"gemini-flash-lite-latest", gModel, "gemini-flash-latest"}) if (m != null && !m.isEmpty() && !models.contains(m)) models.add(m);
         for (String m : models) {
@@ -510,7 +520,7 @@ public class OverlayService extends Service {
                     JSONObject cfg = new JSONObject().put("responseMimeType", "application/json");
                     if (think == 1) cfg.put("thinkingConfig", new JSONObject().put("thinkingBudget", 0));
                     JSONObject body = new JSONObject()
-                            .put("contents", new JSONArray().put(new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", prompt)))))
+                            .put("contents", new JSONArray().put(new JSONObject().put("parts", partsFor(prompt, imgB64))))
                             .put("generationConfig", cfg);
                     HttpURLConnection c = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/" + URLEncoder.encode(m, "UTF-8") + ":generateContent").openConnection();
                     c.setRequestMethod("POST"); c.setDoOutput(true); c.setConnectTimeout(8000); c.setReadTimeout(20000);
@@ -529,6 +539,12 @@ public class OverlayService extends Service {
             }
         }
         return null;
+    }
+
+    private static JSONArray partsFor(String prompt, String imgB64) throws org.json.JSONException {
+        JSONArray a = new JSONArray();
+        if (imgB64 != null) a.put(new JSONObject().put("inline_data", new JSONObject().put("mime_type", "image/jpeg").put("data", imgB64)));
+        return a.put(new JSONObject().put("text", prompt));
     }
 
     private static String readAll(InputStream in) throws java.io.IOException {
