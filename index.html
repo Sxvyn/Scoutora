@@ -868,11 +868,11 @@ async function autoRun(s){const tick=i=>{const d=document.querySelectorAll('.ste
  const live=()=>cur()===s;
  try{let ai=null,comps=null,name='',brand='',cat='Other',code=s.code||'';
   const b64=s.photo?s.photo.split(',')[1]:null;
-  const tasks=[];
+  const tasks=[];let aiErr='',ebErr='';
   const ePrompt='Identify the product in this photo for an eBay search. Reply with JSON only: {"name": exact product name with edition, set, model, size or colorway when visible, short like an eBay title, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if readable else "", "price_tag": price on a visible store tag or sticker as a number, else null, "confidence": 0-1}.';
   const fast=!!settings.ebayProxy;
-  if(b64&&settings.gkey)tasks.push(gemini([{text:fast?ePrompt:'You help a reseller price items. Look at the photo and reply with JSON only: {"name": the exact product name including edition, set, model, size or colorway when visible (short, how it would be titled on eBay), "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if a barcode is readable else "", "price_tag": the store price on a visible price tag or sticker as a number, else null, "resale_low": typical recent eBay SOLD price in USD for this item in the pictured condition (number), "resale_high": number, "confidence": 0-1}.'},{inline_data:{mime_type:'image/jpeg',data:b64}}],fast).then(r=>ai=r).catch(e=>{if(!settings.ebayProxy)throw e}));
-  if(b64&&settings.ebayProxy)tasks.push(ebay('/image',{method:'POST',body:JSON.stringify({image:b64})}).then(r=>{comps=r;if(r&&r.items&&r.items.length)tick(0)}).catch(()=>{}));
+  if(b64&&settings.gkey)tasks.push(gemini([{text:fast?ePrompt:'You help a reseller price items. Look at the photo and reply with JSON only: {"name": the exact product name including edition, set, model, size or colorway when visible (short, how it would be titled on eBay), "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "barcode": digits if a barcode is readable else "", "price_tag": the store price on a visible price tag or sticker as a number, else null, "resale_low": typical recent eBay SOLD price in USD for this item in the pictured condition (number), "resale_high": number, "confidence": 0-1}.'},{inline_data:{mime_type:'image/jpeg',data:b64}}],fast).then(r=>ai=r).catch(e=>{aiErr=String(e.message||e);if(!settings.ebayProxy)throw e}));
+  if(b64&&settings.ebayProxy)tasks.push(ebay('/image',{method:'POST',body:JSON.stringify({image:b64})}).then(r=>{comps=r;if(r&&r.items&&r.items.length)tick(0)}).catch(e=>{ebErr=String(e.message||e)}));
   if(code&&settings.ebayProxy)tasks.push(ebay('/search?gtin='+encodeURIComponent(code)).then(r=>{if(r&&r.items&&r.items.length)comps=r}).catch(()=>{}));
   // whichever finishes first: once eBay has matches, give the AI at most 1.5 more seconds
   const aiP=tasks[0]&&b64&&settings.gkey?tasks[0]:null;
@@ -882,7 +882,12 @@ async function autoRun(s){const tick=i=>{const d=document.querySelectorAll('.ste
   if(ai){name=ai.name||'';brand=ai.brand||'';cat=CATS_ALL.includes(ai.category)?ai.category:'Other';const bc=String(ai.barcode||'').replace(/\D/g,'');if(bc.length>=8)code=code||bc}
   if(!name&&s.found)name=s.found.name,brand=s.found.brand||'';
   if(!name&&comps&&comps.items&&comps.items[0])name=comps.items[0].title;
-  if(!name)throw new Error('Could not tell what this is. Try a clearer photo of the front or the barcode.');
+  if(!name&&b64&&settings.gkey&&fast){ // the quick model failed: one more try with the full model
+   const m=$('#amsg');if(m)m.textContent='Taking a closer look…';
+   try{ai=await gemini([{text:ePrompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]);aiErr=''}catch(e){aiErr=String(e.message||e)}
+   if(ai&&ai.name){name=ai.name;brand=ai.brand||'';cat=CATS_ALL.includes(ai.category)?ai.category:'Other'}}
+  if(!name){const why=[aiErr&&('AI: '+aiErr),ebErr&&('eBay: '+ebErr),(!settings.gkey&&!ebErr&&!(comps&&comps.items&&comps.items.length))&&'eBay found no visual match'].filter(Boolean).join(' · ');
+   throw new Error('Could not tell what this is.'+(why?' ('+why+')':' Try a clearer photo of the front or the barcode.'))}
   tick(0);if(!live())return;
   // a known product? use Scoutora's own (live) prices
   const known=(code&&PRODUCTS.find(p=>p.upc===code))||strongMatch(name+' '+brand);
@@ -898,7 +903,7 @@ async function autoRun(s){const tick=i=>{const d=document.querySelectorAll('.ste
   const p=makeCustom({name,brand,cat,upc:code,cost:tag,est,img:(comps&&comps.items&&comps.items[0]&&comps.items[0].img)||'',src});
   p.comps=comps&&comps.items?comps.items.slice(0,12):null;p.stats=st;p.aiConf=ai&&ai.confidence;CUSTOM[p.id]=p;saveCustom();
   tick(3);if(!live())return;stack.pop();go('result',{pid:p.id,photo:s.photo,cost:tag,fresh:true})}
- catch(e){if(!live())return;const m=$('#amsg');if(m)m.textContent=String(e.message||e).slice(0,140);toast('Could not finish automatically');setTimeout(()=>{if(live()){stack.pop();go(s.code?'lookup':'identify',{photo:s.photo,code:s.code,msg:String(e.message||e).slice(0,140)})}},1800)}}
+ catch(e){if(!live())return;const m=$('#amsg');if(m)m.textContent=String(e.message||e).slice(0,260);toast('Could not finish automatically');setTimeout(()=>{if(live()){stack.pop();go(s.code?'lookup':'identify',{photo:s.photo,code:s.code,msg:String(e.message||e).slice(0,260)})}},1800)}}
 const compsCard=p=>p.comps&&p.comps.length?`<div class="card" style="margin-top:10px"><div class="row"><b class="sp">eBay listings right now</b>${p.stats?`<span class="small mute">${p.stats.n} found</span>`:''}</div>
  ${p.stats?`<div class="hl3" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Low</small><b>${money(p.stats.low)}</b></div><div><small>Typical</small><b>${money(p.stats.med)}</b></div><div><small>High</small><b>${money(p.stats.high)}</b></div></div>`:''}
  <div class="hscroll" style="margin-top:10px">${p.comps.map(c=>`<a class="comp" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(c.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(c.price)}</b><span class="small mute">${c.ship?'+'+money(c.ship)+' ship':'Free ship'}</span><span class="ct">${esc(c.title)}</span><span class="small dim">${esc(c.cond||'')}</span></a>`).join('')}</div>
