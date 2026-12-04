@@ -597,6 +597,7 @@ const SPD=n=>n>2?'Fast':n>1?'Medium':'Slow';
 const trendTag=t=>`<span class="${t>=0?'g':'r'} nw">${I(t>=0?'up':'down','width="18" height="18" style="vertical-align:-4px"')} ${t>=0?'+':''}${Math.round(t)}%</span>`;
 V.discover=s=>{header();const t=s.t||'top10';
  return `<h1>Discover</h1><p class="sub">Trending items, market insights, and where to find them.</p>
+ <form id="ssf" class="srch" style="margin-bottom:12px">${I('search')}<input class="inp" id="ssq" type="search" placeholder="Super search: any product (e.g. smushers)" aria-label="Super search any product" enterkeyhint="search"></form>
  <div class="seg">${[['top10','Top 10'],['top500','Top 500'],['stores','Stores'],['cats','Categories']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="dTab" data-v="${k}">${l}</button>`).join('')}</div>
  ${t==='top10'?top10():t==='top500'?top500(s):t==='stores'?storesTab():cats()}`};
 function top10(){return `<div class="card hot">${I('fire','class="fire"')}<div><b>Top 10 to Watch</b><div class="mute small">Ranked by eBay sales, profit over store price, and price trend.</div><div class="small dim" style="margin-top:6px">Updated: ${updatedAt()} · refreshes every 5 hours</div></div></div>
@@ -611,6 +612,71 @@ function top500(s){return `<h2 style="margin-top:14px">Top 500 Trending Products
  <div class="tbl"><div class="th"><span>#</span><span>Product</span><span>${FEED?'Price':'Est. Profit'}</span><span>${FEED?'Change':'Trend'}</span></div><div id="dlist"></div></div>
  <div id="dmore"></div><div id="dweb"></div>${sampleNote()}`}
 
+
+/* ---------- SUPER SEARCH: stores, MSRP, social trends (Gemini + Google Search) and live eBay ---------- */
+const SS_KEY='scoutora2.ss.';
+function ssGet(k,maxH){try{const v=JSON.parse(localStorage.getItem(SS_KEY+k)||'null');if(v&&Date.now()-v.t<maxH*36e5)return v.d}catch(e){}return null}
+function ssSet(k,d){try{localStorage.setItem(SS_KEY+k,JSON.stringify({t:Date.now(),d}))}catch(e){}}
+async function geminiSearch(prompt){if(!settings.gkey)throw new Error('Add your free Gemini key in More → Settings for super search.');let last='';
+ const models=[...new Set(['gemini-flash-latest',(settings.gmodel||'').trim(),'gemini-flash-lite-latest'].filter(Boolean))];
+ for(const m of models){for(let a=0;a<2;a++){let r,j;
+  try{r=await tfetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}]})},40000);j=await r.json()}catch(e){last=e.message;break}
+  if(r.ok){const c=j.candidates&&j.candidates[0];const t=((c&&c.content&&c.content.parts)||[]).map(x=>x.text||'').join('');const i=t.indexOf('{'),k=t.lastIndexOf('}');
+   if(i<0||k<i){last='AI gave no answer';break}let d;try{d=JSON.parse(t.slice(i,k+1))}catch(e){last='AI answer was unreadable';break}
+   const g=(c.groundingMetadata&&c.groundingMetadata.groundingChunks)||[];d._src=g.map(x=>x.web).filter(Boolean).map(w=>({u:w.uri,t:w.title||w.domain||''})).slice(0,8);return d}
+  last=(j.error&&j.error.message)||('AI error '+r.status);if(r.status===400&&/API key/i.test(last))throw new Error('Your Gemini key was rejected. Check it in More → Settings.');
+  if([429,500,503].includes(r.status)&&!a){await new Promise(z=>setTimeout(z,1500));continue}break}}
+ throw new Error(/quota|exhaust|429/i.test(last)?"Google's free search quota is used up for now. Try again later.":last)}
+V.super=s=>{header('Super Search');if(!s.started){s.started=true;superRun(s)}
+ return `<form id="ssf" class="srch" style="margin:8px 0 12px">${I('search')}<input class="inp" id="ssq" type="search" value="${esc(s.q)}" aria-label="Super search" enterkeyhint="search"></form><div id="ssout"></div>`};
+async function superRun(s){const q=s.q.trim(),key=q.toLowerCase();s.web=s.web||null;s.ai=s.ai||ssGet('q:'+key,12);s.aiErr='';
+ const draw=()=>{if(cur()===s)fillSuper()};setTimeout(draw,0);
+ const jobs=[];
+ if(settings.ebayProxy&&!s.web)jobs.push(ebay('/search?q='+encodeURIComponent(q)).then(r=>{s.web=r}).catch(e=>{s.webErr=String(e.message||e)}).then(draw));
+ if(!s.ai)jobs.push(geminiSearch(`You are a research assistant for a US reseller. Use Google Search to research this product as it is right now: "${q}".
+Reply with JSON only, no other text: {"name": the exact product name, "brand": string, "category": one of ${JSON.stringify(CATS_ALL)}, "msrp": the manufacturer's suggested retail price in USD as a number or null, "msrp_note": short note (e.g. "varies by size"),
+"stores": [{"store": US store name like Target, Walmart, Five Below, Ross, TJ Maxx, Marshalls, Dollar Tree, Burlington, Amazon, "price": typical price there as a number or null, "where": "in store" or "online" or "both", "note": short note}],
+"trend": {"level": "hot" or "rising" or "steady" or "cooling", "summary": one or two sentences on buzz on TikTok, Instagram, Facebook and resale markets right now, "platforms": ["TikTok", ...] where it is trending},
+"resale": {"typical_sold_low": number or null, "typical_sold_high": number or null, "note": one sentence on what sells best (colors, sizes, sets, sealed)},
+"look_for": [up to 4 short tips for spotting the valuable versions in store]}. Only include stores you found evidence for.`).then(d=>{s.ai=d;ssSet('q:'+key,d)}).catch(e=>{s.aiErr=String(e.message||e)}).then(draw));
+ await Promise.all(jobs)}
+const LVLC={hot:'r',rising:'g',steady:'mute',cooling:'y'};
+function fillSuper(){const s=cur();if(!s||s.v!=='super')return;const o=$('#ssout');if(!o)return;const q=s.q.trim(),a=s.ai,r=s.web,st=r&&r.items?compStats(r.items):null;
+ const local=PRODUCTS.filter(p=>!p.custom&&matchQ(p,q)&&market(p).avg>0).slice(0,8);
+ const img=(r&&r.items&&r.items.find(x=>x.img)||{}).img||'';
+ const msrp=a&&+a.msrp>0?+a.msrp:0,cheap=a&&Array.isArray(a.stores)?a.stores.filter(x=>+x.price>0).sort((x,y)=>x.price-y.price)[0]:null,buy=cheap?+cheap.price:msrp,c=st?calc(st.est,buy):null;
+ o.innerHTML=`<div class="card"><div class="row" style="gap:12px">${img?`<img src="${esc(img)}" alt="" style="width:72px;height:72px;border-radius:12px;object-fit:cover;flex:none" referrerpolicy="no-referrer">`:''}<div class="sp"><b style="display:block;font-size:18px">${esc(a&&a.name||q)}</b><span class="small mute">${esc([a&&a.brand,a&&a.category].filter(Boolean).join(' · '))}</span>
+  ${a&&a.trend?`<div class="small" style="margin-top:4px"><b class="${LVLC[a.trend.level]||'mute'}">● ${esc(String(a.trend.level||'').replace(/^./,x=>x.toUpperCase()))}</b>${a.trend.platforms&&a.trend.platforms.length?` on ${esc(a.trend.platforms.join(', '))}`:''}</div>`:''}</div></div>
+  <div class="hl3" style="margin-top:10px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>MSRP</small><b>${msrp?money(msrp):a?'—':'…'}</b></div><div><small>Likely sells</small><b class="g">${st?money(st.est):r||s.webErr||!settings.ebayProxy?'—':'…'}</b></div><div><small>Profit${cheap?' at '+esc(cheap.store):' at MSRP'}</small><b class="${c&&buy?(c.net>=0?'g':'r'):''}">${c&&buy?money(c.net,1):'—'}</b></div></div>
+  ${a&&a.msrp_note?`<p class="small dim" style="margin:6px 0 0">MSRP: ${esc(a.msrp_note)}</p>`:''}</div>
+ ${a&&a.trend&&a.trend.summary?`<div class="card" style="margin-top:10px"><b>What people are saying</b><p class="small" style="margin:6px 0 0">${esc(a.trend.summary)}</p></div>`:''}
+ <div class="card" style="margin-top:10px"><b>Where to buy it</b>${a&&Array.isArray(a.stores)&&a.stores.length?`<div style="margin-top:6px">${a.stores.map(x=>{const id=Object.keys(RET).find(k=>RET[k].n.toLowerCase()===String(x.store||'').toLowerCase());const R=id&&RET[id];
+   const url=R?R.url(encodeURIComponent(a.name||q)):'https://www.google.com/search?q='+encodeURIComponent((a.name||q)+' '+x.store);
+   return `<a class="st" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none;color:var(--ink)">${R?logo(R):`<span class="logo" style="background:#3b3355">${esc(String(x.store||'?').slice(0,2))}</span>`}<span class="sp"><b style="display:block">${esc(x.store)}</b><span class="small mute">${esc([x.where,x.note].filter(Boolean).join(' · '))}</span></span><b class="nw">${+x.price>0?money(+x.price):'Varies'}</b></a>`}).join('')}</div>`
+   :`<p class="small dim" style="margin:6px 0 0">${s.aiErr?esc(s.aiErr):a?'No stores found.':'Searching stores and social media…'}</p>`}</div>
+ ${a&&Array.isArray(a.look_for)&&a.look_for.length?`<div class="card" style="margin-top:10px"><b>What to look for</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${a.look_for.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${a.resale&&a.resale.note?`<p class="small dim" style="margin:6px 0 0">${esc(a.resale.note)}</p>`:''}</div>`:''}
+ ${st?`<div class="card" style="margin-top:10px"><div class="row"><b class="sp">On eBay now</b><span class="small mute">${(r.total||st.n).toLocaleString()} listings</span></div>
+  <div class="hl3" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Low</small><b>${money(st.low)}</b></div><div><small>Typical</small><b>${money(st.med)}</b></div><div><small>High</small><b>${money(st.high)}</b></div></div>
+  ${a&&a.resale&&+a.resale.typical_sold_low>0?`<p class="small dim" style="margin:6px 0 0">Recent sold (from search): ${money(+a.resale.typical_sold_low)}–${money(+a.resale.typical_sold_high||+a.resale.typical_sold_low)}</p>`:''}
+  <div class="hscroll" style="margin-top:8px">${r.items.slice(0,12).map(x=>`<a class="comp" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(x.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(x.price)}</b><span class="ct">${esc(x.title)}</span></a>`).join('')}</div>
+  <button class="btn pri" data-a="ssOpen" style="margin-top:10px">${I('bars')}Full details and profit</button></div>`:s.webErr?`<div class="card" style="margin-top:10px"><b>eBay: ${esc(s.webErr)}</b></div>`:''}
+ ${local.length?`<div class="card" style="margin-top:10px"><b>Tracked in Scoutora</b><div class="stack" style="margin-top:8px">${local.map(p=>{const x=analyze(p,p.shelf||0);return prodRow(p,x)}).join('')}</div></div>`:''}
+ ${soldLinks(a&&a.name||q,a&&a.category||'Other')}
+ ${a&&a._src&&a._src.length?`<div class="small dim" style="margin-top:10px">Sources: ${a._src.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener" style="color:var(--dim)">${esc(x.t)}</a>`).join(' · ')}</div>`:''}
+ <p class="small dim" style="margin-top:8px">Store, MSRP and trend info comes from a live Google search by AI and can be wrong. eBay prices are live listings.</p>`}
+/* social trends for a store (cached 12 hours) */
+async function storeTrends(sid,force){const k='st:'+sid;let d=!force&&ssGet(k,12);if(d)return d;const R=RET[sid];
+ d=await geminiSearch(`Use Google Search to find what products from ${R.n} (US store) are trending right now on TikTok, Instagram, Facebook and with resellers, especially items people buy at ${R.n} and resell for more. Reply with JSON only: {"items":[{"name": specific product name, "why": one short sentence on the buzz, "store_price": typical price at ${R.n} as a number or null, "resale": typical resale price as a number or null, "platform": "TikTok" or "Instagram" or "Facebook" or "Resellers"}]} with up to 10 items, newest trends first.`);
+ ssSet(k,d);return d}
+async function fillStoreTrends(force){const s=cur();if(!s||s.v!=='storePage')return;const box=$('#strend');if(!box)return;
+ if(!settings.gkey){box.innerHTML=`<div class="card" style="margin-top:12px"><b>Trending on social</b><p class="small dim" style="margin:6px 0 0">Add your free Gemini key in More → Settings to see what's trending from ${esc(RET[s.sid].n)} on TikTok, Instagram and Facebook.</p></div>`;return}
+ box.innerHTML=`<div class="card" style="margin-top:12px"><b>Trending on social</b><p class="small dim" style="margin:6px 0 0">Checking TikTok, Instagram and Facebook…</p></div>`;
+ try{const d=await storeTrends(s.sid,force);if(cur()!==s)return;const L=(d.items||[]).filter(x=>x&&x.name);
+  box.innerHTML=`<div class="card" style="margin-top:12px"><div class="row"><b class="sp">Trending on social now</b><button class="chip" data-a="stTrendRefresh">Refresh</button></div>
+  <div style="margin-top:6px">${L.length?L.map(x=>`<button class="st" data-a="superGo" data-v="${esc(x.name)}"><span class="sp"><b style="display:block">${esc(x.name)}</b><span class="small mute" style="display:block">${esc(x.platform||'')}${x.why?' · '+esc(x.why):''}</span></span><span class="nw small" style="text-align:right">${+x.store_price>0?money(+x.store_price):''}${+x.resale>0?`<br><b class="g">→ ${money(+x.resale)}</b>`:''}</span>${I('chev','width="16" height="16" style="color:var(--dim);flex:none"')}</button>`).join(''):'<p class="small dim">Nothing found right now.</p>'}</div>
+  ${d._src&&d._src.length?`<div class="small dim" style="margin-top:6px">Sources: ${d._src.slice(0,5).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener" style="color:var(--dim)">${esc(x.t)}</a>`).join(' · ')}</div>`:''}
+  <p class="small dim" style="margin:6px 0 0">Found by AI with Google Search. Tap an item to super search it.</p></div>`}
+ catch(e){if(cur()===s)box.innerHTML=`<div class="card" style="margin-top:12px"><b>Trending on social</b><p class="small dim" style="margin:6px 0 0">${esc(String(e.message||e))}</p></div>`}}
 /* ---------- search anything: local match + live eBay ---------- */
 const matchQ=(p,q)=>{const hay=(p.name+' '+(p.variant||'')+' '+p.cat+' '+(p.brand||'')).toLowerCase().replace(/[^a-z0-9 ]/g,' ');return q.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).every(w=>hay.includes(w)||hay.includes(w.replace(/s$/,'')))};
 let WEBQ='',WEBT=null;const WEBC={};
@@ -623,13 +689,13 @@ function webSearch(){const s=cur(),box=$('#dweb');if(!box)return;const q=(s.q||'
  clearTimeout(WEBT);WEBQ=q;WEBT=setTimeout(async()=>{let r=null,err='';try{r=await ebay('/search?q='+encodeURIComponent(q))}catch(e){err=String(e.message||e)}
   if(WEBQ!==q)return;if(r)WEBC[q.toLowerCase()]=r;drawWeb(q,r,err)},450)}
 function drawWeb(q,r,err){const box=$('#dweb');if(!box)return;const st=r&&r.items?compStats(r.items):null;
- if(!st){box.innerHTML=`<div class="card" style="margin-top:12px"><b>eBay: ${err?esc(err):`no listings for “${esc(q)}”`}</b>${soldLinks(q,'Other')}</div>`;return}
+ if(!st){box.innerHTML=`<div class="card" style="margin-top:12px"><b>eBay: ${err?esc(err):`no listings for “${esc(q)}”`}</b><button class="btn out" data-a="superGo" data-v="${esc(q)}" style="margin-top:8px">${I('search')}Super search “${esc(q)}”</button>${soldLinks(q,'Other')}</div>`;return}
  const c=calc(st.est,0);
  box.innerHTML=`<div class="card" style="margin-top:12px"><div class="row"><b class="sp">On eBay now: “${esc(q)}”</b><span class="small mute">${(r.total||st.n).toLocaleString()} listings</span></div>
   <div class="hl3" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Low</small><b>${money(st.low)}</b></div><div><small>Typical</small><b>${money(st.med)}</b></div><div><small>High</small><b>${money(st.high)}</b></div></div>
   <p class="small" style="margin:8px 0">Likely sells for <b class="g">${money(st.est)}</b> · pay <b>${money(c.maxBuy)}</b> or less for a ~50% return</p>
   <div class="hscroll">${r.items.slice(0,12).map(x=>`<a class="comp" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(x.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(x.price)}</b><span class="ct">${esc(x.title)}</span></a>`).join('')}</div>
-  <button class="btn pri" data-a="webOpen" style="margin-top:10px">${I('bars')}Full details and profit</button>${soldLinks(q,'Other')}
+  <div class="two" style="margin-top:10px"><button class="btn pri" data-a="webOpen">${I('bars')}Details</button><button class="btn out" data-a="superGo" data-v="${esc(q)}">${I('search')}Super search</button></div>${soldLinks(q,'Other')}
   <p class="small dim" style="margin:6px 0 0">Live eBay asking prices × ${EBAY_CUT*100}% to estimate sold.</p></div>`}
 const grp=p=>p.feedRank?p.brand:p.live&&p.cat==='Trading cards'?(p.brand==='Ravensburger'?'Lorcana':'Pokémon'):p.cat;
 const chg=p=>p.live?(p.c30??p.c7??null):Math.round(market(p).trend);
@@ -768,7 +834,8 @@ V.storePage=s=>{const R=RET[s.sid];header(R?R.n:'Store');const sort=s.sort||'pro
  <div class="card" style="margin-top:12px"><div class="row" style="align-items:flex-start;gap:10px">${I('bolt','width="20" height="20" style="color:var(--yel);flex:none"')}<span class="small">${esc(STORE_TIPS[s.sid]||'')}</span></div></div>
  ${cats.length>1?`<div class="chips" style="margin:12px 0 0;flex-wrap:nowrap;overflow-x:auto">${['All',...cats].map(c=>`<button class="chip ${cat===c?'on':''}" data-a="stPageCat" data-v="${esc(c)}" style="flex:none">${esc(c)} (${c==='All'?ALL.length:ALL.filter(x=>x.p.cat===c).length})</button>`).join('')}</div>`:''}
  <div class="chips" style="margin:12px 0">${[['profit','Most profit'],['trend','Trending'],['sold','Most sold on eBay']].map(([k,l])=>`<button class="chip ${sort===k?'on':''}" data-a="stPageSort" data-v="${k}">${l}</button>`).join('')}</div>
- <div class="srch" style="margin-bottom:10px">${I('search')}<input class="inp" id="sq" type="search" placeholder="Search ${esc(R?R.n:'')} or anything else…" value="${esc(s.q||'')}" aria-label="Search"></div>
+ <div id="strend"></div>
+ <div class="srch" style="margin:12px 0 10px">${I('search')}<input class="inp" id="sq" type="search" placeholder="Search ${esc(R?R.n:'')} or anything else…" value="${esc(s.q||'')}" aria-label="Search"></div>
  <div id="splist"></div><div id="dweb"></div>
  <p class="small dim" style="margin-top:10px">Profit is after ~${settings.fee}% fees and ${money(settings.ship)} shipping. Store prices are typical, so check the shelf price, then scan it.</p>`};
 function storeList(p,zip){const ids=p.stores||CARRY[p.cat]||[],hr=new Date();const r=rng(p.id+zip+hr.toDateString()+hr.getHours());
@@ -1063,7 +1130,7 @@ function sheet(html,onMount){const el=document.createElement('div');el.className
 
 /* ---------- render ---------- */
 function render(){const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
- if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='storePage'){fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
+ if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
  if(s.v==='detail'){chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('#chart'))}}
@@ -1114,6 +1181,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'stOnly':s.only=!s.only;return render();
  case 'store':return storeSheet(s,t.dataset.v);
  case 'webOpen':{const q=(s.q||'').trim(),r=WEBC[q.toLowerCase()];if(!r)return;const st=compStats(r.items);const p=makeCustom({name:q,cat:'Other',cost:0,est:st?st.est:0,img:(r.items[0]&&r.items[0].img)||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:0})}
+ case 'superGo':return go('super',{q:t.dataset.v});
+ case 'stTrendRefresh':return fillStoreTrends(true);
+ case 'ssOpen':{const q=s.q.trim(),r=s.web,a=s.ai;if(!r)return;const st=compStats(r.items);const p=makeCustom({name:(a&&a.name)||q,brand:a&&a.brand,cat:a&&CATS_ALL.includes(a.category)?a.category:'Other',msrp:a&&+a.msrp||0,cost:a&&+a.msrp||0,est:st?st.est:0,img:(r.items.find(x=>x.img)||{}).img||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:a&&+a.msrp||0})}
  case 'storePage':return go('storePage',{sid:t.dataset.v});
  case 'stPageSort':s.sort=t.dataset.v;return render();
  case 'stPageCat':s.cat=t.dataset.v;return render();
@@ -1163,6 +1233,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  }});
 
 document.addEventListener('submit',e=>{const f=e.target,s=cur();e.preventDefault();
+ if(f.id==='ssf'){const q=($('#ssq').value||'').trim();if(q.length<2)return;if(s.v==='super'){stack.pop()}return go('super',{q})}
  if(f.id==='bcf'){const code=$('#bc').value.replace(/\D/g,'');if(code.length<8){toast('Enter at least 8 digits');return}const p=PRODUCTS.find(x=>x.upc===code);
   if(p){stack.pop();return go('analyzing',{pid:p.id,cost:p.shelf})}
   const c=Object.values(CUSTOM).find(x=>x.upc===code);if(c){stack.pop();return go('result',{pid:c.id,cost:c.shelf})}
