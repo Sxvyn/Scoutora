@@ -33,6 +33,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.ImageView;
+import android.widget.TextView;
+import android.graphics.Typeface;
+import android.net.Uri;
 import android.widget.Toast;
 
 import com.google.mlkit.vision.common.InputImage;
@@ -92,7 +95,8 @@ public class OverlayService extends Service {
     private String ebayUrl = "", ebayKey = "";
 
     static class Item { String name; double resale; Set<String> words; }
-    static class Tag { RectF box; String text; int color; }
+    static class Tag { RectF box; String text; int color; String query; TextView view; }
+    private final List<View> chipViews = new ArrayList<>();
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -232,6 +236,7 @@ public class OverlayService extends Service {
     /** Clear old tags, wait for a fresh frame, then read the screen. */
     private void scan() {
         loadCatalog();
+        showChips(Collections.emptyList());
         tags.set(Collections.emptyList(), "Reading listings…");
         bubble.setAlpha(0.5f);
         main.postDelayed(() -> {
@@ -270,6 +275,7 @@ public class OverlayService extends Service {
             if (title.isEmpty()) continue;
             Tag t = new Tag(); t.box = new RectF(pb);
             Item best = match(title);
+            t.query = best != null ? best.name : title;
             if (best != null) fill(t, price, best.resale, shortName(best.name));
             else if (!ebayUrl.isEmpty() && unknownTitles.size() < 8) {
                 t.text = "Checking eBay…"; t.color = Color.parseColor("#4b4560");
@@ -284,7 +290,7 @@ public class OverlayService extends Service {
                 double est = ebayEstimate(q);
                 if (est > 0) fill(t, price, est, "eBay est.");
                 else t.text = est == -1 ? "eBay key wrong: fix in Settings" : est == -2 ? "? eBay not reachable" : "? no eBay match";
-                main.post(() -> tags.invalidate());
+                main.post(() -> styleChip(t));
             });
         }
     }
@@ -381,10 +387,56 @@ public class OverlayService extends Service {
     private void done(List<Tag> list, String message) {
         main.post(() -> {
             bubble.setAlpha(1f);
-            tags.set(list, message);
+            tags.set(Collections.emptyList(), message);
+            showChips(list);
             main.removeCallbacksAndMessages("clear");
-            main.postAtTime(() -> tags.set(Collections.emptyList(), null), "clear", android.os.SystemClock.uptimeMillis() + 15000);
+            main.postAtTime(() -> { tags.set(Collections.emptyList(), null); showChips(Collections.emptyList()); }, "clear",
+                    android.os.SystemClock.uptimeMillis() + (list.isEmpty() ? 4000 : 30000));
         });
+    }
+
+    /** Each tag is a small tappable window: tap it to open eBay sold listings for that item. */
+    private void showChips(List<Tag> list) {
+        for (View v : chipViews) try { wm.removeView(v); } catch (Exception ignored) { }
+        chipViews.clear();
+        float d = getResources().getDisplayMetrics().density;
+        for (Tag t : list) {
+            TextView tv = new TextView(this);
+            tv.setTextColor(Color.WHITE); tv.setTextSize(13); tv.setTypeface(Typeface.DEFAULT_BOLD); tv.setSingleLine(true);
+            int px = (int) (8 * d), py = (int) (4 * d); tv.setPadding(px, py, px, py);
+            tv.setElevation(6 * d);
+            t.view = tv; styleChip(t);
+            tv.setOnClickListener(v -> openSold(t));
+            WindowManager.LayoutParams p = params(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
+            int h = (int) (28 * d);
+            p.x = Math.max((int) (4 * d), Math.min((int) t.box.left, width - (int) (250 * d)));
+            p.y = (int) t.box.top - h - (int) (2 * d);
+            if (p.y < 0) p.y = (int) t.box.bottom + (int) (2 * d);
+            try { wm.addView(tv, p); chipViews.add(tv); } catch (Exception ignored) { }
+        }
+    }
+
+    private void styleChip(Tag t) {
+        if (t.view == null) return;
+        t.view.setText(t.query != null ? t.text + "  ·  Sold ›" : t.text);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(t.color); g.setCornerRadius(9 * getResources().getDisplayMetrics().density);
+        g.setStroke((int) getResources().getDisplayMetrics().density, Color.parseColor("#55ffffff"));
+        t.view.setBackground(g);
+    }
+
+    private void openSold(Tag t) {
+        if (t.query == null) return;
+        try {
+            String q = t.query.replaceAll("(\\.\\.\\.|…)$", "").replaceAll("[^A-Za-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
+            String[] w = q.split(" ");
+            q = String.join(" ", java.util.Arrays.copyOf(w, Math.min(w.length, 9)));
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ebay.com/sch/i.html?_nkw=" + URLEncoder.encode(q, "UTF-8")
+                    + "&LH_Sold=1&LH_Complete=1&_sop=13"));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) { Toast.makeText(this, "Couldn't open eBay", Toast.LENGTH_SHORT).show(); }
     }
 
     static Set<String> words(String s) {
@@ -402,6 +454,7 @@ public class OverlayService extends Service {
         main.removeCallbacksAndMessages(null);
         try { if (bubble != null) wm.removeView(bubble); } catch (Exception ignored) { }
         try { if (tags != null) wm.removeView(tags); } catch (Exception ignored) { }
+        for (View v : chipViews) try { wm.removeView(v); } catch (Exception ignored) { }
         if (display != null) display.release();
         synchronized (lock) { if (latest != null) { latest.close(); latest = null; } }
         if (reader != null) reader.close();
