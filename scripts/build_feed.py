@@ -112,7 +112,11 @@ def ebay_prices(now):
     for w in watch:
         p = {"limit": "50", "filter": "buyingOptions:{FIXED_PRICE},priceCurrency:USD,conditionIds:{1000}"}
         if w.get("gtin"): p["gtin"] = w["gtin"]
-        else: p["q"] = w["q"]
+        else:
+            q = w["q"]
+            # cheap single items get swamped by lots and sealed cases: leave those out
+            if w.get("cat") in ("Trading cards", "Toys", "Collectibles") and (w.get("retail") or 999) < 40: q += " -lot -display -case -bulk"
+            p["q"] = q
         try: data = eget("/buy/browse/v1/item_summary/search?" + urllib.parse.urlencode(p))
         except Exception as e:
             print("eBay fail", w["id"], e); continue
