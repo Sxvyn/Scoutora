@@ -795,5 +795,632 @@
    "gamestop"
   ],
   "brand": "Sony"
+ },
+ {
+  "id": "fr-eros",
+  "name": "Versace Eros EDT 3.4 oz",
+  "q": "Versace Eros eau de toilette 3.4 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 55,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Versace"
+ },
+ {
+  "id": "fr-dylanblue",
+  "name": "Versace Dylan Blue 3.4 oz",
+  "q": "Versace Dylan Blue pour homme 3.4 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 50,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Versace"
+ },
+ {
+  "id": "fr-brightcrystal",
+  "name": "Versace Bright Crystal 3 oz",
+  "q": "Versace Bright Crystal 3 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 45,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Versace"
+ },
+ {
+  "id": "fr-polo-blue",
+  "name": "Ralph Lauren Polo Blue",
+  "q": "Ralph Lauren Polo Blue eau de toilette 4.2 oz new",
+  "cat": "Fragrances",
+  "retail": 50,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Ralph Lauren"
+ },
+ {
+  "id": "fr-ck-eternity",
+  "name": "Calvin Klein Eternity",
+  "q": "Calvin Klein Eternity for men 3.4 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 30,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Calvin Klein"
+ },
+ {
+  "id": "fr-ck-one",
+  "name": "CK One 6.7 oz",
+  "q": "CK One eau de toilette 6.7 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 30,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Calvin Klein"
+ },
+ {
+  "id": "fr-1million",
+  "name": "Paco Rabanne 1 Million",
+  "q": "Paco Rabanne 1 Million 3.4 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 60,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Paco Rabanne"
+ },
+ {
+  "id": "fr-invictus",
+  "name": "Paco Rabanne Invictus",
+  "q": "Paco Rabanne Invictus 3.4 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 60,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Paco Rabanne"
+ },
+ {
+  "id": "fr-jimmychoo",
+  "name": "Jimmy Choo Man",
+  "q": "Jimmy Choo Man eau de toilette 3.3 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 35,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Jimmy Choo"
+ },
+ {
+  "id": "fr-burberry-her",
+  "name": "Burberry Her",
+  "q": "Burberry Her eau de parfum 3.3 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 70,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Burberry"
+ },
+ {
+  "id": "fr-burberry-brit",
+  "name": "Burberry Brit",
+  "q": "Burberry Brit eau de toilette new sealed",
+  "cat": "Fragrances",
+  "retail": 35,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Burberry"
+ },
+ {
+  "id": "fr-juicy",
+  "name": "Viva La Juicy",
+  "q": "Viva La Juicy eau de parfum 3.4 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 35,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Juicy Couture"
+ },
+ {
+  "id": "fr-cool-water",
+  "name": "Davidoff Cool Water",
+  "q": "Davidoff Cool Water 4.2 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 25,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Davidoff"
+ },
+ {
+  "id": "fr-armani-code",
+  "name": "Armani Code",
+  "q": "Giorgio Armani Code eau de toilette new sealed",
+  "cat": "Fragrances",
+  "retail": 60,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Armani"
+ },
+ {
+  "id": "fr-montblanc",
+  "name": "Montblanc Explorer",
+  "q": "Montblanc Explorer 3.3 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 50,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Montblanc"
+ },
+ {
+  "id": "fr-azzaro",
+  "name": "Azzaro The Most Wanted",
+  "q": "Azzaro The Most Wanted 3.3 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 50,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Azzaro"
+ },
+ {
+  "id": "fr-jpg",
+  "name": "Jean Paul Gaultier Le Male",
+  "q": "Jean Paul Gaultier Le Male 4.2 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 60,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Jean Paul Gaultier"
+ },
+ {
+  "id": "fr-carolina",
+  "name": "Carolina Herrera Good Girl",
+  "q": "Carolina Herrera Good Girl 2.7 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 80,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Carolina Herrera"
+ },
+ {
+  "id": "fr-marc",
+  "name": "Marc Jacobs Daisy",
+  "q": "Marc Jacobs Daisy eau de toilette 3.4 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 60,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Marc Jacobs"
+ },
+ {
+  "id": "fr-coach",
+  "name": "Coach eau de parfum",
+  "q": "Coach eau de parfum 3 oz new sealed",
+  "cat": "Fragrances",
+  "retail": 40,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Coach"
+ },
+ {
+  "id": "fr-tester",
+  "name": "Designer fragrance gift set",
+  "q": "designer cologne gift set new sealed",
+  "cat": "Fragrances",
+  "retail": 30,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": ""
+ },
+ {
+  "id": "jw-kendra",
+  "name": "Kendra Scott necklace",
+  "q": "Kendra Scott necklace new with tags",
+  "cat": "Jewelry",
+  "retail": 25,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "ross",
+   "burlington"
+  ],
+  "brand": "Kendra Scott"
+ },
+ {
+  "id": "jw-swarovski",
+  "name": "Swarovski jewelry",
+  "q": "Swarovski necklace new in box",
+  "cat": "Jewelry",
+  "retail": 40,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "ross",
+   "burlington"
+  ],
+  "brand": "Swarovski"
+ },
+ {
+  "id": "jw-mk-watch",
+  "name": "Michael Kors watch",
+  "q": "Michael Kors watch new in box",
+  "cat": "Jewelry",
+  "retail": 70,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Michael Kors"
+ },
+ {
+  "id": "jw-fossil",
+  "name": "Fossil watch",
+  "q": "Fossil watch new in box",
+  "cat": "Jewelry",
+  "retail": 50,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Fossil"
+ },
+ {
+  "id": "jw-guess-watch",
+  "name": "Guess watch",
+  "q": "Guess watch new in box",
+  "cat": "Jewelry",
+  "retail": 40,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Guess"
+ },
+ {
+  "id": "jw-anne-klein",
+  "name": "Anne Klein watch",
+  "q": "Anne Klein watch new in box",
+  "cat": "Jewelry",
+  "retail": 25,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Anne Klein"
+ },
+ {
+  "id": "jw-citizen",
+  "name": "Citizen Eco-Drive watch",
+  "q": "Citizen Eco-Drive watch new",
+  "cat": "Jewelry",
+  "retail": 90,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Citizen"
+ },
+ {
+  "id": "jw-casio-gshock",
+  "name": "Casio G-Shock",
+  "q": "Casio G-Shock new with tags",
+  "cat": "Jewelry",
+  "retail": 50,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "walmart",
+   "target"
+  ],
+  "brand": "Casio"
+ },
+ {
+  "id": "jw-sterling",
+  "name": "Sterling silver chain 925",
+  "q": "925 sterling silver chain necklace new",
+  "cat": "Jewelry",
+  "retail": 15,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": ""
+ },
+ {
+  "id": "jw-gold-hoops",
+  "name": "14k gold earrings",
+  "q": "14k gold hoop earrings new",
+  "cat": "Jewelry",
+  "retail": 60,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "ross",
+   "burlington"
+  ],
+  "brand": ""
+ },
+ {
+  "id": "jw-pandora",
+  "name": "Pandora charm",
+  "q": "Pandora charm new",
+  "cat": "Jewelry",
+  "retail": 30,
+  "stores": [
+   "tjmaxx",
+   "marshalls"
+  ],
+  "brand": "Pandora"
+ },
+ {
+  "id": "jw-vince",
+  "name": "Vince Camuto jewelry",
+  "q": "Vince Camuto necklace new with tags",
+  "cat": "Jewelry",
+  "retail": 15,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Vince Camuto"
+ },
+ {
+  "id": "ac-rayban",
+  "name": "Ray-Ban sunglasses",
+  "q": "Ray-Ban sunglasses new with case",
+  "cat": "Accessories",
+  "retail": 80,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "ross",
+   "burlington"
+  ],
+  "brand": "Ray-Ban"
+ },
+ {
+  "id": "ac-oakley",
+  "name": "Oakley sunglasses",
+  "q": "Oakley sunglasses new",
+  "cat": "Accessories",
+  "retail": 60,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "ross",
+   "burlington"
+  ],
+  "brand": "Oakley"
+ },
+ {
+  "id": "ac-prada-sun",
+  "name": "Prada sunglasses",
+  "q": "Prada sunglasses new with case",
+  "cat": "Accessories",
+  "retail": 120,
+  "stores": [
+   "tjmaxx",
+   "marshalls"
+  ],
+  "brand": "Prada"
+ },
+ {
+  "id": "ac-vera",
+  "name": "Vera Bradley bag",
+  "q": "Vera Bradley bag new with tags",
+  "cat": "Accessories",
+  "retail": 25,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Vera Bradley"
+ },
+ {
+  "id": "ac-coach-wallet",
+  "name": "Coach wallet",
+  "q": "Coach wallet new with tags",
+  "cat": "Accessories",
+  "retail": 50,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "Coach"
+ },
+ {
+  "id": "ac-ugg-scarf",
+  "name": "UGG scarf or gloves",
+  "q": "UGG gloves new with tags",
+  "cat": "Accessories",
+  "retail": 20,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington"
+  ],
+  "brand": "UGG"
+ },
+ {
+  "id": "ac-lulu-belt",
+  "name": "Lululemon belt bag",
+  "q": "Lululemon Everywhere belt bag new",
+  "cat": "Accessories",
+  "retail": 38,
+  "stores": [
+   "target",
+   "walmart"
+  ],
+  "brand": "Lululemon"
+ },
+ {
+  "id": "bt-dyson-dupe",
+  "name": "Hair tool (T3, Drybar, BaBylissPRO)",
+  "q": "Drybar hair dryer new",
+  "cat": "Beauty",
+  "retail": 60,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "ross",
+   "homegoods"
+  ],
+  "brand": "Drybar"
+ },
+ {
+  "id": "bt-skincare",
+  "name": "Designer skincare set",
+  "q": "Elemis skincare set new sealed",
+  "cat": "Beauty",
+  "retail": 30,
+  "stores": [
+   "tjmaxx",
+   "marshalls",
+   "ross"
+  ],
+  "brand": ""
+ },
+ {
+  "id": "rs-lego",
+  "name": "LEGO set (any sealed)",
+  "q": "LEGO set new sealed retired",
+  "cat": "Toys",
+  "retail": 25,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington",
+   "target",
+   "walmart"
+  ],
+  "brand": "LEGO"
+ },
+ {
+  "id": "rs-squish",
+  "name": "Squishmallows (Ross/TJ sizes)",
+  "q": "Squishmallows 12 inch new with tags",
+  "cat": "Toys",
+  "retail": 12,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington",
+   "fivebelow"
+  ],
+  "brand": "Squishmallows"
+ },
+ {
+  "id": "rs-funko",
+  "name": "Funko Pop (any)",
+  "q": "Funko Pop vinyl new in box",
+  "cat": "Collectibles",
+  "retail": 8,
+  "stores": [
+   "ross",
+   "tjmaxx",
+   "marshalls",
+   "burlington",
+   "fivebelow"
+  ],
+  "brand": "Funko"
  }
 ]

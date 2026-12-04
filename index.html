@@ -708,7 +708,7 @@ const RET={
  burlington:{n:'Burlington',c:'#c8102e',unknown:true,url:q=>'https://www.burlington.com/search?q='+q},
  homegoods:{n:'HomeGoods',c:'#7a1f5c',unknown:true,url:()=>'https://www.homegoods.com/'},
  dollartree:{n:'Dollar Tree',c:'#2e7d32',unknown:true,url:q=>'https://www.dollartree.com/searchresults?Ntt='+q}};
-const CARRY={'Trading cards':['target','walmart','gamestop','bestbuy'],Toys:['target','walmart','fivebelow','tjmaxx','ross','marshalls'],Collectibles:['target','walmart','marshalls'],Shoes:['footlocker','tjmaxx','ross','marshalls'],Electronics:['target','walmart','bestbuy','gamestop'],'Home goods':['target','walmart','tjmaxx','marshalls','ross']};
+const CARRY={Fragrances:['ross','tjmaxx','marshalls','burlington'],Jewelry:['ross','tjmaxx','marshalls','burlington'],Accessories:['ross','tjmaxx','marshalls','burlington'],'Trading cards':['target','walmart','gamestop','bestbuy'],Toys:['target','walmart','fivebelow','tjmaxx','ross','marshalls'],Collectibles:['target','walmart','marshalls'],Shoes:['footlocker','tjmaxx','ross','marshalls'],Electronics:['target','walmart','bestbuy','gamestop'],'Home goods':['target','walmart','tjmaxx','marshalls','ross']};
 const ZIPS={'10001':'New York, NY'};
 const zipLabel=z=>ZIPS[z]?`${ZIPS[z]} (${z})`:`ZIP ${z}`;
 
@@ -719,10 +719,10 @@ const STORE_TIPS={
  walmart:'Look for rollbacks and clearance on toys, LEGO and kitchen gadgets. Card restocks usually land on vendor days; Hot Wheels and Pokémon go fast.',
  fivebelow:'Most items are $5–$15. Squishmallows, NeeDoh, Sanrio, Pokémon tins and LEGO polybags are the usual flips. Buy several only after checking eBay sold.',
  dollartree:'Margins come from brand-name closeouts, Hot Wheels/Matchbox, and holiday decor right after the holiday. Most items are $1.25, so only bulk lots or rare finds pay off after shipping.',
- ross:'No online inventory, so new stock shows up on truck days. Scan the shoe aisle (Nike, Jordan, New Balance, Hoka, On), designer bags and perfume gift sets.',
- tjmaxx:'Check the Runway section, shoes, seasonal Sanrio and Jellycat, designer bags and viral items like beaded bags. Yellow clearance tags drop further over time.',
- marshalls:'Same buyers as TJ Maxx: shoes, UGG, designer bags, Hello Kitty seasonal and kitchen brands. Different stores get different stock, so check a few.',
- burlington:'Outerwear (The North Face, UGG), sneakers and designer handbags. Prices drop on red-tag clearance.',
+ ross:'No online inventory, so new stock shows up on truck days. Hit the locked fragrance case (Versace, Paco Rabanne, Burberry, Armani, Jimmy Choo), the jewelry and watch case (Kendra Scott, Swarovski, Michael Kors, Fossil, sterling silver), the shoe aisle (Nike, Jordan, New Balance, Hoka, On) and designer bags.',
+ tjmaxx:'Check the Runway section, the fragrance and jewelry cases, sunglasses (Ray-Ban, Oakley, Prada), shoes, seasonal Sanrio and Jellycat, designer bags and viral items like beaded bags. Yellow clearance tags drop further over time.',
+ marshalls:'Same buyers as TJ Maxx: fragrance, jewelry and watches, sunglasses, shoes, UGG, designer bags, Hello Kitty seasonal and kitchen brands. Different stores get different stock, so check a few.',
+ burlington:'Fragrance and watch cases, outerwear (The North Face, UGG), sneakers and designer handbags. Prices drop on red-tag clearance.',
  homegoods:'Le Creuset, Staub, YETI and seasonal plush. Cookware is heavy, so add real shipping before buying.',
  bestbuy:'Limited-color controllers, Apple and gaming restocks. Most electronics sell under retail, so only buy deals or limited items.',
  gamestop:'Pokémon and other card restocks, amiibo and collector editions. Trade-in promos can lower your cost.',
@@ -733,10 +733,11 @@ function storesTab(){return `<p class="sub" style="margin-top:12px">Pick a store
  <div class="stack">${STORE_ORDER.map(id=>{const R=RET[id];if(!R)return '';const L=storeItems(id),best=L.filter(x=>x.c.net>0).sort((a,b)=>b.c.net-a.c.net)[0];
   return `<button class="st" data-a="storePage" data-v="${id}" style="border-radius:16px;background:var(--card);border:1px solid var(--line)">${logo(R)}<span class="sp"><b style="display:block">${esc(R.n)}</b><span class="small mute" style="display:block">${L.length} item${L.length===1?'':'s'} to look for${best?` · best: ${esc(best.p.name)} (${money(best.c.net,1)})`:''}</span></span>${I('chev','width="18" height="18" style="color:var(--dim);flex:none"')}</button>`}).join('')}</div>
  <p class="small dim" style="margin-top:10px">Store prices are typical shelf prices, not live store data. Resale values are live eBay prices.</p>`}
-V.storePage=s=>{const R=RET[s.sid];header(R?R.n:'Store');const sort=s.sort||'profit';let L=storeItems(s.sid);
+V.storePage=s=>{const R=RET[s.sid];header(R?R.n:'Store');const sort=s.sort||'profit';const ALL=storeItems(s.sid),cats=[...new Set(ALL.map(x=>x.p.cat))].sort(),cat=cats.includes(s.cat)?s.cat:'All';let L=ALL.filter(x=>cat==='All'||x.p.cat===cat);
  const by={profit:(a,b)=>b.c.net-a.c.net,trend:(a,b)=>((b.p.c7??b.p.c30??-999)-(a.p.c7??a.p.c30??-999)),sold:(a,b)=>((b.p.ebay&&+b.p.ebay.sold)||0)-((a.p.ebay&&+a.p.ebay.sold)||0)||b.c.net-a.c.net};L.sort(by[sort]);
- return `<div class="row" style="margin-top:8px">${logo(R)}<div><h1 style="font-size:24px;margin:0">${esc(R.n)}</h1><div class="small mute">${L.length} items worth checking</div></div></div>
+ return `<div class="row" style="margin-top:8px">${logo(R)}<div><h1 style="font-size:24px;margin:0">${esc(R.n)}</h1><div class="small mute">${ALL.length} items to keep an eye out for</div></div></div>
  <div class="card" style="margin-top:12px"><div class="row" style="align-items:flex-start;gap:10px">${I('bolt','width="20" height="20" style="color:var(--yel);flex:none"')}<span class="small">${esc(STORE_TIPS[s.sid]||'')}</span></div></div>
+ ${cats.length>1?`<div class="chips" style="margin:12px 0 0;flex-wrap:nowrap;overflow-x:auto">${['All',...cats].map(c=>`<button class="chip ${cat===c?'on':''}" data-a="stPageCat" data-v="${esc(c)}" style="flex:none">${esc(c)} (${c==='All'?ALL.length:ALL.filter(x=>x.p.cat===c).length})</button>`).join('')}</div>`:''}
  <div class="chips" style="margin:12px 0">${[['profit','Most profit'],['trend','Trending'],['sold','Most sold on eBay']].map(([k,l])=>`<button class="chip ${sort===k?'on':''}" data-a="stPageSort" data-v="${k}">${l}</button>`).join('')}</div>
  <div class="stack">${L.length?L.slice(0,60).map(({p,price,c})=>{const tr=p.c7??p.c30;return `<button class="it" data-a="detail" data-id="${p.id}"><span class="art">${art(p)}</span><span class="sp"><b style="display:block">${esc(p.name)}</b>
   <span class="small mute" style="display:block">Pay ~${money(price)} here → sells ~${money(c.resale)} on eBay</span>
@@ -856,7 +857,7 @@ function doRestore(txt){let d;try{d=JSON.parse(txt)}catch(e){return toast("That 
 
 
 /* ---------- LOOKUP (unknown barcode / AI / manual) ---------- */
-const CATS_ALL=['Trading cards','Toys','Collectibles','Shoes','Electronics','Home goods','Clothing','Fragrances','Beauty','Other'];
+const CATS_ALL=['Trading cards','Toys','Collectibles','Shoes','Electronics','Home goods','Clothing','Fragrances','Jewelry','Accessories','Beauty','Other'];
 V.lookup=s=>{header(s.code?'Barcode Lookup':s.ai?'AI Result':'Add a Product');
  if(s.code&&!s.started){s.started=true;lookupCode(s)}
  const f=s.found||{},ai=s.ai;
@@ -1087,6 +1088,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'store':return storeSheet(s,t.dataset.v);
  case 'storePage':return go('storePage',{sid:t.dataset.v});
  case 'stPageSort':s.sort=t.dataset.v;return render();
+ case 'stPageCat':s.cat=t.dataset.v;return render();
  case 'stCheck':{document.querySelectorAll('.sheet').forEach(x=>x.remove());return go('result',{pid:cur().pid,cost:+t.dataset.v})}
  case 'zip':sheet(`<b style="font-size:18px">Search near</b><form id="zipf" novalidate><label class="lbl" for="zi">ZIP code</label><input class="inp" id="zi" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="${esc(settings.zip||'10001')}"><p class="small dim">Location access isn't available in this preview, so enter a ZIP.</p><p id="zerr" class="r small" role="alert"></p><button class="btn pri" type="submit">Use this ZIP</button></form>`,el=>{el.querySelector('#zipf').onsubmit=ev=>{ev.preventDefault();const z=el.querySelector('#zi').value.trim();if(!/^\d{5}$/.test(z)){el.querySelector('#zerr').textContent='Enter a 5-digit ZIP.';return}settings={...settings,zip:z};store.set('settings',settings);el.remove();render();toast('Location updated')}});return
  case 'filters':{const cat=s.cat||'All',sort=s.sort||'rank';sheet(`<b style="font-size:18px">Filter &amp; sort</b><span class="lbl">Category</span><div class="chips">${['All',...CATS].map(c=>`<button class="chip ${c===cat?'on':''}" data-fc="${esc(c)}">${esc(c)}</button>`).join('')}</div>
