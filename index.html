@@ -756,6 +756,7 @@ V.settings=()=>{header('Settings');return `<form id="sf"><label class="lbl" for=
 
 V.more=()=>{header();return `<h1>More</h1><div class="stack">
  <button class="opt" data-a="watchlist">${I('heart')}Watchlist<span class="sp"></span><span class="mute small">${watch.length}</span>${I('chev')}</button>
+ ${window.ScoutoraAndroid?`<button class="opt pri" data-a="overlay">${I('monitor')}<span>Marketplace overlay<br><span class="small" style="font-weight:500;opacity:.85">${ovOn()?'On · tap to turn off':'Profit tags over Facebook Marketplace'}</span></span><span class="sp"></span>${I('chev')}</button>`:''}
  <button class="opt" data-a="profit">${I('bars')}Profit Tracker<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="mkt">${I('monitor')}Marketplace Scanner<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="backup">${I('copy')}Back Up &amp; Restore<span class="sp"></span>${I('chev')}</button>
@@ -900,6 +901,8 @@ async function camScan(){const el=sheet(`<b style="font-size:18px">Point at the 
 /* ---------- INSTALL ---------- */
 let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
 const inApp=/ScoutoraApp/.test(navigator.userAgent);
+const ovOn=()=>{try{return !!(window.ScoutoraAndroid&&ScoutoraAndroid.overlayRunning())}catch(e){return false}};
+function overlayCatalog(){const out=[];for(const p of [...PRODUCTS,...Object.values(CUSTOM)]){const r=market(p).avg;if(r>0)out.push({n:p.name,r:+r.toFixed(2)})}return out}
 const isInstalled=()=>inApp||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const APK='https://github.com/Sxvyn/Scoutora/releases/latest/download/Scoutora.apk';
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$|netlify\.app$|pages\.dev$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
@@ -962,6 +965,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'editItem':{const it=inv.find(i=>i.id===s.id);return go('addinv',{pid:it.pid,photos:[...photosOf(it)],item:it,edit:it.id})}
  case 'dupItem':{const it=inv.find(i=>i.id===s.id);return go('addinv',{pid:it.pid,photos:[...photosOf(it)],item:{...it,date:today()},dup:true})}
  case 'addPhoto':return $('#fPh').click();
+ case 'overlay':{if(!window.ScoutoraAndroid)return;if(ovOn()){ScoutoraAndroid.stopOverlay();setTimeout(render,400);return toast('Overlay off')}
+  return sheet(`<b style="font-size:19px">Marketplace overlay</b><div class="card" style="margin-top:12px"><ol class="small" style="margin:0;padding-left:18px;line-height:1.6"><li>Tap <b>Start</b>. Android asks to let Scoutora show over other apps (first time) and to share your screen. Choose <b>Entire screen</b>.</li><li>Facebook opens. Browse Marketplace like normal.</li><li>Tap the floating Scoutora bubble: profit tags appear over listings Scoutora recognizes.</li><li>Drag the bubble to move it. Hold it (or use the notification) to turn it off.</li></ol></div>
+  <p class="small mute">Everything is read on your phone. ${settings.ebayProxy?'Listings Scoutora doesn\'t know are checked against eBay.':'Add your eBay server in Settings to also price listings Scoutora doesn\'t know.'} Android shows its screen-sharing icon while the overlay is on.</p>
+  <button class="btn pri" id="ovGo">${I('monitor')}Start overlay</button><button class="btn out" data-x style="margin-top:10px">Cancel</button>`,el=>{el.querySelector('#ovGo').onclick=()=>{try{ScoutoraAndroid.startOverlay(JSON.stringify({catalog:overlayCatalog(),settings:{fee:settings.fee,ship:settings.ship,ebayProxy:settings.ebayProxy||'',ebayKey:settings.ebayKey||''}}))}catch(e){toast('Update the Android app to use the overlay')}el.remove()}})}
  case 'camScan':return camScan();
  case 'aiId':return aiIdentify(s);
  case 'manual':{stack.pop();return go('lookup',{photo:s.photo})}

@@ -9,7 +9,10 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.provider.Settings;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.widget.Toast;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -22,6 +25,8 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.FileProvider;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 
 /** Scoutora for Android: shows the live Scoutora web app full screen, with camera and photo support. */
 public class MainActivity extends ComponentActivity {
@@ -33,6 +38,30 @@ public class MainActivity extends ComponentActivity {
     private PermissionRequest pendingPermission;
     private ValueCallback<Uri[]> fileCallback;
     private Uri cameraPhotoUri;
+    private volatile String pageHost = "";
+
+    /** Lets the Scoutora web page start/stop the Marketplace overlay (only when the page is Scoutora itself). */
+    class Bridge {
+        @JavascriptInterface public boolean overlayRunning() { return OverlayService.running; }
+        @JavascriptInterface public void stopOverlay() { if (HOST.equalsIgnoreCase(pageHost)) stopService(new Intent(MainActivity.this, OverlayService.class)); }
+        @JavascriptInterface public void startOverlay(String json) {
+            if (!HOST.equalsIgnoreCase(pageHost) || json == null || json.length() > 3_000_000) return;
+            try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "overlay.json"))) {
+                out.write(json.getBytes(StandardCharsets.UTF_8));
+            } catch (Exception e) { return; }
+            runOnUiThread(() -> {
+                if (!Settings.canDrawOverlays(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this, "Turn on \"Allow display over other apps\" for Scoutora, then come back and tap Start again.", Toast.LENGTH_LONG).show();
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                    return;
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3);
+                if (OverlayService.running) stopService(new Intent(MainActivity.this, OverlayService.class));
+                startActivity(new Intent(MainActivity.this, CaptureActivity.class));
+            });
+        }
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -46,9 +75,14 @@ public class MainActivity extends ComponentActivity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setUserAgentString(s.getUserAgentString() + " ScoutoraApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " ScoutoraApp/1.1");
 
+        web.addJavascriptInterface(new Bridge(), "ScoutoraAndroid");
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                pageHost = Uri.parse(url).getHost() == null ? "" : Uri.parse(url).getHost();
+            }
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
