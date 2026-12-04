@@ -847,14 +847,17 @@ async function gemini(parts,fast){let think=true,last='',extended=false;const tr
   if(r.ok){const t=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.map(x=>x.text||'').join('');if(t)return JSON.parse(t.replace(/^```(json)?|```$/g,'').trim());last='empty';break}
   last=(j.error&&j.error.message)||('AI error '+r.status);
   if(r.status===400&&/API key/i.test(last))throw new Error('Your Gemini key was rejected. Check it in More → Settings.');
-  if(r.status===400&&think&&/think/i.test(last)){think=false;attempt--;continue} // model doesn't accept the speed setting
+  if(r.status===400&&think){think=false;attempt--;continue} // this model doesn't accept the speed setting: ask again without it // model doesn't accept the speed setting
   if([429,500,503].includes(r.status)){const m=$('#amsg');if(m)m.textContent=`Google's AI is busy, trying ${attempt?'another model':'again'}…`;if(!attempt){await new Promise(z=>setTimeout(z,1200));continue}break}
   if(r.status===404)break; // model not available for this key: try the next one
   throw new Error(last)}
   if(qi===queue.length-1&&!extended){extended=true;queue.push(...await geminiModels())}}
  throw new Error(/demand|overload|busy|unavailable|quota|exhaust/i.test(last)?"Google's free AI is overloaded right now. Wait a minute and try again.":last)}
-async function ebay(path,opt){const base=(settings.ebayProxy||'').replace(/\/+$/,'');if(!base)return null;
- const r=await tfetch(base+path,{...opt,headers:{'Content-Type':'application/json','X-App-Key':settings.ebayKey||'',...(opt&&opt.headers||{})}},12000);const j=await r.json();if(!r.ok)throw new Error(j.error||('eBay '+r.status));return j}
+const ebayBase=()=>{let u=String(settings.ebayProxy||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{return new URL(u).origin}catch(e){return ''}};
+async function ebay(path,opt){const base=ebayBase();if(!base)return null;
+ const r=await tfetch(base+path,{...opt,headers:{'Content-Type':'application/json','X-App-Key':String(settings.ebayKey||'').trim(),...(opt&&opt.headers||{})}},12000);const txt=await r.text();let j;
+ try{j=JSON.parse(txt)}catch(e){throw new Error(r.status===404?'worker address not found. Check the eBay server address in Settings':'the eBay server sent a page instead of data ('+r.status+'). Check the address in Settings')}
+ if(!r.ok)throw new Error(j.error||('eBay '+r.status));return j}
 function bestTitle(items){const tk=t=>[...new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^(new|sealed|nib|nwt|brand|free|shipping|fast|lot|of|the|and|for|with|w)$/.test(w)))];
  const top=items.slice(0,10),freq={};top.forEach(i=>tk(i.title).forEach(w=>freq[w]=(freq[w]||0)+1));
  let best=top[0].title,bs=-1;for(const i of top.slice(0,6)){const w=tk(i.title);const sc=w.reduce((a,x)=>a+(freq[x]>1?freq[x]:0),0)/Math.sqrt(w.length||1);if(sc>bs){bs=sc;best=i.title}}
@@ -864,7 +867,7 @@ function compStats(items){const ps=items.map(i=>i.price+(i.ship||0)).filter(v=>v
  return{n:ps.length,low:core[0],med,high:core[core.length-1],est:+(med*EBAY_CUT).toFixed(2)}}
 function strongMatch(q){const t=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2);const qa=new Set(t(q));if(qa.size<2)return null;
  let best=null;for(const p of PRODUCTS){if(p.custom)continue;const pa=t(p.name);const hit=pa.filter(w=>qa.has(w)).length,sc=hit/Math.max(pa.length,1);if(sc>=.75&&hit>=3&&(!best||sc>best.sc))best={p,sc}}return best&&best.p}
-function warmScan(){try{const u=(settings.ebayProxy||'').replace(/\/+$/,'');if(u&&!warmScan.done){warmScan.done=1;const l=document.createElement('link');l.rel='preconnect';l.href=new URL(u).origin;l.crossOrigin='';document.head.appendChild(l);fetch(u+'/',{mode:'cors'}).catch(()=>{})}}catch(e){}}
+function warmScan(){try{const u=ebayBase();if(u&&!warmScan.done){warmScan.done=1;const l=document.createElement('link');l.rel='preconnect';l.href=new URL(u).origin;l.crossOrigin='';document.head.appendChild(l);fetch(u+'/',{mode:'cors'}).catch(()=>{})}}catch(e){}}
 setTimeout(warmScan,1500);
 V.auto=s=>{header();if(!s.started){s.started=true;setTimeout(()=>autoRun(s),50)}
  return `${s.photo?`<div class="art big" style="max-width:150px;margin-top:10px">${art(null,s.photo)}</div>`:'<div class="ring">'+I('box','style="color:var(--vio2)"')+'</div>'}<h1 style="text-align:center;font-size:26px">Analyzing Item…</h1>
