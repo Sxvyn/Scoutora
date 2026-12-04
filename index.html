@@ -849,7 +849,7 @@ async function gemini(parts,fast){let think=true,last='',extended=false;const tr
   if(r.status===400&&/API key/i.test(last))throw new Error('Your Gemini key was rejected. Check it in More → Settings.');
   if(r.status===400&&think){think=false;attempt--;continue} // this model doesn't accept the speed setting: ask again without it // model doesn't accept the speed setting
   if([429,500,503].includes(r.status)){const m=$('#amsg');if(m)m.textContent=`Google's AI is busy, trying ${attempt?'another model':'again'}…`;if(!attempt){await new Promise(z=>setTimeout(z,1200));continue}break}
-  if(r.status===404)break; // model not available for this key: try the next one
+  if(r.status===404||r.status===400){think=true;break} // this model can't take the request: try the next one
   throw new Error(last)}
   if(qi===queue.length-1&&!extended){extended=true;queue.push(...await geminiModels())}}
  throw new Error(/demand|overload|busy|unavailable|quota|exhaust/i.test(last)?"Google's free AI is overloaded right now. Wait a minute and try again.":last)}
