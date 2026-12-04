@@ -30,6 +30,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--vio2);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.mph{position:sticky;top:64px;z-index:4;background:var(--bg);padding:6px 0 8px}
+.mpi{position:relative;margin:0 auto;max-height:38vh;max-width:100%;border-radius:14px;overflow:hidden}
+.mpi img{width:100%;height:100%;display:block;object-fit:fill}
+.mbox{position:absolute;border:2px solid #a78bfa;border-radius:8px;background:transparent;padding:0;transition:opacity .2s,box-shadow .2s}
+.mbox b{position:absolute;top:-1px;left:-1px;background:#a78bfa;color:#0a0910;font-size:12px;line-height:1;padding:3px 6px;border-radius:6px 0 6px 0}
+.mpi.sel .mbox{opacity:.25}.mpi.sel .mbox.on{opacity:1;border:3px solid #22c55e;box-shadow:0 0 0 999px rgba(0,0,0,.55)}.mpi.sel .mbox.on b{background:#22c55e}
+.mrow{display:block;width:100%;text-align:left;padding:10px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-top:8px;color:var(--ink)}
+.mrow.on{border-color:#22c55e;box-shadow:0 0 0 1px #22c55e inset}
+.mhd{display:flex;gap:10px;align-items:center}.mhd>.sp{flex:1;min-width:0}.mhd>svg{width:20px;height:20px;flex:none;color:var(--dim);transition:transform .2s}.mhd img{width:54px;height:54px;border-radius:10px;object-fit:cover;flex:none;background:#000}
+.mnum{flex:none;width:24px;height:24px;border-radius:99px;background:#a78bfa;color:#0a0910;font-weight:800;font-size:13px;display:grid;place-items:center}
+.mrow.on .mnum{background:#22c55e}
 </style>
 </head>
 <body>
@@ -476,6 +487,7 @@ V.scan=()=>{header();return `<h1 style="text-align:center">Scan an Item</h1><p c
  <div class="stack">
  <button class="opt pri" data-a="cam">${I('cam')}Take Photo<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="lib">${I('img')}Choose from Photos<span class="sp"></span>${I('chev')}</button>
+ <button class="opt" data-a="multi">${I('box')}<span>Scan Multiple Items<br><span class="small" style="font-weight:500;color:var(--dim)">A pile, a shelf or a bulk lot in one photo</span></span><span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="barcode">${I('bar')}Scan Barcode<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="glasses" style="min-height:66px">${I('glass')}<span>Scan with Meta Glasses<br><span class="small" style="font-weight:500;color:var(--dim)">● Not connected</span></span><span class="sp"></span>${I('chev')}</button>
  </div><p class="small dim" style="margin-top:14px">${settings.gkey||settings.ebayProxy?'Take a photo and Scoutora identifies it and prices it automatically. Include the price tag in the shot to get your profit instantly.':'Tip: add your free Gemini key in More → Settings and photos get identified and priced automatically.'}</p>`};
@@ -915,6 +927,47 @@ const compsCard=p=>p.comps&&p.comps.length?`<div class="card" style="margin-top:
  ${p.stats?`<div class="hl3" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Low</small><b>${money(p.stats.low)}</b></div><div><small>Typical</small><b>${money(p.stats.med)}</b></div><div><small>High</small><b>${money(p.stats.high)}</b></div></div>`:''}
  <div class="hscroll" style="margin-top:10px">${p.comps.map(c=>`<a class="comp" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(c.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(c.price)}</b><span class="small mute">${c.ship?'+'+money(c.ship)+' ship':'Free ship'}</span><span class="ct">${esc(c.title)}</span><span class="small dim">${esc(c.cond||'')}</span></a>`).join('')}</div>
  <p class="small dim" style="margin:6px 0 0">Asking prices, not sold prices.</p></div>`:'';
+/* ---------- MULTIPLE ITEMS ---------- */
+let pendingMulti=false;
+V.multi=s=>{header('Multiple Items');if(!s.started){s.started=true;s.items=[];setTimeout(()=>multiRun(s),50)}
+ return `<div class="mph" id="mph"></div><div class="row" style="margin-top:4px"><b class="sp" id="mttl">Finding items…</b></div><p class="small dim" id="mmsg" style="margin:4px 0 0"></p>
+ <div class="card" id="mlot" style="margin-top:10px;display:none"></div><div id="mlist"></div>`};
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+function cropBox(img,b,max=480){const W=img.width,H=img.height;let[y0,x0,y1,x1]=b.map(v=>Math.max(0,Math.min(1000,+v||0)));if(y1<y0)[y0,y1]=[y1,y0];if(x1<x0)[x0,x1]=[x1,x0];
+ const px=(x1-x0)*.08,py=(y1-y0)*.08;x0=Math.max(0,x0-px);x1=Math.min(1000,x1+px);y0=Math.max(0,y0-py);y1=Math.min(1000,y1+py);
+ const sx=x0/1000*W,sy=y0/1000*H,sw=Math.max(8,(x1-x0)/1000*W),sh=Math.max(8,(y1-y0)/1000*H),k=Math.min(1,max/Math.max(sw,sh));
+ const c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
+async function multiRun(s){const live=()=>cur()===s,msg=t=>{const m=$('#mmsg');if(m)m.textContent=t};
+ try{const img=await loadImg(s.photo);s.w=img.width;s.h=img.height;if(live())fillMulti();msg('Looking for separate items…');
+  const r=await gemini([{text:'List every separate item someone could resell in this photo, up to 12, biggest first. Reply with JSON only: {"items":[{"name": specific product name with edition, model, size or colorway when visible, short like an eBay title, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "box_2d": [ymin, xmin, ymax, xmax] around that one item, scaled 0-1000}]}. Skip people, hands, furniture, tables and background. If two items are identical, list each one.'},{inline_data:{mime_type:'image/jpeg',data:s.photo.split(',')[1]}}]);
+  const list=(Array.isArray(r)?r:(r&&r.items)||[]).filter(x=>x&&x.name&&Array.isArray(x.box_2d)&&x.box_2d.length===4).slice(0,12);
+  if(!live())return;if(!list.length){msg('No separate items found. Try a photo with the items spread out a bit more.');$('#mttl').textContent='No items found';return}
+  s.items=list.map((x,i)=>({n:i+1,name:String(x.name).slice(0,90),brand:x.brand||'',cat:CATS_ALL.includes(x.category)?x.category:'Other',box:x.box_2d.map(Number),crop:cropBox(img,x.box_2d.map(Number)),status:settings.ebayProxy?'loading':'noebay'}));
+  fillMulti();msg(settings.ebayProxy?'Pricing each item on eBay…':'Add your eBay server in More → Settings to price each item.');
+  if(!settings.ebayProxy)return;
+  let next=0;const worker=async()=>{while(next<s.items.length){const it=s.items[next++];await multiPrice(it);if(live())fillMulti()}};
+  await Promise.all([worker(),worker(),worker()]);if(live())msg('Tap an item to highlight it in the photo. Prices are eBay asking prices × '+EBAY_CUT*100+'%.')}
+ catch(e){if(!live())return;msg(String(e.message||e).slice(0,200));const t=$('#mttl');if(t)t.textContent='Could not finish'}}
+async function multiPrice(it){const has=r=>r&&r.items&&r.items.length>=3;
+ const [txt,pic]=await Promise.all([ebay('/search?q='+encodeURIComponent(it.name)).catch(()=>null),ebay('/image',{method:'POST',body:JSON.stringify({image:it.crop.split(',')[1]})}).catch(()=>null)]);
+ const use=has(txt)?txt:has(pic)?pic:(txt&&txt.items&&txt.items.length?txt:pic);
+ it.comps=use&&use.items?use.items.slice(0,12):null;it.stats=it.comps?compStats(use.items):null;it.total=use&&use.total;it.status=it.stats?'done':'none'}
+function fillMulti(){const s=cur();if(!s||s.v!=='multi')return;const ph=$('#mph');if(!ph)return;const items=s.items||[];
+ ph.innerHTML=`<div class="mpi${s.sel!=null?' sel':''}" style="aspect-ratio:${s.w||4}/${s.h||3}"><img src="${s.photo}" alt="Your photo">${items.map((it,i)=>{const[y0,x0,y1,x1]=it.box;return `<button class="mbox${s.sel===i?' on':''}" data-a="msel" data-i="${i}" aria-label="Item ${it.n}" style="left:${Math.min(x0,x1)/10}%;top:${Math.min(y0,y1)/10}%;width:${Math.abs(x1-x0)/10}%;height:${Math.abs(y1-y0)/10}%"><b>${it.n}</b></button>`}).join('')}</div>`;
+ const t=$('#mttl');if(t&&items.length)t.textContent=`${items.length} item${items.length>1?'s':''} found`;
+ const priced=items.filter(it=>it.stats),lot=$('#mlot');
+ if(lot&&priced.length){const tot=priced.reduce((a,it)=>a+it.stats.est,0),c=calc(tot,+s.lotCost||0);lot.style.display='';
+  if(!lot.dataset.ready){lot.dataset.ready=1;lot.innerHTML=`<div class="row"><b class="sp">Whole lot</b><span class="small mute" id="mlc"></span></div><div class="two" style="margin-top:8px;align-items:end"><div><label class="lbl" for="mlp">Price for everything ($)</label><input class="inp" id="mlp" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div><div id="mlr"></div></div>`;
+   const inp=$('#mlp');inp.value=s.lotCost||'';inp.oninput=()=>{s.lotCost=inp.value.replace(/[^0-9.]/g,'');fillMulti()}}
+  $('#mlc').textContent=`${priced.length} of ${items.length} priced`;
+  $('#mlr').innerHTML=`<div class="small mute">Likely sells for</div><b style="font-size:18px">${money(tot)}</b><div class="small ${+s.lotCost>0?(c.net>=0?'g':'r'):'mute'}">${+s.lotCost>0?`${money(c.net,1)} profit after fees`:`Pay ${money(c.maxBuy)} or less`}</div>`}
+ $('#mlist').innerHTML=items.map((it,i)=>{const on=s.sel===i,st=it.stats,c=st?calc(st.est,0):null;
+  const line=it.status==='loading'?'<span class="dim">Checking eBay…</span>':it.status==='noebay'?'<span class="dim">Add eBay in Settings for prices</span>':!st?'<span class="dim">No eBay match. Tap for sold links</span>':`Likely sells <b class="g">${money(st.est)}</b> · pay ≤ ${money(c.maxBuy)}`;
+  return `<div class="mrow${on?' on':''}" data-a="msel" data-i="${i}" role="button" tabindex="0"><div class="mhd"><span class="mnum">${it.n}</span><img src="${it.crop}" alt=""><div class="sp" style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.name)}</b><span class="small">${line}</span></div>${I('chev',on?'style="transform:rotate(90deg)"':'')}</div>
+  ${on?`<div style="margin-top:10px" onclick="event.stopPropagation()">${st?`<div class="hl3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Low</small><b>${money(st.low)}</b></div><div><small>Typical</small><b>${money(st.med)}</b></div><div><small>High</small><b>${money(st.high)}</b></div></div>
+   <p class="small dim" style="margin:6px 0">${it.total||st.n} eBay listings · ${esc(it.cat)}${it.brand?' · '+esc(it.brand):''}. After ~${settings.fee}% fees and ${money(settings.ship)} shipping, paying ${money(c.maxBuy)} or less leaves about a 50% return.</p>`:''}
+   ${it.comps&&it.comps.length?`<div class="hscroll">${it.comps.map(x=>`<a class="comp" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(x.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(x.price)}</b><span class="ct">${esc(x.title)}</span></a>`).join('')}</div>`:''}
+   ${soldLinks(it.name,it.cat)}<button class="btn out" data-a="mfull" data-i="${i}" style="margin-top:8px">${I('bars')}Full details and profit</button></div>`:''}</div>`}).join('')}
 /* ---------- CAMERA BARCODE ---------- */
 let camStop=null;
 async function camScan(){const el=sheet(`<b style="font-size:18px">Point at the barcode</b><div class="cam"><video id="cv" playsinline muted></video><i class="aim"></i></div><p class="small mute" id="cmsg">Starting camera…</p><button class="btn out" data-x id="cclose">Cancel</button>`);
@@ -941,16 +994,16 @@ function sheet(html,onMount){const el=document.createElement('div');el.className
 
 /* ---------- render ---------- */
 function render(){const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
- if(s.v==='result')fillResult();if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
+ if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
  if(s.v==='detail'){chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('#chart'))}}
 
 /* ---------- photo input ---------- */
-function readPhoto(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const m=480,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+function readPhoto(file,max){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const m=max||480,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
 $('#fPh').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const s=cur();if(!f||s.v!=='addinv')return;try{const ph=await readPhoto(f);keepForm(s);s.photos=[...(s.photos||[]),ph].slice(0,3);render()}catch(err){toast('Could not read that image.')}});
 $('#fBk').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>doRestore(String(r.result));r.onerror=()=>toast('Could not read that file.');r.readAsText(f)});
-['#fCam','#fLib'].forEach(id=>$(id).addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const ph=await readPhoto(f);go(settings.gkey||settings.ebayProxy?'auto':'identify',{photo:ph})}catch(err){toast('Could not read that image.')}}));
+['#fCam','#fLib'].forEach(id=>$(id).addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const multi=pendingMulti;pendingMulti=false;try{if(multi){const ph=await readPhoto(f,1280);return go('multi',{photo:ph})}const ph=await readPhoto(f);go(settings.gkey||settings.ebayProxy?'auto':'identify',{photo:ph})}catch(err){toast('Could not read that image.')}}));
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-tab]');if(!t)return;if(t.dataset.tab)return tab(t.dataset.tab);const a=t.dataset.a,s=cur();
@@ -959,6 +1012,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'notif':{const A=alerts();sheet(`<b style="font-size:19px">Alerts</b><p class="small mute" style="margin:4px 0 10px">Price drops on items you own or watch.</p>${A.length?`<div class="stack">${A.map(x=>`<button class="it" data-a="detail" data-id="${x.p.id}" data-x>${'<span class="art">'+art(x.p)+'</span>'}<span class="sp"><b>${esc(x.p.name)}</b><span class="ln"><span class="r">${esc(x.msg)}</span><br>${esc(x.why)}</span></span></button>`).join('')}</div>`:'<div class="empty">No price drops right now on your inventory or watchlist.</div>'}<button class="btn out" data-x style="margin-top:12px">Close</button>`);return}
  case 'scan':return tab('scan');
  case 'cam':return $('#fCam').click();
+ case 'multi':{if(!settings.gkey)return sheet(`<b style="font-size:18px">Add your free Gemini key first</b><p class="mute">Finding several items in one photo uses Google's free AI. Add your key in More → Settings, then try again.</p><button class="btn pri" data-x data-a="settings">Open Settings</button>`);
+  return sheet(`<b style="font-size:18px">Scan multiple items</b><p class="small mute" style="margin:4px 0 12px">Spread things out a little so each item is visible. Up to 12 per photo.</p><div class="stack"><button class="btn pri" data-x data-a="mcam">${I('cam')}Take Photo</button><button class="btn out" data-x data-a="mlib">${I('img')}Choose from Photos</button></div>`)}
+ case 'mcam':pendingMulti=true;return $('#fCam').click();
+ case 'mlib':pendingMulti=true;return $('#fLib').click();
+ case 'msel':{const i=+t.dataset.i;s.sel=s.sel===i?null:i;fillMulti();if(s.sel!=null){const r=document.querySelector(`.mrow[data-i="${i}"]`);if(r&&t.classList.contains('mbox'))r.scrollIntoView({behavior:'smooth',block:'nearest'})}return}
+ case 'mfull':{const it=s.items[+t.dataset.i];if(!it)return;const p=makeCustom({name:it.name,brand:it.brand,cat:it.cat,cost:0,est:it.stats?it.stats.est:0,img:(it.comps&&it.comps[0]&&it.comps[0].img)||'',src:it.stats?`Estimated from ${it.stats.n} live eBay listings (typical asking ${money(it.stats.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'No price found automatically. Check eBay sold.'});
+  p.comps=it.comps||null;p.stats=it.stats||null;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,photo:it.crop,cost:0})}
  case 'lib':return $('#fLib').click();
  case 'barcode':return go('barcode');
  case 'glasses':return toast('Meta Glasses are not connected. Support is planned for a later phase.');
