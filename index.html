@@ -314,7 +314,7 @@ a{color:var(--vio2)}
 <script>
 {
 /* ---------- icons ---------- */
-const P={
+const P={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
 home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
 scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/>',
 tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.6"/>',
@@ -777,8 +777,49 @@ function lookPanel(){const a=settings.look||{},th=a.theme||'midnight',T=THEMES[t
  <label class="lbl" style="margin-top:12px">Corners</label>${seg('corner',[['round','Round'],['soft','Soft'],['sharp','Sharp']],a.corner||'round')}
  <label class="lbl" style="margin-top:12px">Text size</label>${seg('text',[['s','Small'],['m','Normal'],['l','Large'],['xl','Extra large']],a.text||'m')}
  <button type="button" class="btn out" data-a="look" data-k="reset" data-v="" style="margin:12px 0 18px">Reset to default look</button>`}
+
+/* ---------- ACCOUNT: Google sign-in + cloud save through your own worker ---------- */
+let AUTH=store.get('auth',null);
+const SYNC_SKIP=k=>k.startsWith('scoutora2.ss.')||k==='scoutora2.auth'||k==='scoutora2.syncAt';
+function snapshot(){const keys={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('scoutora2.')&&!SYNC_SKIP(k))keys[k]=localStorage.getItem(k)}return{v:1,at:Date.now(),keys}}
+const authH=()=>({Authorization:'Bearer '+(AUTH&&AUTH.token||'')});
+let pushT=null,SYNC={state:'',err:''};
+async function pushCloud(){if(!AUTH||!settings.ebayProxy)return;SYNC.state='saving';const snap=snapshot();
+ try{await ebay('/sync',{method:'PUT',body:JSON.stringify(snap),headers:authH()});store.set('syncAt',snap.at);SYNC={state:'saved',err:''}}
+ catch(e){SYNC={state:'error',err:String(e.message||e)};if(/signed out/i.test(SYNC.err)){AUTH=null;store.set('auth',null)}}
+ if(cur().v==='account')render()}
+function schedulePush(){clearTimeout(pushT);pushT=setTimeout(pushCloud,15000)}
+{const _set=Storage.prototype.setItem,_rm=Storage.prototype.removeItem;
+ Storage.prototype.setItem=function(k,v){_set.call(this,k,v);if(this===localStorage&&AUTH&&String(k).startsWith('scoutora2.')&&!SYNC_SKIP(String(k)))schedulePush()};
+ Storage.prototype.removeItem=function(k){_rm.call(this,k);if(this===localStorage&&AUTH&&String(k).startsWith('scoutora2.')&&!SYNC_SKIP(String(k)))schedulePush()}}
+function applySnap(d){const rm=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('scoutora2.')&&!SYNC_SKIP(k))rm.push(k)}
+ const a=AUTH;AUTH=null;rm.forEach(k=>localStorage.removeItem(k));for(const[k,v]of Object.entries(d.keys||{}))if(k.startsWith('scoutora2.')&&!SYNC_SKIP(k))localStorage.setItem(k,v);AUTH=a;store.set('syncAt',d.at||Date.now());location.reload()}
+async function signinWith(credential){if(!settings.ebayProxy)return toast('Set up your Scoutora server first (Settings → eBay listings).');toast('Signing in…');
+ try{const r=await ebay('/auth/google',{method:'POST',body:JSON.stringify({credential})});AUTH={token:r.token,email:r.email,name:r.name,picture:r.picture};store.set('auth',AUTH);
+  const d=await ebay('/sync',{headers:authH()});
+  if(d&&d.keys&&Object.keys(d.keys).length){sheet(`<b style="font-size:18px">Saved data found</b><p class="mute">Your account has data saved ${esc(new Date(d.at).toLocaleString())}. Which do you want to keep?</p><div class="stack"><button class="btn pri" data-x id="useCloud">Use my saved data</button><button class="btn out" data-x id="useLocal">Keep this phone's data</button></div><p class="small dim">“Use my saved data” replaces what's on this phone. “Keep this phone's data” replaces what's saved.</p>`,el=>{el.querySelector('#useCloud').onclick=()=>applySnap(d);el.querySelector('#useLocal').onclick=()=>pushCloud()})}
+  else await pushCloud();
+  toast('Signed in as '+r.email);if(cur().v!=='account')go('account');else render()}
+ catch(e){toast(String(e.message||e).slice(0,100))}}
+window.scoutoraSignin=signinWith;
+async function cloudStartup(){if(!AUTH||!settings.ebayProxy)return;try{const d=await ebay('/sync',{headers:authH()});const local=+store.get('syncAt',0);
+ if(d&&d.at&&d.at>local+1000&&d.keys){applySnap(d)}}catch(e){if(/signed out/i.test(String(e.message))){AUTH=null;store.set('auth',null)}}}
+const gcid=()=>(settings.gcid||'').trim();
+function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=res;s.onerror=()=>rej(new Error('Could not load Google sign-in'));document.head.appendChild(s)})}
+V.account=()=>{header('Account');const a=AUTH,at=+store.get('syncAt',0);
+ if(a)return `<div class="card" style="margin-top:10px"><div class="row" style="gap:12px">${a.picture?`<img src="${esc(a.picture)}" alt="" referrerpolicy="no-referrer" style="width:52px;height:52px;border-radius:50%">`:`<span class="logo" style="background:var(--acc)">${esc((a.name||a.email||'?')[0])}</span>`}<div class="sp"><b style="display:block">${esc(a.name||'Signed in')}</b><span class="small mute">${esc(a.email||'')}</span></div></div>
+  <p class="small" style="margin:12px 0 0">${SYNC.state==='saving'?'Saving…':SYNC.state==='error'?`<span class="r">Couldn't save: ${esc(SYNC.err)}</span>`:at?`<span class="g">● Saved</span> ${esc(ago(new Date(at).toISOString()))}`:'Not saved yet'}</p>
+  <p class="small dim" style="margin:4px 0 0">Your inventory, watchlist, finds, alerts, scans and settings save automatically to your own Scoutora server and come back when you sign in on any phone.</p></div>
+  <div class="stack" style="margin-top:10px"><button class="btn pri" data-a="cloudSave">${I('copy')}Save now</button><button class="btn out" data-a="cloudLoad">Load my saved data</button><button class="btn out" data-a="signOut">Sign out</button></div>`;
+ return `<div class="card" style="margin-top:10px"><b>Sign in with Google</b><p class="small mute" style="margin:6px 0 10px">Save your inventory, watchlist, finds and settings so nothing is lost when you reinstall or switch phones.</p>
+  ${!settings.ebayProxy?'<p class="small y">Set up your Scoutora server first (Settings → eBay listings).</p>':!gcid()?'<p class="small y">Add your Google Client ID below first (one-time setup).</p>':window.ScoutoraAndroid?`<button class="btn pri" data-a="signinApp">${I('user')}Sign in with Google</button>`:'<div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div>'}</div>
+ <div class="card" style="margin-top:10px"><label class="lbl" for="gcid">Google Client ID</label><input class="inp" id="gcid" value="${esc(gcid())}" placeholder="1234...apps.googleusercontent.com" autocomplete="off"><button class="btn out" data-a="saveGcid" style="margin-top:8px">Save Client ID</button>
+  <p class="small dim" style="margin:6px 0 0">One-time setup: see “Google sign-in” in the worker README. The Client ID isn't secret.</p></div>`};
+async function fillAccount(){if(AUTH||!gcid()||window.ScoutoraAndroid||!settings.ebayProxy)return;const el=$('#gbtn');if(!el)return;
+ try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with'})}catch(e){el.textContent=e.message}}
+setTimeout(cloudStartup,1500);
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 18:54';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-04 19:01';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1214,6 +1255,7 @@ V.settings=()=>{header('Settings');return `${lookPanel()}<h2 style="font-size:18
  <button class="btn pri" type="submit" style="margin-top:14px">Save Settings</button></form>`};
 
 V.more=()=>{header();return `<h1>More</h1><div class="stack">
+ <button class="opt" data-a="account">${AUTH&&AUTH.picture?`<img src="${esc(AUTH.picture)}" alt="" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%">`:I('user')}<span>${AUTH?esc(AUTH.email||'Account'):'Sign in with Google'}<br><span class="small" style="font-weight:500;color:var(--dim)">${AUTH?'Your data is saved to your account':'Save your data to your account'}</span></span><span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="watchlist">${I('heart')}Watchlist<span class="sp"></span><span class="mute small">${watch.length}</span>${I('chev')}</button>
  ${window.ScoutoraAndroid?`<button class="opt pri" data-a="overlay">${I('monitor')}<span>Marketplace overlay<br><span class="small" style="font-weight:500;opacity:.85">${ovOn()?'On · tap to turn off':'Profit tags over Facebook Marketplace'}</span></span><span class="sp"></span>${I('chev')}</button>`:''}
  <button class="opt pri" data-a="monitor">${I('bell')}<span>Stock Monitors<br><span class="small" style="font-weight:500;opacity:.85">Restock alerts, in-store checks and your finds</span></span><span class="sp"></span>${I('chev')}</button>
@@ -1491,7 +1533,7 @@ function sheet(html,onMount){const el=document.createElement('div');el.className
 
 /* ---------- render ---------- */
 function render(){const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
- if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='discover'&&s.t==='cal')fillCal();if(s.v==='check')fillCheck();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
+ if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='account')fillAccount();if(s.v==='discover'&&s.t==='cal')fillCal();if(s.v==='check')fillCheck();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
  if(s.v==='detail'){chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('#chart'))}}
@@ -1574,6 +1616,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'calCat':s.calcat=t.dataset.v;return render();
  case 'calRefresh':return fillCal(true);
  case 'calAdd':{const x=s.calList&&s.calList[+t.dataset.i];if(x)addToCalendar(x);return}
+ case 'account':return go('account');
+ case 'saveGcid':{settings.gcid=$('#gcid').value.trim();store.set('settings',settings);toast('Saved');return render()}
+ case 'signinApp':{if(!ScoutoraAndroid.openBrowser)return toast('Update the Android app to sign in (More → Check for updates).');return ScoutoraAndroid.openBrowser(location.origin+location.pathname.replace(/[^/]*$/,'')+'signin.html#cid='+encodeURIComponent(gcid()))}
+ case 'cloudSave':clearTimeout(pushT);return pushCloud().then(()=>toast(SYNC.state==='saved'?'Saved':'Could not save'));
+ case 'cloudLoad':return ebay('/sync',{headers:authH()}).then(d=>{if(!d||!d.keys)return toast('Nothing saved yet');sheet(`<b style="font-size:18px">Load saved data?</b><p class="mute">This replaces what's on this phone with your data saved ${esc(new Date(d.at).toLocaleString())}.</p><div class="two"><button class="btn out" data-x>Cancel</button><button class="btn pri" data-x id="ldOk">Load</button></div>`,el=>el.querySelector('#ldOk').onclick=()=>applySnap(d))},e=>toast(String(e.message||e)));
+ case 'signOut':{const a=AUTH;AUTH=null;store.set('auth',null);if(a&&settings.ebayProxy)ebay('/auth/logout',{method:'POST',body:'{}',headers:{Authorization:'Bearer '+a.token}}).catch(()=>{});toast('Signed out. Your data stays on this phone.');return render()}
  case 'superGo':return go('super',{q:t.dataset.v});
  case 'stTrendRefresh':return fillStoreTrends(true);
  case 'ssOpen':{const q=s.q.trim(),r=s.web,a=s.ai;if(!r)return;const st=compStats(r.items);const p=makeCustom({name:(a&&a.name)||q,brand:a&&a.brand,cat:a&&CATS_ALL.includes(a.category)?a.category:'Other',msrp:a&&+a.msrp||0,cost:a&&+a.msrp||0,est:st?st.est:0,img:(r.items.find(x=>x.img)||{}).img||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:a&&+a.msrp||0})}

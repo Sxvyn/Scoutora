@@ -25,3 +25,13 @@ These run on the same worker. After pasting the newest `worker.js` and clicking 
 4. **Phone alerts:** install the free **ntfy** app (Play Store), tap **+**, and subscribe to the topic shown in Scoutora → **More → Stock Monitors**. Tap **Send a test alert** to check.
 
 Target, Walmart, Amazon and Pokémon Center don't allow outside apps to check their stock, so Scoutora gives one-tap links for those instead of automatic checks.
+
+## Google sign-in and cloud save (optional)
+
+Saves your inventory, watchlist, finds and settings to your own worker so they come back after a reinstall or on a new phone. Needs the KV binding from above.
+
+1. Go to **console.cloud.google.com** → create a project (any name, e.g. Scoutora).
+2. **APIs & Services → OAuth consent screen** → External → app name `Scoutora`, your email → Save. Under **Audience / Test users**, add your Gmail address.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID** → type **Web application** → under **Authorized JavaScript origins** add `https://sxvyn.github.io` → **Create**. Copy the **Client ID** (ends in `.apps.googleusercontent.com`).
+4. Worker → **Settings → Variables and Secrets → Add** → Secret `GOOGLE_CLIENT_ID` = that Client ID → **Deploy**. (Paste the newest `worker.js` too.)
+5. In Scoutora: **More → Sign in with Google** → paste the Client ID → **Save Client ID** → **Sign in with Google**.

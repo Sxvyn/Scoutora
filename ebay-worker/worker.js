@@ -12,8 +12,8 @@ export default {
     const origin = req.headers.get("Origin") || "";
     const cors = {
       "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
-      "Access-Control-Allow-Headers": "Content-Type, X-App-Key",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-App-Key, Authorization",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
       "Vary": "Origin",
     };
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -22,6 +22,35 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/") return json({ ok: true, service: "scoutora-ebay" });
     if (!env.APP_KEY || req.headers.get("X-App-Key") !== env.APP_KEY) return json({ error: "Wrong app key" }, 401);
+
+    // ---- account + cloud save (Google sign-in; needs KV and a GOOGLE_CLIENT_ID secret) ----
+    if (url.pathname.startsWith("/auth/") || url.pathname === "/sync") {
+      if (!env.KV) return json({ error: "Add the KV binding to the worker first." }, 400);
+      if (url.pathname === "/auth/google" && req.method === "POST") {
+        if (!env.GOOGLE_CLIENT_ID) return json({ error: "Add a GOOGLE_CLIENT_ID secret to the worker." }, 400);
+        const { credential } = await req.json().catch(() => ({}));
+        if (!credential) return json({ error: "Missing sign-in" }, 400);
+        const v = await (await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(credential))).json().catch(() => ({}));
+        if (!v.sub || v.aud !== env.GOOGLE_CLIENT_ID || !["accounts.google.com", "https://accounts.google.com"].includes(v.iss) || String(v.email_verified) !== "true")
+          return json({ error: "Google sign-in could not be verified" }, 401);
+        const tok = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, "0")).join("");
+        await env.KV.put("sess:" + tok, v.sub, { expirationTtl: 60 * 60 * 24 * 365 });
+        await env.KV.put("prof:" + v.sub, JSON.stringify({ email: v.email, name: v.name || "", picture: v.picture || "" }));
+        return json({ token: tok, email: v.email, name: v.name || "", picture: v.picture || "" });
+      }
+      const tok = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const sub = tok && await env.KV.get("sess:" + tok);
+      if (!sub) return json({ error: "Signed out. Sign in again." }, 401);
+      if (url.pathname === "/auth/logout") { await env.KV.delete("sess:" + tok); return json({ ok: true }); }
+      if (url.pathname === "/sync" && req.method === "PUT") {
+        const body = await req.text();
+        if (body.length > 20_000_000) return json({ error: "Too much data to save (photos?)" }, 413);
+        await env.KV.put("data:" + sub, body);
+        return json({ ok: true, at: Date.now() });
+      }
+      if (url.pathname === "/sync") return new Response((await env.KV.get("data:" + sub)) || "null", { headers: { ...cors, "Content-Type": "application/json" } });
+      return json({ error: "Not found" }, 404);
+    }
 
     let token;
     try { token = await getToken(env); } catch (e) { return json({ error: "eBay sign-in failed: " + e.message }, 502); }

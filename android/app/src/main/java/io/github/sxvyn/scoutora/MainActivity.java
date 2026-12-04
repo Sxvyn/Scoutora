@@ -35,6 +35,8 @@ public class MainActivity extends ComponentActivity {
     private static final int REQ_CAMERA = 1, REQ_FILE = 2;
 
     private WebView web;
+    private volatile boolean pageReady = false;
+    private String pendingCred = null;
     private PermissionRequest pendingPermission;
     private ValueCallback<Uri[]> fileCallback;
     private Uri cameraPhotoUri;
@@ -44,6 +46,10 @@ public class MainActivity extends ComponentActivity {
     class Bridge {
         @JavascriptInterface public boolean overlayRunning() { return OverlayService.running; }
         @JavascriptInterface public boolean alertsRunning() { return AlertService.running; }
+        @JavascriptInterface public void openBrowser(String url) {
+            if (!HOST.equalsIgnoreCase(pageHost) || url == null || !url.startsWith("https://")) return;
+            runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (ActivityNotFoundException ignored) { } });
+        }
         @JavascriptInterface public void startAlerts(String topic) {
             if (!HOST.equalsIgnoreCase(pageHost) || topic == null || !topic.matches("[A-Za-z0-9_-]{8,64}")) return;
             runOnUiThread(() -> {
@@ -94,6 +100,8 @@ public class MainActivity extends ComponentActivity {
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
                 pageHost = Uri.parse(url).getHost() == null ? "" : Uri.parse(url).getHost();
             }
+            @Override
+            public void onPageFinished(WebView view, String url) { pageReady = true; deliverSignin(); }
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
@@ -163,6 +171,26 @@ public class MainActivity extends ComponentActivity {
 
         if (state != null) web.restoreState(state);
         else web.loadUrl(HOME);
+        takeSignin(getIntent());
+    }
+
+    // Google sign-in happens in the phone's browser (Google blocks it inside apps), then comes back as scoutora://signin#cred=...
+    @Override
+    protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); takeSignin(intent); }
+
+    private void takeSignin(Intent intent) {
+        Uri d = intent == null ? null : intent.getData();
+        if (d == null || !"scoutora".equals(d.getScheme())) return;
+        String frag = d.getEncodedFragment() == null ? "" : d.getEncodedFragment();
+        for (String part : frag.split("&")) if (part.startsWith("cred=")) pendingCred = part.substring(5);
+        if (pendingCred != null && !pendingCred.matches("[A-Za-z0-9._-]{20,5000}")) pendingCred = null;
+        deliverSignin();
+    }
+
+    private void deliverSignin() {
+        if (pendingCred == null || !pageReady || web == null) return;
+        String c = pendingCred; pendingCred = null;
+        web.evaluateJavascript("window.scoutoraSignin&&scoutoraSignin('" + c + "')", null);
     }
 
     @Override

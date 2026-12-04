@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in to Scoutora</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07060b;color:#f4f2fa;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+.card{max-width:360px;background:#15131d;border:1px solid #2a2638;border-radius:20px;padding:28px 22px}h1{font-size:22px;margin:0 0 8px}p{color:#a7a2b8;margin:0 0 20px}#btn{display:flex;justify-content:center;min-height:44px}#msg{margin-top:16px;color:#f5c542}</style>
+<script src="https://accounts.google.com/gsi/client" async onload="start()"></script></head>
+<body><div class="card"><h1>Sign in to Scoutora</h1><p>Sign in with Google to save your inventory, finds and settings. You'll go right back to the app.</p><div id="btn"></div><div id="msg"></div></div>
+<script>
+function start(){const h=new URLSearchParams(location.hash.slice(1)),cid=h.get('cid');
+ if(!cid){document.getElementById('msg').textContent='Missing Google Client ID. Add it in Scoutora → Account first.';return}
+ google.accounts.id.initialize({client_id:cid,callback:r=>{document.getElementById('msg').textContent='Signed in. Opening Scoutora…';location.href='scoutora://signin#cred='+r.credential}});
+ google.accounts.id.renderButton(document.getElementById('btn'),{theme:'filled_black',size:'large',shape:'pill',text:'signin_with'})}
+</script></body></html>
