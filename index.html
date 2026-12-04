@@ -605,25 +605,46 @@ function top10(){return `<div class="card hot">${I('fire','class="fire"')}<div><
  <span class="kv"><span>Est. profit</span><b class="g">${money(a.net,1)}</b><span>Buy target</span><b>≤ ${money(a.maxBuy)}</b><span>Resale</span><b>${money(a.resale)}</b></span>
  <span class="small mute">${p.ebay&&p.ebay.checked?`${(+p.ebay.sold||0).toLocaleString()} sold on eBay · `:""}${LVL[p.demand]} demand · ${SPD(p.speed)} seller</span></span><span class="tr ${a.m.trend>=0?'up':'dn'}">${I(a.m.trend>=0?'up':'down')}</span></button>`).join('')}</div>
  <p class="small mute" style="text-align:center">Try to buy each one at or under its buy target.</p>`}
-function top500(s){return `<h2 style="margin-top:14px">Top 500 Trending Products</h2><p class="sub">${FEED?`Everything Scoutora tracks, ranked by how fast prices are rising. Prices refresh every 5 hours (last update ${esc(ago(FEED.updated))}).`:`${PRODUCTS.length} researched products. Live prices load in the installed app.`}</p>
- <div class="row" style="gap:8px"><div class="srch sp">${I('search')}<input class="inp" id="dq" type="search" placeholder="Search the Top 500…" value="${esc(s.q||'')}" aria-label="Search the Top 500"></div><button class="ib fbtn" data-a="${FEED?'lfilters':'filters'}" aria-label="Filter and sort">${I('menu')}</button></div>
+function top500(s){return `<h2 style="margin-top:14px">Top 500 Trending Products</h2><p class="sub">${FEED?`The 500 hottest items, ranked by eBay sales, profit and price trend. Search finds anything, even items outside the Top 500, and checks eBay live. Prices refresh every 5 hours (last update ${esc(ago(FEED.updated))}).`:`${PRODUCTS.length} researched products. Live prices load in the installed app.`}</p>
+ <div class="row" style="gap:8px"><div class="srch sp">${I('search')}<input class="inp" id="dq" type="search" placeholder="Search anything (e.g. smushers)…" value="${esc(s.q||'')}" aria-label="Search for any product"></div><button class="ib fbtn" data-a="${FEED?'lfilters':'filters'}" aria-label="Filter and sort">${I('menu')}</button></div>
  <div class="chips" style="margin:10px 0 4px" id="fchips"></div>
  <div class="tbl"><div class="th"><span>#</span><span>Product</span><span>${FEED?'Price':'Est. Profit'}</span><span>${FEED?'Change':'Trend'}</span></div><div id="dlist"></div></div>
- <div id="dmore"></div>${sampleNote()}`}
+ <div id="dmore"></div><div id="dweb"></div>${sampleNote()}`}
+
+/* ---------- search anything: local match + live eBay ---------- */
+const matchQ=(p,q)=>{const hay=(p.name+' '+(p.variant||'')+' '+p.cat+' '+(p.brand||'')).toLowerCase().replace(/[^a-z0-9 ]/g,' ');return q.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).every(w=>hay.includes(w)||hay.includes(w.replace(/s$/,'')))};
+let WEBQ='',WEBT=null;const WEBC={};
+function webSearch(){const s=cur(),box=$('#dweb');if(!box)return;const q=(s.q||'').trim();
+ if(q.length<3){box.innerHTML='';WEBQ='';return}
+ const links=`${soldLinks(q,'Other')}`;
+ if(!settings.ebayProxy){box.innerHTML=`<div class="card" style="margin-top:12px"><b>Not in Scoutora's list? Look it up</b>${links}<p class="small dim" style="margin:6px 0 0">Add your eBay server in More → Settings to see live eBay prices here.</p></div>`;return}
+ if(WEBC[q.toLowerCase()])return drawWeb(q,WEBC[q.toLowerCase()]);
+ box.innerHTML=`<div class="card" style="margin-top:12px"><b>Searching eBay for “${esc(q)}”…</b></div>`;
+ clearTimeout(WEBT);WEBQ=q;WEBT=setTimeout(async()=>{let r=null,err='';try{r=await ebay('/search?q='+encodeURIComponent(q))}catch(e){err=String(e.message||e)}
+  if(WEBQ!==q)return;if(r)WEBC[q.toLowerCase()]=r;drawWeb(q,r,err)},450)}
+function drawWeb(q,r,err){const box=$('#dweb');if(!box)return;const st=r&&r.items?compStats(r.items):null;
+ if(!st){box.innerHTML=`<div class="card" style="margin-top:12px"><b>eBay: ${err?esc(err):`no listings for “${esc(q)}”`}</b>${soldLinks(q,'Other')}</div>`;return}
+ const c=calc(st.est,0);
+ box.innerHTML=`<div class="card" style="margin-top:12px"><div class="row"><b class="sp">On eBay now: “${esc(q)}”</b><span class="small mute">${(r.total||st.n).toLocaleString()} listings</span></div>
+  <div class="hl3" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Low</small><b>${money(st.low)}</b></div><div><small>Typical</small><b>${money(st.med)}</b></div><div><small>High</small><b>${money(st.high)}</b></div></div>
+  <p class="small" style="margin:8px 0">Likely sells for <b class="g">${money(st.est)}</b> · pay <b>${money(c.maxBuy)}</b> or less for a ~50% return</p>
+  <div class="hscroll">${r.items.slice(0,12).map(x=>`<a class="comp" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(x.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(x.price)}</b><span class="ct">${esc(x.title)}</span></a>`).join('')}</div>
+  <button class="btn pri" data-a="webOpen" style="margin-top:10px">${I('bars')}Full details and profit</button>${soldLinks(q,'Other')}
+  <p class="small dim" style="margin:6px 0 0">Live eBay asking prices × ${EBAY_CUT*100}% to estimate sold.</p></div>`}
 const grp=p=>p.feedRank?p.brand:p.live&&p.cat==='Trading cards'?(p.brand==='Ravensburger'?'Lorcana':'Pokémon'):p.cat;
 const chg=p=>p.live?(p.c30??p.c7??null):Math.round(market(p).trend);
 function allList(){const seen=new Set(FEEDLIST.map(p=>p.id));const others=PRODUCTS.filter(p=>!seen.has(p.id)&&!p.feedRank&&!p.custom);
  const L=[...FEEDLIST,...others];L.sort((a,b)=>hot(b)-hot(a));return L}
 function groups(){return [...new Set(allList().map(grp))]}
-function fillLive(){const s=cur(),q=(s.q||'').toLowerCase().trim(),g=s.game||'All',sort=s.lsort||'trend';
- let L=allList().map((p,i)=>({p,rank:i+1})).filter(x=>(g==='All'||grp(x.p)===g)&&(!q||(x.p.name+' '+x.p.variant+' '+x.p.cat+' '+x.p.brand).toLowerCase().includes(q)));
+function fillLive(){webSearch();const s=cur(),q=(s.q||'').toLowerCase().trim(),g=s.game||'All',sort=s.lsort||'trend';
+ let L=allList().map((p,i)=>({p,rank:i+1})).filter(x=>(q||x.rank<=500)&&(g==='All'||grp(x.p)===g)&&(!q||matchQ(x.p,q)));
  const ch=p=>chg(p)??-999;L.sort({trend:(a,b)=>a.rank-b.rank,price:(a,b)=>market(b.p).avg-market(a.p).avg,c30:(a,b)=>ch(b.p)-ch(a.p),c7:(a,b)=>(b.p.c7??-999)-(a.p.c7??-999),drop:(a,b)=>ch(a.p)-ch(b.p),profit:(a,b)=>(b.p.shelf>0?analyze(b.p,b.p.shelf).net:-1e9)-(a.p.shelf>0?analyze(a.p,a.p.shelf).net:-1e9)}[sort]);
  const n=s.n||40;
  $('#fchips').innerHTML=`<span class="chip on">${esc(g==='All'?'Everything':g)}</span><span class="chip">Sort: ${{trend:'Trending',price:'Price',c30:'30-day rise',c7:'7-day rise',drop:'Biggest drops',profit:'Profit'}[sort]}</span><span class="small dim" style="align-self:center">${L.length} items</span>`;
  $('#dlist').innerHTML=L.length?L.slice(0,n).map(({p,rank})=>{const c=chg(p);return `<button class="tr5" data-a="detail" data-id="${p.id}"><span class="mute">${rank}</span><span class="row" style="gap:10px"><span class="art">${art(p)}</span><span><span class="nm">${esc(p.name)}</span><span class="small dim">${esc(grp(p))} · ${p.live?'<span class="g">live</span>':'<span class="y">not live</span>'}</span></span></span><b class="nw">${money(market(p).avg)}</b><span class="small nw ${c==null?'mute':c>=0?'g':'r'}">${c==null?'—':(c>=0?'+':'')+Math.round(c)+'%'}</span></button>`}).join(''):`<div class="empty" style="margin:10px">No products match.</div>`;
  $('#dmore').innerHTML=L.length>n?`<button class="btn out" data-a="more500" style="margin-top:10px">Show more (${L.length-n} left)</button>`:''}
-function fillTop500(){if(FEED)return fillLive();const s=cur(),q=(s.q||'').toLowerCase().trim(),cat=s.cat||'All',sort=s.sort||'rank';
- let L=ranked().filter(x=>(cat==='All'||x.p.cat===cat)&&(!q||x.p.name.toLowerCase().includes(q)||x.p.cat.toLowerCase().includes(q)||x.p.brand.toLowerCase().includes(q)));
+function fillTop500(){if(FEED)return fillLive();webSearch();const s=cur(),q=(s.q||'').toLowerCase().trim(),cat=s.cat||'All',sort=s.sort||'rank';
+ let L=ranked().filter(x=>(cat==='All'||x.p.cat===cat)&&(!q||matchQ(x.p,q)));
  const f={profit:(a,b)=>b.a.net-a.a.net,demand:(a,b)=>b.p.demand-a.p.demand||a.rank-b.rank,speed:(a,b)=>b.p.speed-a.p.speed||a.rank-b.rank,rank:(a,b)=>a.rank-b.rank}[sort];L=[...L].sort(f);
  const n=s.n||40;
  $('#fchips').innerHTML=`<span class="chip on">${esc(cat==='All'?'All categories':cat)}</span><span class="chip">Sort: ${{rank:'Rank',profit:'Profit',demand:'Demand',speed:'Selling speed'}[sort]}</span><span class="small dim" style="align-self:center">${L.length} items</span>`;
@@ -733,16 +754,22 @@ function storesTab(){return `<p class="sub" style="margin-top:12px">Pick a store
  <div class="stack">${STORE_ORDER.map(id=>{const R=RET[id];if(!R)return '';const L=storeItems(id),best=L.filter(x=>x.c.net>0).sort((a,b)=>b.c.net-a.c.net)[0];
   return `<button class="st" data-a="storePage" data-v="${id}" style="border-radius:16px;background:var(--card);border:1px solid var(--line)">${logo(R)}<span class="sp"><b style="display:block">${esc(R.n)}</b><span class="small mute" style="display:block">${L.length} item${L.length===1?'':'s'} to look for${best?` · best: ${esc(best.p.name)} (${money(best.c.net,1)})`:''}</span></span>${I('chev','width="18" height="18" style="color:var(--dim);flex:none"')}</button>`}).join('')}</div>
  <p class="small dim" style="margin-top:10px">Store prices are typical shelf prices, not live store data. Resale values are live eBay prices.</p>`}
-V.storePage=s=>{const R=RET[s.sid];header(R?R.n:'Store');const sort=s.sort||'profit';const ALL=storeItems(s.sid),cats=[...new Set(ALL.map(x=>x.p.cat))].sort(),cat=cats.includes(s.cat)?s.cat:'All';let L=ALL.filter(x=>cat==='All'||x.p.cat===cat);
+function fillStore(){const s=cur();if(!s||s.v!=='storePage')return;const sort=s.sort||'profit',q=(s.q||'').trim();const ALL=storeItems(s.sid),cats=[...new Set(ALL.map(x=>x.p.cat))].sort(),cat=cats.includes(s.cat)?s.cat:'All';
+ let L=ALL.filter(x=>(cat==='All'||x.p.cat===cat)&&(!q||matchQ(x.p,q)));
+ if(q){const seen=new Set(L.map(x=>x.p.id));PRODUCTS.filter(p=>!p.custom&&!seen.has(p.id)&&matchQ(p,q)&&market(p).avg>0).slice(0,20).forEach(p=>{const price=p.shelf||p.msrp||0;if(price>0)L.push({p,price,c:calc(market(p).avg,price)})})}
  const by={profit:(a,b)=>b.c.net-a.c.net,trend:(a,b)=>((b.p.c7??b.p.c30??-999)-(a.p.c7??a.p.c30??-999)),sold:(a,b)=>((b.p.ebay&&+b.p.ebay.sold)||0)-((a.p.ebay&&+a.p.ebay.sold)||0)||b.c.net-a.c.net};L.sort(by[sort]);
+ $('#splist').innerHTML=`<div class="stack">${L.length?L.slice(0,60).map(({p,price,c})=>{const tr=p.c7??p.c30;return `<button class="it" data-a="detail" data-id="${p.id}"><span class="art">${art(p)}</span><span class="sp"><b style="display:block">${esc(p.name)}</b>
+  <span class="small mute" style="display:block">Pay ~${money(price)} here → sells ~${money(c.resale)} on eBay</span>
+  <span class="small" style="display:block">${p.ebay&&p.ebay.checked?`${(+p.ebay.sold||0).toLocaleString()} sold on eBay · `:''}${tr!=null?`<span class="${tr>=0?'g':'r'}">${tr>=0?'+':''}${Math.round(tr)}% ${p.c7!=null?'7d':'30d'}</span>`:'<span class="dim">trend building</span>'}${p.live?'':' · <span class="y">not live</span>'}</span></span>
+  <b class="nw ${c.net>=0?'g':'r'}">${money(c.net,1)}</b></button>`}).join(''):(q?'':'<div class="empty">Nothing tracked for this store yet.</div>')}</div>`;webSearch()}
+V.storePage=s=>{const R=RET[s.sid];header(R?R.n:'Store');const sort=s.sort||'profit';const ALL=storeItems(s.sid),cats=[...new Set(ALL.map(x=>x.p.cat))].sort(),cat=cats.includes(s.cat)?s.cat:'All';
+ 
  return `<div class="row" style="margin-top:8px">${logo(R)}<div><h1 style="font-size:24px;margin:0">${esc(R.n)}</h1><div class="small mute">${ALL.length} items to keep an eye out for</div></div></div>
  <div class="card" style="margin-top:12px"><div class="row" style="align-items:flex-start;gap:10px">${I('bolt','width="20" height="20" style="color:var(--yel);flex:none"')}<span class="small">${esc(STORE_TIPS[s.sid]||'')}</span></div></div>
  ${cats.length>1?`<div class="chips" style="margin:12px 0 0;flex-wrap:nowrap;overflow-x:auto">${['All',...cats].map(c=>`<button class="chip ${cat===c?'on':''}" data-a="stPageCat" data-v="${esc(c)}" style="flex:none">${esc(c)} (${c==='All'?ALL.length:ALL.filter(x=>x.p.cat===c).length})</button>`).join('')}</div>`:''}
  <div class="chips" style="margin:12px 0">${[['profit','Most profit'],['trend','Trending'],['sold','Most sold on eBay']].map(([k,l])=>`<button class="chip ${sort===k?'on':''}" data-a="stPageSort" data-v="${k}">${l}</button>`).join('')}</div>
- <div class="stack">${L.length?L.slice(0,60).map(({p,price,c})=>{const tr=p.c7??p.c30;return `<button class="it" data-a="detail" data-id="${p.id}"><span class="art">${art(p)}</span><span class="sp"><b style="display:block">${esc(p.name)}</b>
-  <span class="small mute" style="display:block">Pay ~${money(price)} here → sells ~${money(c.resale)} on eBay</span>
-  <span class="small" style="display:block">${p.ebay&&p.ebay.checked?`${(+p.ebay.sold||0).toLocaleString()} sold on eBay · `:''}${tr!=null?`<span class="${tr>=0?'g':'r'}">${tr>=0?'+':''}${Math.round(tr)}% ${p.c7!=null?'7d':'30d'}</span>`:'<span class="dim">trend building</span>'}${p.live?'':' · <span class="y">not live</span>'}</span></span>
-  <b class="nw ${c.net>=0?'g':'r'}">${money(c.net,1)}</b></button>`}).join(''):'<div class="empty">Nothing tracked for this store yet.</div>'}</div>
+ <div class="srch" style="margin-bottom:10px">${I('search')}<input class="inp" id="sq" type="search" placeholder="Search ${esc(R?R.n:'')} or anything else…" value="${esc(s.q||'')}" aria-label="Search"></div>
+ <div id="splist"></div><div id="dweb"></div>
  <p class="small dim" style="margin-top:10px">Profit is after ~${settings.fee}% fees and ${money(settings.ship)} shipping. Store prices are typical, so check the shelf price, then scan it.</p>`};
 function storeList(p,zip){const ids=p.stores||CARRY[p.cat]||[],hr=new Date();const r=rng(p.id+zip+hr.toDateString()+hr.getHours());
  const hot=p.demand>2&&p.end/p.msrp>1.4;
@@ -1036,7 +1063,7 @@ function sheet(html,onMount){const el=document.createElement('div');el.className
 
 /* ---------- render ---------- */
 function render(){const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
- if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
+ if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='storePage'){fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
  if(s.v==='detail'){chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('#chart'))}}
@@ -1086,6 +1113,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'stSort':s.sort=t.dataset.v;return render();
  case 'stOnly':s.only=!s.only;return render();
  case 'store':return storeSheet(s,t.dataset.v);
+ case 'webOpen':{const q=(s.q||'').trim(),r=WEBC[q.toLowerCase()];if(!r)return;const st=compStats(r.items);const p=makeCustom({name:q,cat:'Other',cost:0,est:st?st.est:0,img:(r.items[0]&&r.items[0].img)||'',src:st?`Estimated from ${st.n} live eBay listings (typical asking ${money(st.med)} × ${EBAY_CUT*100}% to approximate sold). Tap eBay sold to confirm.`:'Check eBay sold.'});p.comps=r.items.slice(0,12);p.stats=st;CUSTOM[p.id]=p;saveCustom();return go('result',{pid:p.id,cost:0})}
  case 'storePage':return go('storePage',{sid:t.dataset.v});
  case 'stPageSort':s.sort=t.dataset.v;return render();
  case 'stPageCat':s.cat=t.dataset.v;return render();
