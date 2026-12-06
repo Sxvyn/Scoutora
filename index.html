@@ -967,14 +967,15 @@ const SS_KEY='scoutora2.ss.';
 function ssGet(k,maxH){try{const v=JSON.parse(localStorage.getItem(SS_KEY+k)||'null');if(v&&Date.now()-v.t<maxH*36e5)return v.d}catch(e){}return null}
 function ssSet(k,d){try{localStorage.setItem(SS_KEY+k,JSON.stringify({t:Date.now(),d}))}catch(e){}}
 async function geminiSearch(prompt){if(!settings.gkey)throw new Error('Add your free Gemini key in More → Settings for super search.');let last='';
- const models=[...new Set(['gemini-flash-latest',(settings.gmodel||'').trim(),'gemini-flash-lite-latest'].filter(Boolean))];
+ // free Gemini keys get Google Search only on the 2.5 models (Gemini 3 has no free search allowance)
+ const models=[...new Set(['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest',(settings.gmodel||'').trim(),'gemini-flash-lite-latest'].filter(Boolean))];
  for(const m of models){for(let a=0;a<2;a++){let r,j;
   try{r=await tfetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}]})},45000);j=await r.json()}catch(e){last=/abort/i.test(String(e.message||e))?'the search took too long':String(e.message||e);break}
   if(r.ok){const c=j.candidates&&j.candidates[0];const t=((c&&c.content&&c.content.parts)||[]).map(x=>x.text||'').join('');const i=t.indexOf('{'),k=t.lastIndexOf('}');
    if(i<0||k<i){last='AI gave no answer';break}let d;try{d=JSON.parse(t.slice(i,k+1))}catch(e){last='AI answer was unreadable';break}
    const g=(c.groundingMetadata&&c.groundingMetadata.groundingChunks)||[];d._src=g.map(x=>x.web).filter(Boolean).map(w=>({u:w.uri,t:w.title||w.domain||''})).slice(0,8);return d}
   last=(j.error&&j.error.message)||('AI error '+r.status);if(r.status===400&&/API key/i.test(last))throw new Error('Your Gemini key was rejected. Check it in More → Settings.');
-  if(r.status===429)break;if([500,503].includes(r.status)&&!a){await new Promise(z=>setTimeout(z,2500));continue}break}}
+  if(r.status===429||r.status===404)break;if([500,503].includes(r.status)&&!a){await new Promise(z=>setTimeout(z,2500));continue}break}}
  throw new Error(/quota|exhaust|429/i.test(last)?"Google's free search quota is used up for now. Try again later.":last)}
 V.super=s=>{header('Super Search');if(!s.started){s.started=true;superRun(s)}
  return `<form id="ssf" class="srch" style="margin:8px 0 12px">${I('search')}<input class="inp" id="ssq" type="search" value="${esc(s.q)}" aria-label="Super search" enterkeyhint="search"></form><div id="ssout"></div>`};
