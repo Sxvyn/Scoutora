@@ -539,7 +539,7 @@ V.result=s=>{const p=byId(s.pid);header('Scan Result');
  ${compsCard(p)}${soldLinks(p.upc&&p.custom?p.upc:p.name,p.cat)}${srcNote(p)}${p.custom?'':sampleNote()}
  <div class="stack" style="margin-top:8px"><button class="btn pri" data-a="addInv">${I('plus')}Add to Inventory</button>
  <div class="two"><button class="btn out" data-a="saveLater">${I('star')}Save for Later</button><button class="btn out" data-a="share">${I('share')}Share</button></div>
- <div class="two"><button class="btn out" data-a="stores">${I('cart')}Find in Stores</button><button class="btn out" data-a="scan">${I('cam')}Scan Another</button></div></div>`};
+ <div class="two"><button class="btn out" data-a="stores">${I('cart')}Find in Stores</button><button class="btn out" data-a="scan">${I('cam')}Scan Another</button></div>${p.custom?`<button class="btn out" data-d="corr">${I('edit')}Wrong price? Correct it</button>`:''}</div>`};
 function fillResult(){const s=cur(),p=byId(s.pid),a=analyze(p,+s.cost||0),noCost=!(+s.cost>0);
  $('#rv').innerHTML=`${noCost?`<div class="verdict" style="background:#1a1530;border:1px solid #4a3c7a">${I('tag','style="color:var(--vio2)"')}<div class="sp"><b style="color:var(--ink);font-size:19px">Pay ${money(a.maxBuy)} or less</b><span class="small">That leaves about a 50% return after fees and shipping. Enter the store price below for a buy score.</span></div></div>`:`<div class="verdict v-${a.v[0]}">${I('cart')}<div class="sp"><b>${a.v[1]}</b><span class="small">${a.v[2]}</span></div><div class="score"><small>Buying Score</small><span style="background:${VCOL[a.v[0]]}">${a.score}<em>/100</em></span></div></div>`}
  <div class="nums"><div><small>Your Cost</small><div class="costin">$<input id="cost" type="text" inputmode="decimal" autocomplete="off" value="${esc(s.costRaw!=null?s.costRaw:(noCost?'':String(+(+s.cost).toFixed(2))))}" placeholder="0.00" aria-label="Your cost"></div></div><div><small>Est. Resale</small><b>${money(a.resale)}</b></div><div><small>Est. Profit</small><b class="${a.net>=0?'g':'r'}">${money(a.net)}</b><div class="small ${a.net>=0?'g':'r'}">(${Math.round(a.roi)}% ROI)</div></div></div>
@@ -861,7 +861,7 @@ function renderGate(){document.body.classList.add('gated');const ready=settings.
  if(ready&&!app)fillGateBtn()}
 async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-06 15:29';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-06 15:51';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1457,7 +1457,7 @@ async function autoRun(s){const tick=i=>{const d=document.querySelectorAll('.ste
  const live=()=>cur()===s,msg=t=>{const m=$('#amsg');if(m)m.textContent=t};
  try{let ai=null,img=null,gt=null,name='',brand='',cat='Other',code=s.code||'',aiErr='',ebErr='';
   const b64=s.photo?s.photo.split(',')[1]:null;
-  const prompt='You help a reseller price items. Identify the exact product in this photo. Read any visible text: brand, model numbers, set names, sizes, edition. Reply with JSON only: {"name": exact product name like an eBay title (brand, model/edition/set, size or colorway when visible), "search": best 3-7 word eBay search for this exact item, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "state": "sealed"|"new_tags"|"new"|"opened"|"used"|"damaged" (be strict: a broken seal, missing wrap, product level below full, scuffs, wear, or signs of handling mean opened or used; do NOT call something new or like new unless it is clearly unused), "grade": "Like new"|"Excellent"|"Good"|"Fair"|"Poor", "consumable": true if it is used up over time (sanitizer, lotion, soap, perfume, cologne, body mist, makeup, skincare, candle, food, cleaning product), else false, "fill": for consumables, estimated percent of product left 0-100 (100 if sealed), else null, "barcode": digits if readable else "", "price_tag": price on a visible store tag as a number, else null, "value": your estimate of its typical recent eBay SOLD price in USD, "rarity": "Common"|"Rare"|"Ultra Rare"|"Grail" (how hard it is to find; Grail = famous, highly sought), "rarity_why": one short sentence, "confidence": 0-1}.';
+  const prompt='You help a reseller price items. Identify the exact product in this photo. Read any visible text: brand, model numbers, set names, sizes, edition. Reply with JSON only: {"name": exact product name like an eBay title (brand, model/edition/set, size or colorway when visible), "search": best 3-7 word eBay search for this exact item, "brand": string, "category": one of '+JSON.stringify(CATS_ALL)+', "state": "sealed"|"new_tags"|"new"|"opened"|"used"|"damaged" (be strict: a broken seal, missing wrap, product level below full, scuffs, wear, or signs of handling mean opened or used; do NOT call something new or like new unless it is clearly unused), "grade": "Like new"|"Excellent"|"Good"|"Fair"|"Poor", "consumable": true if it is used up over time (sanitizer, lotion, soap, perfume, cologne, body mist, makeup, skincare, candle, food, cleaning product), else false, "fill": for consumables, estimated percent of product left 0-100 (100 if sealed), else null, "size": clothing/shoe size if visible on a tag else "", "barcode": digits if readable else "", "price_tag": price on a visible store tag as a number, else null, "value": your estimate of its typical recent eBay SOLD price in USD, "rarity": "Common"|"Rare"|"Ultra Rare"|"Grail" (how hard it is to find; Grail = famous, highly sought), "rarity_why": one short sentence, "confidence": 0-1}.';
   // identify three ways at once: AI vision, eBay photo match, and the barcode if there is one
   const jobs=[];
   if(b64&&settings.gkey)jobs.push((async()=>{for(const f of [true,false]){try{ai=await gemini([{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}],f);aiErr='';return}catch(e){aiErr=String(e.message||e)}}})());
@@ -1476,7 +1476,7 @@ async function autoRun(s){const tick=i=>{const d=document.querySelectorAll('.ste
   const known=(code&&PRODUCTS.find(p=>p.upc===code))||strongMatch(name+' '+brand);
   if(known&&!settings.ebayProxy){tick(1);tick(2);tick(3);stack.pop();return go('result',{pid:known.id,photo:s.photo,cost:(ai&&+ai.price_tag)||known.shelf||0,fresh:true})}
   msg('Checking real sold prices…');
-  const P=await priceIt({name,q:(gt||name!==(ai&&ai.name))?name:(ai.search||name),state:ai&&normState(ai),grade:ai&&ai.grade,consumable:ai&&ai.consumable,fill:ai&&ai.fill,cat,comps:gt,groundWait:10000,ai:ai&&+ai.value>0?+ai.value:0});
+  const P=await priceIt({name,size:ai&&ai.size,q:(gt||name!==(ai&&ai.name))?name:(ai.search||name),state:ai&&normState(ai),grade:ai&&ai.grade,consumable:ai&&ai.consumable,fill:ai&&ai.fill,cat,comps:gt,groundWait:10000,ai:ai&&+ai.value>0?+ai.value:0});
   tick(1);const tag=ai&&+ai.price_tag>0?+ai.price_tag:0;tick(2);if(!live())return;
   let est=P.est,src='';
   if(known&&known.live&&!P.ground){const kv=market(known).avg;if(kv>0)est=est?+((est+kv)/2).toFixed(2):kv}
@@ -1870,7 +1870,7 @@ Reply with JSON only:
  try{let ai=await gemini(parts,true,{timeout:25000,total:50000});if(!live())return;
   if(!ai||!ai.name)throw new Error('The AI could not identify this. Try sharper photos of the front and the tag.');tick(0);tick(1);tick(2);msg('Found: '+ai.name+'. Checking real sold prices…');
   const st0=normState(ai);ai.state=st0;
-  const P=await priceIt({name:ai.name,q:ai.search||ai.name,alt:ai.search_alt,cat:ai.category||'',state:st0,grade:ai.grade||(ai.condition&&ai.condition.grade),consumable:ai.consumable,fill:ai.fill,groundWait:14000});
+  const P=await priceIt({name:ai.name,q:ai.search||ai.name,alt:ai.search_alt,cat:ai.category||'',size:ai.size,state:st0,grade:ai.grade||(ai.condition&&ai.condition.grade),consumable:ai.consumable,fill:ai.fill,groundWait:14000});
   await Promise.race([ebImg,new Promise(z=>setTimeout(z,1000))]);if(!live())return;tick(3);
   const id=ai;
   const aiLo=+ai.value_low||0,aiMid=aiLo?((aiLo+(+ai.value_high||aiLo))/2):0;let est=P.est,basis=P.basis||'no price data';
@@ -1880,7 +1880,7 @@ Reply with JSON only:
   tick(4);if(!live())return;
   const p=makeCustom({name:ai.name,brand:ai.brand||'',cat:CATS_ALL.includes(ai.category)?ai.category:'Other',cost:s.cost||0,est,img:(comps&&comps.items[0]&&comps.items[0].img)||'',src:'Deep Scan: '+basis+(P.condNote?'. '+P.condNote:'')});
   p.comps=comps?comps.items.slice(0,12):null;p.stats=st;if(ai.rarity){p.rarity=normRarity(ai.rarity)||ai.rarity;p.rarityWhy=ai.rarity_why||''}CUSTOM[p.id]=p;saveCustom();
-  const rep={ai,st,est,basis,conf,q,parts:P.parts,mult:P.mult,newComps:P.newComps,condAdj:P.condNote,state:id.state,ground:P.ground,low:P.low,high:P.high,moved:P.moved,vis:img&&img.items?img.items.slice(0,8):[]};
+  const rep={ai,st,est,basis,conf,q,auction:P.auction,parts:P.parts,mult:P.mult,newComps:P.newComps,condAdj:P.condNote,state:id.state,ground:P.ground,low:P.low,high:P.high,moved:P.moved,vis:img&&img.items?img.items.slice(0,8):[]};
   // keep the report (with small photo copies) so it shows up in recent scans
   const small={};for(const k of Object.keys(s.shots))small[k]=await shrinkData(s.shots[k],200);
   p.deep={...rep,shots:small};CUSTOM[p.id]=p;saveCustom();
@@ -1897,6 +1897,7 @@ V.deepRes=s=>{header('Deep Scan Report');const a=s.ai,c=a.condition||{},au=a.aut
   <div class="dbar"><i style="width:${Math.round(s.conf*100)}%" class="${cc}"></i></div>
   ${s.st?`<div class="hl3" style="margin-top:10px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>${s.newComps?'eBay new low':'eBay low'}</small><b>${money(s.st.low)}</b></div><div><small>Typical</small><b>${money(s.st.med)}</b></div><div><small>High</small><b>${money(s.st.high)}</b></div></div>`:''}
   ${s.ground&&s.ground.median?`<p class="small" style="margin:8px 0 0"><b class="g">Recent sales:</b> ${s.ground.count} seen, ${money(s.ground.low)}–${money(s.ground.high)} (middle ${money(s.ground.median)})${s.ground.note?` · <span class="mute">${esc(s.ground.note)}</span>`:''}</p>${s.ground.src&&s.ground.src.length?`<p class="small dim" style="margin:2px 0 0">Sources: ${s.ground.src.slice(0,4).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener" style="color:var(--dim)">${esc(x.t)}</a>`).join(' · ')}</p>`:''}`:''}
+  ${s.auction?`<p class="small" style="margin:4px 0 0"><b class="g">Auctions ending soon:</b> ${s.auction.n} with bids, heading to about ${money(s.auction.med)}</p>`:''}
   ${s.moved?`<p class="small" style="margin:4px 0 0"><b class="g">Selling on eBay:</b> ${s.moved.qty} units sold around ${money(s.moved.med)}</p>`:''}
   ${+a.value_low?`<p class="small mute" style="margin:8px 0 0">AI appraisal: ${money(+a.value_low)}–${money(+a.value_high||+a.value_low)} sold</p>`:''}
   <p class="small dim" style="margin:4px 0 0">Based on ${esc(s.basis)}.</p>${a.missing&&s.conf<.8?`<p class="small y" style="margin:6px 0 0">To raise confidence: ${esc(a.missing)}</p>`:''}</div>
@@ -1909,6 +1910,7 @@ V.deepRes=s=>{header('Deep Scan Report');const a=s.ai,c=a.condition||{},au=a.aut
   <div class="card"><small class="mute">Authenticity</small><b class="${/fake/i.test(au.verdict||'')?'r':/authentic/i.test(au.verdict||'')?'g':'y'}" style="display:block">${esc(au.verdict||"Can't tell")}</b>${au.notes&&au.notes.length?`<ul class="dul">${li(au.notes)}</ul>`:''}</div></div>
  ${a.evidence&&a.evidence.length?`<div class="card" style="margin-top:10px"><b>Why this price</b><ul class="dul">${li(a.evidence)}</ul></div>`:''}
  <div class="card" style="margin-top:10px"><b>Selling it</b>${a.best_platform?`<p class="small" style="margin:4px 0">Best place: <b>${esc(a.best_platform)}</b></p>`:''}${[a.material&&'Material: '+a.material].filter(Boolean).map(x=>`<p class="small mute" style="margin:2px 0">${esc(x)}</p>`).join('')}<ul class="dul">${li(a.listing_tips)}</ul></div>
+ <button class="btn out" data-d="corr" style="margin-top:10px">${I('edit')}Know what it really sells for? Correct it</button>
  ${p&&p.comps&&p.comps.length?`<button class="btn out" data-d="review" style="margin-top:10px">${I('check')}Check the matches (${p.comps.length-(s.excl||[]).length}/${p.comps.length} used)</button>`:''}
  ${p?compsCard(p):''}
  ${s.vis&&s.vis.length?`<div class="card" style="margin-top:10px"><b>Looks like these (eBay photo match)</b><div class="hscroll" style="margin-top:8px">${s.vis.map(c=>`<a class="comp" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(c.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(c.price)}</b><span class="ct">${esc(c.title)}</span></a>`).join('')}</div></div>`:''}
@@ -2016,14 +2018,25 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 const pctl=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y),i=(b.length-1)*q,lo=Math.floor(i);return b[lo]+(b[Math.min(lo+1,b.length-1)]-b[lo])*(i-lo)};
 const wmed=pairs=>{const L=pairs.filter(([v,w])=>v>0&&w>0).sort((a,b)=>a[0]-b[0]);const tot=L.reduce((a,x)=>a+x[1],0);let acc=0;for(const[v,w]of L){acc+=w;if(acc>=tot/2)return v}return 0};
 async function soldResearch(name,cond,cat){const key='sold:'+(name+'|'+(cond||'')).toLowerCase();const c=ssGet(key,24);if(c)return c;
- const d=await geminiSearch(`Find what "${name}"${cond?` in this condition: ${cond}`:''} has actually SOLD for in the last 90 days in the US. Search eBay sold/completed listings, 130point, Terapeak summaries, ${/shoe|sneaker/i.test(cat+name)?'StockX, GOAT, ':''}${/card|pokemon|tcg|game|video/i.test(cat+name)?'PriceCharting, TCGplayer, ':''}${/cloth|shirt|tee|jacket|hoodie|jean|dress|vintage/i.test(cat+name)?'Poshmark sold, Depop, Grailed sold, ':''}Mercari sold. Only use real completed sales of this same item in the SAME condition (sealed vs opened vs used vs damaged matters a lot), same edition/size, not asking prices, not lots. Reply with JSON only: {"sold_prices":[individual sold prices you saw, numbers, up to 20], "median": number or null, "low": number or null, "high": number or null, "count": how many sales you saw, "condition_match": true only if these sales are in the same condition asked for, "note": one short sentence}`);
- const ps=(d.sold_prices||[]).map(Number).filter(v=>v>0);const out={median:+d.median||(ps.length?pctl(ps,.5):0),low:+d.low||(ps.length?Math.min(...ps):0),high:+d.high||(ps.length?Math.max(...ps):0),count:+d.count||ps.length,match:d.condition_match===false?false:true,note:d.note||'',src:d._src||[]};
+ const d=await geminiSearch(`Find what "${name}"${cond?` in this condition: ${cond}`:''} has actually SOLD for in the last 90 days in the US. Search eBay sold/completed listings, 130point, Terapeak summaries, ${/shoe|sneaker/i.test(cat+name)?'StockX, GOAT, ':''}${/card|pokemon|tcg|game|video/i.test(cat+name)?'PriceCharting, TCGplayer, ':''}${/cloth|shirt|tee|jacket|hoodie|jean|dress|vintage/i.test(cat+name)?'Poshmark sold, Depop, Grailed sold, ':''}Mercari sold. Only use real completed sales of this same item in the SAME condition (sealed vs opened vs used vs damaged matters a lot), same edition/size, not asking prices, not lots. Reply with JSON only: {"sales":[{"price": number incl. shipping if shown, "date": "YYYY-MM-DD", "where": site}] (each real sale you saw, up to 20, newest first), "sold_prices":[the same prices as numbers], "median": number or null, "low": number or null, "high": number or null, "count": how many sales you saw, "condition_match": true only if these sales are in the same condition asked for, "note": one short sentence}`);
+ const now=Date.now();const sales=(Array.isArray(d.sales)?d.sales:[]).filter(x=>+x.price>0&&(!x.date||isNaN(Date.parse(x.date))||now-Date.parse(x.date)<120*864e5));
+ const ps=(sales.length>=2?sales.map(x=>+x.price):(d.sold_prices||[]).map(Number)).filter(v=>v>0);if(sales.length>=2){d.median=null;d.low=null;d.high=null;d.count=sales.length}const out={median:+d.median||(ps.length?pctl(ps,.5):0),low:+d.low||(ps.length?Math.min(...ps):0),high:+d.high||(ps.length?Math.max(...ps):0),count:+d.count||ps.length,match:d.condition_match===false?false:true,note:d.note||'',src:d._src||[]};
  if(out.median)ssSet(key,out);return out}
 async function soldCounts(items){try{const ids=items.map(i=>i.id).filter(Boolean).slice(0,12);if(!ids.length)return null;const r=await ebay('/sold',{method:'POST',body:JSON.stringify({ids})});return r&&r.sold||null}catch(e){return null}}
 const ICLS=i=>{const t=((i.cond||'')+' '+(i.title||'')).toLowerCase();return /for parts|not working|broken|as.?is\b/.test(t)?'parts':/open box|new other|\bopened\b|unsealed|no box|without box/.test(t)?'open':/pre-?owned|\bused\b|refurb|worn|gently/.test(t)?'used':/\bnew\b|sealed|\bnwt\b|\bbnib\b|\bnib\b|with tags/.test(t)?'new':'x'};
 function normState(ai){const st=String(ai.state||'').toLowerCase();if(/sealed|new_tags|new|opened|used|damaged/.test(st))return st;const g=String(ai.grade||(ai.condition&&ai.condition.grade)||'').toLowerCase();return /tags/.test(g)?'new_tags':/^new/.test(g)?'new':g?'used':''}
 const CONSUMABLE=/sanitizer|lotion|soap|shampoo|conditioner|body (wash|mist|spray)|perfume|cologne|fragrance|eau de|parfum|makeup|lipstick|lip gloss|mascara|foundation|concealer|skincare|serum|moisturi|cream|candle|deodorant|toothpaste|sunscreen|nail polish|hair spray|cleaner|detergent|snack|candy|drink/i;
 const GRADE_MUL={'like new':1.08,'excellent':1,'good':.9,'fair':.72,'poor':.5};
+// what a fixed-price listing will really go for: Best Offer listings usually close ~10% under ask; stale listings are overpriced
+function effAsk(items){const now=Date.now();let L=items.map(i=>{const age=i.created?(now-Date.parse(i.created))/864e5:null;return{v:(i.price+(i.ship||0))*(i.offer?.9:1),age}}).filter(x=>x.v>0);
+ const fresh=L.filter(x=>x.age==null||x.age<=90);if(fresh.length>=5)L=fresh;return L.map(x=>x.v)}
+// auctions about to end: current bid + a little for last-minute bidding ≈ the final sold price
+function auctionEst(items){const now=Date.now();const L=items.filter(i=>i.bid>0&&(i.bids||0)>=1&&i.end).map(i=>{const h=(Date.parse(i.end)-now)/36e5;if(h<0||h>48)return null;return(i.bid+(i.ship||0))*(h<2?1.03:h<12?1.08:1.15)*((i.bids||0)>=8?.98:1)}).filter(Boolean);return L.length>=2?{med:pctl(L,.5),n:L.length}:null}
+const SIZE_RE=s=>{s=String(s||'').trim().toUpperCase().replace(/^SIZE\s*/,'');if(!s)return null;const m=s.match(/^(\d{1,2}(?:\.5)?)\b/);if(m)return new RegExp('\\b(?:size|sz|us|mens|womens|m|w)?\\s*'+m[1].replace('.','\\.')+'\\b','i');
+ const map={'XS':'xs|x-small','S':'s|small','M':'m|medium','L':'l|large','XL':'xl|x-large|extra large','XXL':'xxl|2xl|xx-large','XXXL':'xxxl|3xl'};const k=Object.keys(map).find(k=>s===k||s.startsWith(k+' '));return k?new RegExp('\\b(?:'+map[k]+')\\b','i'):null};
+const CORR=()=>store.get('corr',[]);
+// how far off past estimates were from what things really sold for
+function calib(){const L=inv.filter(i=>i.status==='sold'&&i.sale&&+i.sale.price>0&&!i.sample).map(i=>{const p=byId(i.pid);return p&&p.custom&&+p.est>0?i.sale.price/p.est:null}).filter(r=>r&&r>.2&&r<5);if(L.length<3)return null;const f=Math.max(.75,Math.min(1.25,pctl(L,.5)));return{f,n:L.length,w:Math.min(1,L.length/10)}}
 async function priceIt(o){const R={src:[],comps:null,st:null,ground:null,moved:null};
  const st0=String(o.state||(o.cond==='new'?'new':o.cond==='used'?'used':'')).toLowerCase();
  const tgt=/sealed|new/.test(st0)?'new':/open/.test(st0)?'open':/damag|part/.test(st0)?'parts':st0==='used'?'used':'';
@@ -2032,11 +2045,16 @@ async function priceIt(o){const R={src:[],comps:null,st:null,ground:null,moved:n
  const cons=o.consumable===true||CONSUMABLE.test((o.name||'')+' '+(o.cat||''));const fill=o.fill==null||o.fill===''?null:Math.max(0,Math.min(100,+o.fill));const gm=cons?1:gm0;
  const condTxt=tgt==='new'?(/sealed/.test(st0)?'factory sealed':/tags/.test(st0)?'new with tags':'new'):tgt==='open'?'opened / open box':tgt==='parts'?'for parts or damaged':tgt==='used'?(cons?`used${fill!=null?', about '+Math.round(fill)+'% left':''}`:`used, ${o.grade||'good'} condition`):'';
  const gP=settings.gkey&&o.ground!==false?Promise.race([soldResearch(o.q||o.name,condTxt,o.cat||'').catch(()=>null),new Promise(z=>setTimeout(()=>z(null),o.groundWait||30000))]):Promise.resolve(null);
+ let aucP=Promise.resolve(null);
  if(settings.ebayProxy){const grab=async(qq,c)=>{try{const r=await ebay('/search?q='+encodeURIComponent(qq)+c);return r&&r.items&&r.items.length?r:null}catch(e){return null}};
+  aucP=grab(o.q||o.name,(tgt==='new'?'&cond=new':tgt&&tgt!=='new'?'&cond=used':'')+'&auction=1').catch(()=>null);
   let c=o.comps&&o.comps.items&&o.comps.items.length>=6?o.comps:await grab(o.q||o.name,cond);
   if((!c||c.items.length<5)&&cond){const c2=await grab(o.q||o.name,'');if(c2&&(!c||c2.items.length>c.items.length))c=c2}
   if((!c||c.items.length<5)&&o.alt){const c3=await grab(o.alt,'');if(c3&&(!c||c3.items.length>c.items.length))c=c3}
   if(!c&&o.comps&&o.comps.items&&o.comps.items.length)c=o.comps;
+  // clothing and shoes: same size only (sizes change prices a lot)
+  const sre=o.size&&/cloth|shoe|sneak|shirt|tee|hood|jacket|jean|pant|dress|boot/i.test((o.cat||'')+' '+(o.name||''))?SIZE_RE(o.size):null;
+  if(c&&sre){const ks=c.items.filter(i=>sre.test(i.title));if(ks.length>=3){c={...c,items:ks};R.sizeMatched=ks.length}}
   // only compare against listings in the same condition (sealed vs opened vs used vs for parts)
   R.cf=1;if(c&&tgt){const want=tgt==='new'?['new']:tgt==='open'?['open','used']:tgt==='used'?['used','open']:['parts'];
    const keep=c.items.filter(i=>{const k=ICLS(i);return want.includes(k)||(k==='x'&&tgt!=='parts')});
@@ -2046,23 +2064,27 @@ async function priceIt(o){const R={src:[],comps:null,st:null,ground:null,moved:n
   R.comps=c;if(c){R.st=compStats(c.items);const sold=await soldCounts(c.items);
    if(sold){const pairs=c.items.filter(i=>sold[i.id]>0).map(i=>[i.price+(i.ship||0),sold[i.id]]);const q=pairs.reduce((a,x)=>a+x[1],0);if(q>=4){R.moved={med:wmed(pairs),qty:q,n:pairs.length};c.items.forEach(i=>{if(sold[i.id])i.sold=sold[i.id]})}}}}
  R.ground=await gP;
+ const auc=await aucP;if(auc&&auc.items){let ai2=auc.items;if(tgt){const want=tgt==='new'?['new']:tgt==='open'?['open','used']:tgt==='used'?['used','open']:['parts'];const k2=ai2.filter(i=>{const k=ICLS(i);return want.includes(k)||k==='x'});ai2=k2}R.auction=auctionEst(ai2);R.aucItems=ai2.filter(i=>i.bid>0).slice(0,8)}
  // candidate values with weights
  const C=[];
  const gs=grade==='fair'?.85:grade==='poor'?.65:1;
  if(R.ground&&R.ground.median&&R.ground.count>=2)C.push(['sold',R.ground.median*(tgt&&tgt!=='new'?gs:1)*(R.ground.match===false&&tgt&&tgt!=='new'?(cons?(tgt==='open'?.55:tgt==='parts'?.05:.15+.45*((fill??50)/100)):(tgt==='open'?.8:tgt==='parts'?.3:.65)):1),R.ground.count>=5?.6:.4]);
  if(R.moved)C.push(['moved',R.moved.med*.97*R.cf*gm,R.moved.qty>=20?.3:.22]);
- if(R.st){const ps=R.comps.items.map(i=>i.price+(i.ship||0));C.push(['ask',pctl(ps,R.st.n>=8?.35:.4)*.95*R.cf*gm,C.length?.12:.6])}
- const mine=inv.filter(i=>i.status==='sold'&&i.sale&&+i.sale.price>0&&!i.sample&&relevant(o.q||o.name,i.name)).map(i=>+i.sale.price);
+ if(R.auction)C.push(['auction',R.auction.med*(tgt&&tgt!=='new'?gm:1),R.auction.n>=4?.4:.25]);
+ if(R.st){const ps=effAsk(R.comps.items);C.push(['ask',pctl(ps,R.st.n>=8?.4:.45)*.95*R.cf*gm,C.length?.12:.6])}
+ const gd=(!tgt||tgt==='new')&&typeof strongMatch==='function'?strongMatch(o.q||o.name):null;if(gd&&gd.live){const gv=market(gd).avg;if(gv>0){R.guide={name:gd.name,v:gv};C.push(['guide',gv,.25])}}
+ const mine=[...inv.filter(i=>i.status==='sold'&&i.sale&&+i.sale.price>0&&!i.sample&&relevant(o.q||o.name,i.name)).map(i=>+i.sale.price),...CORR().filter(x=>relevant(o.q||o.name,x.name)&&(!tgt||!x.tgt||x.tgt===tgt)).map(x=>+x.price)];
  if(mine.length){R.mine={n:mine.length,med:pctl(mine,.5)};C.push(['mine',R.mine.med*(tgt&&tgt!=='new'?gm:1),mine.length>=3?.6:.35])}
  if(+o.ai>0)C.push(['ai',+o.ai,C.length?.05:1]);
  if(!C.length)return{...R,est:0,conf:0,basis:'No price data found'};
  const mid=pctl(C.map(x=>x[1]),.5);const K=C.filter(x=>x[1]<=mid*2.5&&x[1]>=mid*.4);const tw=K.reduce((a,x)=>a+x[2],0);
  R.est=+(K.reduce((a,x)=>a+x[1]*x[2],0)/tw).toFixed(2);
+ const cb=calib();if(cb&&!K.some(x=>x[0]==='mine')){const adj=1+(cb.f-1)*cb.w;if(Math.abs(adj-1)>=.02){R.est=+(R.est*adj).toFixed(2);R.calib={pct:Math.round((adj-1)*100),n:cb.n}}}
  const lows=[R.ground&&R.ground.low,R.st&&R.st.low].filter(v=>v>0),highs=[R.ground&&R.ground.high,R.st&&R.st.high].filter(v=>v>0);
  R.low=lows.length?Math.min(...lows)*(R.cf*gm<1?R.cf*gm:1):R.est*.8;R.high=highs.length?Math.max(...highs):R.est*1.2;
  const has=k=>K.some(x=>x[0]===k);const spread=K.length>1?Math.max(...K.map(x=>x[1]))/Math.min(...K.map(x=>x[1])):1.6;
- R.conf=Math.min(.97,(has('mine')?.2:0)+(has('sold')?.45:0)+(has('moved')?.25:0)+(has('ask')?.15:0)+(has('ai')?.05:0)+(K.length>1?Math.max(0,.25-(spread-1)*.3):0));
- R.basis=[has('mine')&&`${R.mine.n} of your own sales`,has('sold')&&`${R.ground.count} recent sales found online`,has('moved')&&`${R.moved.qty} units sold on live eBay listings`,has('ask')&&`${R.st.n} live eBay listings`,has('ai')&&'AI appraisal'].filter(Boolean).join(' + ');
+ R.conf=Math.min(.97,(has('mine')?.2:0)+(has('sold')?.45:0)+(has('auction')?.25:0)+(has('guide')?.15:0)+(has('moved')?.25:0)+(has('ask')?.15:0)+(has('ai')?.05:0)+(K.length>1?Math.max(0,.25-(spread-1)*.3):0));
+ R.basis=[has('mine')&&`${R.mine.n} of your own sales`,has('sold')&&`${R.ground.count} recent sales found online`,has('auction')&&`${R.auction.n} eBay auctions about to end`,has('guide')&&`Scoutora's live price guide`,has('moved')&&`${R.moved.qty} units sold on live eBay listings`,has('ask')&&`${R.st.n} live eBay listings`,has('ai')&&'AI appraisal'].filter(Boolean).join(' + ')+(R.calib?` (adjusted ${R.calib.pct>0?'+':''}${R.calib.pct}% from how your last ${R.calib.n} sales compared)`:'')+(R.sizeMatched?`, same size only`:'');
  R.condNote=tgt?[`priced as ${condTxt}`,R.condMatched&&`compared to ${R.condMatched} listings in the same condition`,R.condFallback&&`no ${tgt==='open'?'opened':tgt} listings found, so new prices were lowered ${Math.round((1-R.cf)*100)}%${cons?' (used-up products resell for much less)':''}`,gm!==1&&`${o.grade} grade ${gm>1?'+':'−'}${Math.round(Math.abs(1-gm)*100)}%`].filter(Boolean).join('; '):'';
  R.newComps=!!R.condFallback;R.mult=(R.cf||1)*gm;R.parts=K;return R}
 
@@ -2074,8 +2096,8 @@ function deepCondCard(s){const a=s.ai||{};const st=String(s.state||normState(a)|
  ${cons&&(k==='used'||k==='opened')?`<label class="lbl" for="dfill" style="margin-top:10px">Amount left: <b id="dfillv">${Math.round(fill)}%</b></label><input id="dfill" type="range" min="0" max="100" step="5" value="${Math.round(fill)}" style="width:100%">`:''}
  ${s.condAdj?`<p class="small y" style="margin:8px 0 0">${esc(s.condAdj)}</p>`:''}</div>`}
 async function deepReprice(s){const a=s.ai||{};s.repricing=true;render();
- try{const P=await priceIt({name:a.name,q:s.q||a.search||a.name,alt:a.search_alt,cat:a.category||'',state:s.state,grade:s.grade||a.grade,consumable:a.consumable,fill:s.fill??a.fill,groundWait:12000});
-  Object.assign(s,{est:P.est||s.est,st:P.st,parts:P.parts,mult:P.mult,excl:[],newComps:P.newComps,ground:P.ground,moved:P.moved,low:P.low,high:P.high,basis:P.basis||s.basis,condAdj:P.condNote,conf:Math.max(.2,Math.min(.97,(s.conf||.5)*.5+(P.conf||0)*.5+(s.userCond?.08:0)))});
+ try{const P=await priceIt({name:a.name,q:s.q||a.search||a.name,alt:a.search_alt,cat:a.category||'',size:a.size,state:s.state,grade:s.grade||a.grade,consumable:a.consumable,fill:s.fill??a.fill,groundWait:12000});
+  Object.assign(s,{est:P.est||s.est,st:P.st,auction:P.auction,parts:P.parts,mult:P.mult,excl:[],newComps:P.newComps,ground:P.ground,moved:P.moved,low:P.low,high:P.high,basis:P.basis||s.basis,condAdj:P.condNote,conf:Math.max(.2,Math.min(.97,(s.conf||.5)*.5+(P.conf||0)*.5+(s.userCond?.08:0)))});
   const p=byId(s.pid);if(p){p.est=s.est;if(p.deep)Object.assign(p.deep,{est:s.est,st:s.st,ground:s.ground,moved:s.moved,basis:s.basis,condAdj:s.condAdj,state:s.state,grade:s.grade,fill:s.fill,userCond:true,conf:s.conf});CUSTOM[p.id]=p;saveCustom()}}
  catch(e){toast('Could not update the price')}
  s.repricing=false;if(cur()===s)render()}
@@ -2111,6 +2133,16 @@ function rarityOf(p){if(!p)return null;if(!p.id&&!p.rarity)return null;if(p.rari
  return{r,why:`${n} listed on eBay right now${sold?`, ${sold.toLocaleString()} sold`:''}`,src:'data'}}
 const rbadge=(p,big)=>{const x=rarityOf(p);if(!x||!RARITY[x.r])return '';const[c,ic]=RARITY[x.r];return `<span class="rbadge${big?' big':''}" style="--rc:${c}" title="${esc(x.why)}">${ic} ${x.r}</span>`};
 document.head.insertAdjacentHTML('beforeend',`<style>.rbadge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:700;color:var(--rc);background:color-mix(in srgb,var(--rc) 16%,transparent);border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);white-space:nowrap;vertical-align:middle}.rbadge.big{font-size:14px;padding:4px 12px}</style>`);
+
+// teach Scoutora: a price you know is right becomes your own comp for this and similar items
+document.addEventListener('click',e=>{const t=e.target.closest('[data-d="corr"]');if(!t)return;const s=cur();const p=byId(s.pid);if(!p)return;
+ const sh=sheet(`<b style="font-size:18px">What does it really sell for?</b><p class="small mute" style="margin:4px 0 10px">From a sale you made or sold listings you checked. Scoutora uses it for this item and similar ones from now on.</p>
+ <input class="inp" id="corrv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Sold price incl. shipping" value=""><div class="two" style="margin-top:12px"><button class="btn out" data-x>Cancel</button><button class="btn pri" id="corrok">Save</button></div>`);
+ sh.querySelector('#corrv').focus();
+ sh.querySelector('#corrok').onclick=()=>{const v=parseFloat(sh.querySelector('#corrv').value);if(!(v>0))return toast('Enter a price');
+  const st=String(s.state||'').toLowerCase(),tgt=/sealed|new/.test(st)?'new':/open/.test(st)?'open':/damag/.test(st)?'parts':st==='used'?'used':'';
+  const L=CORR().filter(x=>!(x.name===p.name&&x.tgt===tgt));L.push({name:p.name,price:v,tgt,t:Date.now()});store.set('corr',L.slice(-300));
+  sh.remove();if(s.v==='deepRes'){s.userCond=true;deepReprice(s)}else{p.est=+(p.est?(p.est+v*2)/3:v).toFixed(2);p.src='Corrected by you: '+money(v)+'. '+(p.src||'');CUSTOM[p.id]=p;saveCustom();render()}toast('Thanks, Scoutora will use that')}});
 applyTheme();
 if(!hashCheck())render();
 }

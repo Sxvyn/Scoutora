@@ -107,10 +107,12 @@ export default {
     let r;
     if (url.pathname === "/search") {
       const cond = url.searchParams.get("cond");
-      const f = "buyingOptions:{FIXED_PRICE},priceCurrency:USD" + (cond === "new" ? ",conditionIds:{1000|1500}" : cond === "used" ? ",conditionIds:{2000|2500|3000|4000|5000}" : "");
+      const auction = url.searchParams.get("auction") === "1";
+      const f = (auction ? "buyingOptions:{AUCTION}" : "buyingOptions:{FIXED_PRICE}") + ",priceCurrency:USD" + (cond === "new" ? ",conditionIds:{1000|1500}" : cond === "used" ? ",conditionIds:{2000|2500|3000|4000|5000}" : "");
       const p = new URLSearchParams({ limit: "100", filter: f, fieldgroups: "MATCHING_ITEMS,CATEGORY_REFINEMENTS", auto_correct: "KEYWORD" });
       const gtin = (url.searchParams.get("gtin") || "").replace(/\D/g, "");
       if (gtin) p.set("gtin", gtin); else p.set("q", (url.searchParams.get("q") || "").slice(0, 100));
+      if (auction) p.set("sort", "endingSoonest");
       r = await fetch(`${EBAY}/buy/browse/v1/item_summary/search?${p}`, { headers });
     } else if (url.pathname === "/image" && req.method === "POST") {
       const { image } = await req.json();
@@ -133,7 +135,12 @@ export default {
       img: (i.image && i.image.imageUrl) || (i.thumbnailImages && i.thumbnailImages[0] && i.thumbnailImages[0].imageUrl) || "",
       url: i.itemWebUrl,
       id: i.itemId,
-    }));
+      offer: (i.buyingOptions || []).includes("BEST_OFFER") || undefined,
+      created: i.itemCreationDate || undefined,
+      bids: i.bidCount ?? undefined,
+      bid: i.currentBidPrice ? Number(i.currentBidPrice.value) || 0 : undefined,
+      end: i.itemEndDate || undefined,
+    })).map(x => (x.bid ? { ...x, price: x.bid } : x));
     return json({ total: data.total || items.length, items });
   },
 };
