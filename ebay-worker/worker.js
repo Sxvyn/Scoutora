@@ -91,6 +91,19 @@ export default {
       return json({ items: out });
     }
 
+    // how many of each listing have actually sold (eBay's own count), so prices that really move can be weighted
+    if (url.pathname === "/sold" && req.method === "POST") {
+      const { ids } = await req.json().catch(() => ({}));
+      const out = {};
+      await Promise.all((ids || []).slice(0, 15).map(async id => {
+        try {
+          const d = await (await fetch(`${EBAY}/buy/browse/v1/item/${encodeURIComponent(id)}`, { headers })).json();
+          out[id] = (d.estimatedAvailabilities || []).reduce((a, x) => a + (Number(x.estimatedSoldQuantity) || 0), 0);
+        } catch (e) {}
+      }));
+      return json({ sold: out });
+    }
+
     let r;
     if (url.pathname === "/search") {
       const cond = url.searchParams.get("cond");
@@ -119,6 +132,7 @@ export default {
       cond: i.condition || "",
       img: (i.image && i.image.imageUrl) || (i.thumbnailImages && i.thumbnailImages[0] && i.thumbnailImages[0].imageUrl) || "",
       url: i.itemWebUrl,
+      id: i.itemId,
     }));
     return json({ total: data.total || items.length, items });
   },
