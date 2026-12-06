@@ -507,6 +507,7 @@ V.scan=()=>{header();return `<h1 style="text-align:center">Scan an Item</h1><p c
  <div class="stack">
  <button class="opt pri" data-a="cam">${I('cam')}Take Photo<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="lib">${I('img')}Choose from Photos<span class="sp"></span>${I('chev')}</button>
+ <button class="opt" data-d="deepGo">${I('search')}<span>Deep Scan: clothing &amp; vintage<br><span class="small" style="font-weight:500;color:var(--dim)">Front + tag photos · era, condition, rarity, confidence</span></span><span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="multi">${I('box')}<span>Scan Multiple Items<br><span class="small" style="font-weight:500;color:var(--dim)">A pile, a shelf or a bulk lot in one photo</span></span><span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="barcode">${I('bar')}Scan Barcode<span class="sp"></span>${I('chev')}</button>
  <button class="opt" data-a="glasses" style="min-height:66px">${I('glass')}<span>Scan with Meta Glasses<br><span class="small" style="font-weight:500;color:var(--dim)">● Not connected</span></span><span class="sp"></span>${I('chev')}</button>
@@ -833,7 +834,7 @@ function renderGate(){document.body.classList.add('gated');const ready=settings.
  if(ready&&!app)fillGateBtn()}
 async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-04 20:53';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-06 14:04';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1363,21 +1364,21 @@ async function geminiModels(){if(GMODELS)return GMODELS;let found=[];
   found=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/image|tts|audio|live|embed|vision-only/i.test(m.name)).map(m=>m.name.replace(/^models\//,''))
    .sort((a,b)=>(/preview|exp/.test(a)-/preview|exp/.test(b))||b.localeCompare(a,undefined,{numeric:true}))}catch(e){}
  return GMODELS=found.slice(0,6)}
-async function gemini(parts,fast){let think=true,last='',extended=false;const tried=new Set(),t0=Date.now();
+async function gemini(parts,fast,o={}){let think=!o.think,last='',extended=false;const tried=new Set(),t0=Date.now();
  // quick models first; only look up the full model list if those fail (saves a round trip on every scan)
  const queue=[...new Set([...(fast?['gemini-flash-lite-latest']:[]),(settings.gmodel||'gemini-flash-latest').trim(),'gemini-flash-latest','gemini-flash-lite-latest'])];
- for(let qi=0;qi<queue.length;qi++){const model=queue[qi];if(tried.has(model))continue;tried.add(model);if(Date.now()-t0>25000){last=last||'timed out';break}
+ for(let qi=0;qi<queue.length;qi++){const model=queue[qi];if(tried.has(model))continue;tried.add(model);if(Date.now()-t0>(o.total||25000)){last=last||'timed out';break}
   for(let attempt=0;attempt<2;attempt++){
   // thinking off: a photo ID doesn't need it and it makes replies several times faster
   const cfg={responseMimeType:'application/json'};if(think)cfg.thinkingConfig={thinkingBudget:0};
   const body=JSON.stringify({contents:[{parts}],generationConfig:cfg});
-  let r,j;try{r=await tfetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body},12000);j=await r.json()}catch(e){last=e.message||'network error';const m=$('#amsg');if(m)m.textContent='AI was slow, trying another model…';break}
+  let r,j;try{r=await tfetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':settings.gkey},body},o.timeout||12000);j=await r.json()}catch(e){last=e.message||'network error';const m=$('#amsg');if(m)m.textContent='AI was slow, trying another model…';break}
   if(r.ok){const t=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.map(x=>x.text||'').join('');if(t){const d=safeJSON(t);if(d)return d;last='Google\'s AI sent a broken answer. Try again.';const m=$('#amsg')||$('#mmsg');if(m)m.textContent='Fixing a bad AI answer, trying again…';continue}last='empty';break}
   last=(j.error&&j.error.message)||('AI error '+r.status);
   if(r.status===400&&/API key/i.test(last))throw new Error('Your Gemini key was rejected. Check it in More → Settings.');
   if(r.status===400&&think){think=false;attempt--;continue} // this model doesn't accept the speed setting: ask again without it // model doesn't accept the speed setting
   if([429,500,503].includes(r.status)){const m=$('#amsg');if(m)m.textContent=`Google's AI is busy, trying ${attempt?'another model':'again'}…`;if(!attempt){await new Promise(z=>setTimeout(z,1200));continue}break}
-  if(r.status===404||r.status===400){think=true;break} // this model can't take the request: try the next one
+  if(r.status===404||r.status===400){think=!o.think;break} // this model can't take the request: try the next one
   throw new Error(last)}
   if(qi===queue.length-1&&!extended){extended=true;queue.push(...await geminiModels())}}
  throw new Error(/demand|overload|busy|unavailable|quota|exhaust/i.test(last)?"Google's free AI is overloaded right now. Wait a minute and try again.":last)}
@@ -1547,7 +1548,7 @@ function sheet(html,onMount){const el=document.createElement('div');el.className
 
 /* ---------- render ---------- */
 function render(){if(needGate()){privSync(true);return renderGate()}document.body.classList.remove('gated');privSync();const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
- if(s.v==='result')fillResult();if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='account')fillAccount();if(s.v==='discover'&&s.t==='cal')fillCal();if(s.v==='check')fillCheck();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
+ if(s.v==='result')fillResult();if(s.v==='deepRes')fillDeep();if(s.v==='deepRun')deepStart(s);if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='account')fillAccount();if(s.v==='discover'&&s.t==='cal')fillCal();if(s.v==='check')fillCheck();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
  if(s.v==='detail'){chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('#chart'))}}
@@ -1556,7 +1557,7 @@ function render(){if(needGate()){privSync(true);return renderGate()}document.bod
 function readPhoto(file,max){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const m=max||480,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
 $('#fPh').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const s=cur();if(!f||s.v!=='addinv')return;try{const ph=await readPhoto(f);keepForm(s);s.photos=[...(s.photos||[]),ph].slice(0,3);render()}catch(err){toast('Could not read that image.')}});
 $('#fBk').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>doRestore(String(r.result));r.onerror=()=>toast('Could not read that file.');r.readAsText(f)});
-['#fCam','#fLib'].forEach(id=>$(id).addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const multi=pendingMulti;pendingMulti=false;try{if(multi){const ph=await readPhoto(f,1280);return go('multi',{photo:ph})}const ph=await readPhoto(f);go(settings.gkey||settings.ebayProxy?'auto':'identify',{photo:ph})}catch(err){toast('Could not read that image.')}}));
+['#fCam','#fLib'].forEach(id=>$(id).addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const multi=pendingMulti;pendingMulti=false;try{if(multi){const ph=await readPhoto(f,1280);return go('multi',{photo:ph})}const ph=await readPhoto(f,800);go(settings.gkey||settings.ebayProxy?'auto':'identify',{photo:ph})}catch(err){toast('Could not read that image.')}}));
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-tab]');if(!t)return;if(t.dataset.tab)return tab(t.dataset.tab);const a=t.dataset.a,s=cur();
@@ -1799,6 +1800,111 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #pchat #pcIn{flex:1;min-width:0;border:0;background:#f0f2f5;border-radius:24px;padding:12px 16px;font-size:16px;color:#1f1f1f;outline:none}
 #pchat .pc-send{width:44px;height:44px;border-radius:50%;border:0;background:#0b57d0;color:#fff;display:grid;place-items:center;flex:none}
 @media (prefers-color-scheme:dark){#pchat{background:#121212;color:#e8e8e8}#pchat .pc-top{border-color:#2a2a2a}#pchat .pc-ic{color:#ccc}#pchat .pc-b.them{background:#2b2b2e;color:#eee}#pchat #pcIn{background:#242427;color:#eee}#pchat .pc-ts{color:#999}}
+</style>`);
+
+/* ---------- Deep Scan: several photos, tag reading, era, condition, rarity, evidence and confidence ---------- */
+const DSHOTS=[['front','Front','The whole item, flat or hung, good light',1],['tag','Tag / label','Brand tag up close so the text is sharp',1],['back','Back','Back print, back of the item',0],['detail','Details & flaws','Care tag, size tag, stitching, stains or holes',0]];
+const DKINDS=[['auto','Auto'],['clothing','Clothing'],['shoes','Shoes'],['item','Other item']];
+let deepSlot=null,deepCam=null,deepLib=null;
+function shrinkData(src,max){return new Promise(r=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.75))};im.onerror=()=>r(src);im.src=src})}
+V.deep=s=>{header('Deep Scan');s.shots=s.shots||{};s.kind=s.kind||'auto';const n=Object.keys(s.shots).length;
+ return `<p class="sub" style="margin-top:4px">More photos = a more accurate read. The tag photo is what lets Scoutora date the piece and pin down the brand.</p>
+ <div class="dgrid">${DSHOTS.map(([k,l,h,req])=>{const ph=s.shots[k];return `<button class="dshot ${ph?'has':''}" data-d="shot" data-k="${k}">${ph?`<img src="${ph}" alt="${l}">`:I('cam','width="30" height="30"')}<b>${l}${req?'':' <span class="dim small">(optional)</span>'}</b><span class="small mute">${ph?'Tap to retake':h}</span></button>`}).join('')}</div>
+ <label class="lbl" style="margin-top:12px">What is it?</label><div class="seg sm" style="margin-top:6px">${DKINDS.map(([k,l])=>`<button class="${s.kind===k?'on':''}" data-d="kind" data-k="${k}">${l}</button>`).join('')}</div>
+ <label class="lbl" for="dpay" style="margin-top:12px">Price tag (optional)</label><input class="inp" id="dpay" type="number" inputmode="decimal" step="0.01" min="0" placeholder="What the store wants" value="${s.cost||''}">
+ ${settings.gkey?'':`<div class="card small y" style="margin-top:10px">Deep Scan needs your free Gemini key. Add it in <button class="lbl lnk" data-a="settings">Settings</button>.</div>`}
+ <button class="btn pri" data-d="deepRun" style="margin-top:14px;height:54px" ${s.shots.front&&settings.gkey?'':'disabled'}>${I('search')}Analyze ${n?n+' photo'+(n>1?'s':''):''}</button>
+ ${s.shots.front&&!s.shots.tag?'<p class="small y" style="text-align:center;margin-top:6px">Tip: add the tag photo for a much better read.</p>':''}`};
+V.deepRun=s=>{header('Deep Scan');const ph=s.shots.front;
+ return `<div class="art big" style="max-width:150px;margin-top:10px">${art(null,ph)}</div><h1 style="text-align:center;font-size:24px">Appraising…</h1>
+ <div class="card steps" style="margin-top:14px">${['Reading tags and labels','Dating the piece','Grading condition and rarity','Pulling matching eBay listings','Building the valuation'].map(t=>`<div><span class="dot"></span>${t}</div>`).join('')}</div><p class="small dim" style="text-align:center" id="amsg">A careful read takes 10–30 seconds.</p>`};
+async function deepStart(s){if(s.started)return;s.started=true;const live=()=>cur()===s;const tick=i=>{const d=document.querySelectorAll('.steps div')[i];if(d){d.classList.add('ok');d.querySelector('.dot').innerHTML=I('check')}};
+ const order=DSHOTS.filter(([k])=>s.shots[k]);const kind=s.kind;
+ const parts=[{text:`You are an expert resale appraiser for thrift, vintage clothing, sneakers and collectibles (like the Bidstitch app). ${order.length} photo(s) follow, in this order: ${order.map(([k,l],i)=>`${i+1}) ${l}`).join(', ')}. ${kind!=='auto'?'The user says this is: '+kind+'.':''}
+Study every photo closely. Read all text on tags, labels, prints and packaging: brand, RN or CA number, country of manufacture, fabric content, size, care-tag style, union labels, copyright or year printed on graphics, style or model numbers. Use construction clues to date clothing (single-stitch hems, tag designs by era, zipper brands, fabric blends). Grade the condition only from what you can see.
+Reply with JSON only:
+{"name": eBay-style title: brand, item type, model or graphic, color, era if vintage (max 80 chars),
+"search": the best eBay search to find this exact item, 3-7 words, brand plus the most identifying words, no size unless it changes the price,
+"search_alt": a broader eBay search for similar items,
+"brand": string, "type": string, "category": one of ${JSON.stringify(CATS_ALL)},
+"size": string or "", "color": string, "material": string or "",
+"era": e.g. "Late 1990s" or "Modern (2015+)", "era_evidence": [up to 4 short clues you actually saw],
+"condition": {"grade": "New with tags"|"Like new"|"Excellent"|"Good"|"Fair"|"Poor", "flaws": [short strings, empty if none seen]},
+"rarity": "Common"|"Uncommon"|"Rare"|"Very rare", "rarity_why": one sentence,
+"authenticity": {"verdict": "Looks authentic"|"Can't tell"|"Possible fake", "notes": [short strings]},
+"value_low": typical recent eBay SOLD price in USD for this exact item in this condition (number), "value_high": number,
+"evidence": [up to 5 short facts that drove the identification and value],
+"best_platform": "eBay"|"Depop"|"Grailed"|"Poshmark"|"Mercari"|"Facebook Marketplace",
+"listing_tips": [up to 3 short tips: keywords and measurements to include],
+"missing": what extra photo would raise your confidence, or "",
+"confidence": 0-1 how sure you are of the exact identification}`}];
+ for(const[k]of order)parts.push({inline_data:{mime_type:'image/jpeg',data:s.shots[k].split(',')[1]}});
+ let img=null;const ebImg=settings.ebayProxy?shrinkData(s.shots.front,640).then(x=>ebay('/image',{method:'POST',body:JSON.stringify({image:x.split(',')[1]})})).then(r=>{img=r}).catch(()=>{}):Promise.resolve();
+ try{const ai=await gemini(parts,false,{think:true,timeout:45000,total:90000});if(!live())return;tick(0);tick(1);tick(2);
+  if(!ai||!ai.name)throw new Error('The AI could not identify this. Try sharper photos of the front and the tag.');
+  const used=!/new/i.test((ai.condition&&ai.condition.grade)||'');
+  let comps=null,q=ai.search||ai.name,cond=settings.ebayProxy?(used?'&cond=used':''):'';
+  if(settings.ebayProxy){const m=$('#amsg');if(m)m.textContent='Checking eBay…';
+   const grab=async(qq,c)=>{try{const r=await ebay('/search?q='+encodeURIComponent(qq)+c);return r&&r.items&&r.items.length?r:null}catch(e){return null}};
+   comps=await grab(q,cond);if((!comps||comps.items.length<4)&&cond){const c2=await grab(q,'');if(c2&&(!comps||c2.items.length>comps.items.length))comps=c2}
+   if((!comps||comps.items.length<4)&&ai.search_alt){const c3=await grab(ai.search_alt,'');if(c3&&(!comps||c3.items.length>comps.items.length)){comps=c3;q=ai.search_alt}}
+   await Promise.race([ebImg,new Promise(z=>setTimeout(z,4000))])}
+  tick(3);
+  const st=comps?compStats(comps.items):null;const lo=+ai.value_low||0,hi=+ai.value_high||lo,aiMid=lo?+((lo+hi)/2).toFixed(2):0;
+  // blend: eBay listings when there are enough of them, otherwise lean on the appraisal
+  let est=0,basis='';
+  if(st&&st.n>=6){est=aiMid&&aiMid<st.est*2.5&&aiMid>st.est*.4?+((st.est*.7+aiMid*.3)).toFixed(2):st.est;basis=`${st.n} live eBay listings${aiMid?' blended with the AI appraisal':''}`}
+  else if(st&&aiMid){est=+((st.est+aiMid)/2).toFixed(2);basis=`only ${st.n} eBay listing${st.n>1?'s':''}, so blended with the AI appraisal`}
+  else if(st){est=st.est;basis=`${st.n} eBay listing${st.n>1?'s':''}`}
+  else if(aiMid){est=aiMid;basis='AI appraisal only (no matching eBay listings)'}
+  let conf=Math.max(0,Math.min(1,+ai.confidence||.5));if(!s.shots.tag)conf*=.85;conf*=st?(st.n>=8?1:st.n>=4?.92:.82):.75;if(st&&aiMid&&(aiMid>st.est*2||aiMid<st.est*.5))conf*=.85;
+  tick(4);if(!live())return;
+  const p=makeCustom({name:ai.name,brand:ai.brand||'',cat:CATS_ALL.includes(ai.category)?ai.category:'Other',cost:s.cost||0,est,img:(comps&&comps.items[0]&&comps.items[0].img)||'',src:'Deep Scan: '+basis});
+  p.comps=comps?comps.items.slice(0,12):null;p.stats=st;CUSTOM[p.id]=p;saveCustom();
+  stack.pop();go('deepRes',{ai,st,est,basis,conf,q,pid:p.id,shots:s.shots,cost:s.cost||0,vis:img&&img.items?img.items.slice(0,8):[]})}
+ catch(e){if(!live())return;const m=$('#amsg');if(m)m.textContent=String(e.message||e).slice(0,240);toast('Deep Scan could not finish');setTimeout(()=>{if(live()){stack.pop();render()}},2600)}}
+const confLbl=c=>c>=.8?['High','g']:c>=.6?['Medium','y']:['Low','r'];
+V.deepRes=s=>{header('Deep Scan Report');const a=s.ai,c=a.condition||{},au=a.authenticity||{},[cl,cc]=confLbl(s.conf),p=byId(s.pid);
+ const li=L=>(L||[]).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('');
+ return `<div class="hscroll" style="margin-top:6px">${Object.values(s.shots).map(ph=>`<span class="art" style="width:92px;height:92px;flex:none">${art(null,ph)}</span>`).join('')}</div>
+ <h1 style="font-size:22px;margin:10px 0 4px">${esc(a.name)}</h1>
+ <div class="chips" style="margin-bottom:8px">${[a.brand,a.type,a.size&&('Size '+a.size),a.color,a.era].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>
+ <div class="card"><div class="row"><span class="sp"><small class="mute">Estimated value</small><b style="display:block;font-size:34px">${money(s.est)}</b></span><span style="text-align:right"><small class="mute">Confidence</small><b class="${cc}" style="display:block;font-size:22px">${Math.round(s.conf*100)}%</b><span class="small ${cc}">${cl}</span></span></div>
+  <div class="dbar"><i style="width:${Math.round(s.conf*100)}%" class="${cc}"></i></div>
+  ${s.st?`<div class="hl3" style="margin-top:10px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>eBay low</small><b>${money(s.st.low)}</b></div><div><small>Typical</small><b>${money(s.st.med)}</b></div><div><small>High</small><b>${money(s.st.high)}</b></div></div>`:''}
+  ${+a.value_low?`<p class="small mute" style="margin:8px 0 0">AI appraisal: ${money(+a.value_low)}–${money(+a.value_high||+a.value_low)} sold</p>`:''}
+  <p class="small dim" style="margin:4px 0 0">Based on ${esc(s.basis)}.</p>${a.missing&&s.conf<.8?`<p class="small y" style="margin:6px 0 0">To raise confidence: ${esc(a.missing)}</p>`:''}</div>
+ <div class="card" style="margin-top:10px"><label class="lbl" for="dcost" style="margin-top:0">Your cost</label><input class="inp" id="dcost" type="number" inputmode="decimal" step="0.01" min="0" value="${s.cost||''}" placeholder="0.00"><div id="dprofit" style="margin-top:8px"></div></div>
+ <div class="dgrid2">
+  <div class="card"><small class="mute">Era</small><b style="display:block">${esc(a.era||'Unknown')}</b>${a.era_evidence&&a.era_evidence.length?`<ul class="dul">${li(a.era_evidence)}</ul>`:''}</div>
+  <div class="card"><small class="mute">Condition</small><b style="display:block">${esc(c.grade||'Unknown')}</b>${c.flaws&&c.flaws.length?`<ul class="dul">${li(c.flaws)}</ul>`:'<p class="small g" style="margin:4px 0 0">No flaws seen</p>'}</div>
+  <div class="card"><small class="mute">Rarity</small><b style="display:block">${esc(a.rarity||'Unknown')}</b>${a.rarity_why?`<p class="small mute" style="margin:4px 0 0">${esc(a.rarity_why)}</p>`:''}</div>
+  <div class="card"><small class="mute">Authenticity</small><b class="${/fake/i.test(au.verdict||'')?'r':/authentic/i.test(au.verdict||'')?'g':'y'}" style="display:block">${esc(au.verdict||"Can't tell")}</b>${au.notes&&au.notes.length?`<ul class="dul">${li(au.notes)}</ul>`:''}</div></div>
+ ${a.evidence&&a.evidence.length?`<div class="card" style="margin-top:10px"><b>Why this price</b><ul class="dul">${li(a.evidence)}</ul></div>`:''}
+ <div class="card" style="margin-top:10px"><b>Selling it</b>${a.best_platform?`<p class="small" style="margin:4px 0">Best place: <b>${esc(a.best_platform)}</b></p>`:''}${[a.material&&'Material: '+a.material].filter(Boolean).map(x=>`<p class="small mute" style="margin:2px 0">${esc(x)}</p>`).join('')}<ul class="dul">${li(a.listing_tips)}</ul></div>
+ ${p?compsCard(p):''}
+ ${s.vis&&s.vis.length?`<div class="card" style="margin-top:10px"><b>Looks like these (eBay photo match)</b><div class="hscroll" style="margin-top:8px">${s.vis.map(c=>`<a class="comp" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(c.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(c.price)}</b><span class="ct">${esc(c.title)}</span></a>`).join('')}</div></div>`:''}
+ ${soldLinks(s.q,a.category||'Other')}
+ <div class="stack" style="margin-top:12px"><button class="btn pri" data-d="deepOpen">${I('plus')}Add to Inventory / full details</button><button class="btn out" data-d="deepGo">${I('cam')}Deep Scan another</button></div>`};
+function fillDeep(){const s=cur(),i=$('#dcost');if(!i)return;const f=()=>{const v=parseFloat(i.value)||0;s.cost=v;const c=calc(s.est,v);
+  $('#dprofit').innerHTML=v?`<div class="row"><span class="sp mute small">Profit after ${settings.fee}% fees + ${money(settings.ship)} ship</span><b class="${c.net>=Math.max(10,v*.3)?'g':c.net>0?'y':'r'}" style="font-size:22px">${money(c.net,1)}</b></div><p class="small dim" style="margin:2px 0 0">${c.net>=Math.max(10,v*.3)?'Good buy':c.net>0?'Thin margin':'Skip at this price'} · ROI ${Math.round(c.roi)}%</p>`:`<p class="small mute" style="margin:0">Worth buying under <b class="g">${money(calc(s.est,0).maxBuy)}</b></p>`};i.oninput=f;f()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-d]');if(!t||t.disabled)return;const s=cur(),a=t.dataset.d;
+ if(a==='deepGo')return go('deep',{});
+ if(a==='kind'){s.kind=t.dataset.k;keepDeep(s);return render()}
+ if(a==='shot'){deepSlot=t.dataset.k;keepDeep(s);const sh=sheet(`<b style="font-size:18px">${esc((DSHOTS.find(x=>x[0]===deepSlot)||[])[1]||'Photo')}</b><div class="stack" style="margin-top:12px"><button class="btn pri" data-x data-dp="cam">${I('cam')}Take Photo</button><button class="btn out" data-x data-dp="lib">${I('img')}Choose from Photos</button>${s.shots[deepSlot]?'<button class="btn out" data-x data-dp="rm" style="color:var(--red)">Remove</button>':''}</div>`);
+  sh.addEventListener('click',ev=>{const b=ev.target.closest('[data-dp]');if(!b)return;if(b.dataset.dp==='rm'){delete s.shots[deepSlot];return render()}(b.dataset.dp==='cam'?deepCam:deepLib).click()},true);return}
+ if(a==='deepRun'){keepDeep(s);return go('deepRun',{shots:s.shots,kind:s.kind,cost:s.cost})}
+ if(a==='deepOpen'){const p=byId(s.pid);if(!p)return;return go('result',{pid:p.id,photo:s.shots.front,cost:s.cost||0,fresh:true})}});
+function keepDeep(s){const i=$('#dpay');if(i)s.cost=parseFloat(i.value)||0}
+[['deepCam','environment'],['deepLib','']].forEach(([n,cap])=>{const el=document.createElement('input');el.type='file';el.accept='image/*';if(cap)el.setAttribute('capture',cap);el.hidden=true;document.body.appendChild(el);if(n==='deepCam')deepCam=el;else deepLib=el;
+ el.addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const s=cur();if(!f||s.v!=='deep'||!deepSlot)return;try{s.shots[deepSlot]=await readPhoto(f,deepSlot==='front'||deepSlot==='back'?1024:1400);render()}catch(err){toast('Could not read that image.')}})});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dshot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:150px;padding:10px;border-radius:16px;border:1.5px dashed var(--line);background:var(--card);color:var(--ink);text-align:center;overflow:hidden}
+.dshot.has{border-style:solid;border-color:var(--acc);padding:0 0 8px}.dshot img{width:100%;height:110px;object-fit:cover;margin-bottom:4px}.dshot svg{color:var(--dim)}
+.dgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.dgrid2 .card{margin:0}
+.dul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute,inherit)}.dul li{margin:2px 0}
+.dbar{height:6px;border-radius:6px;background:var(--card2,rgba(127,127,127,.2));margin-top:10px;overflow:hidden}.dbar i{display:block;height:100%;border-radius:6px;background:currentColor}
 </style>`);
 applyTheme();
 if(!hashCheck())render();
