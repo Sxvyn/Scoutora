@@ -834,7 +834,7 @@ function renderGate(){document.body.classList.add('gated');const ready=settings.
  if(ready&&!app)fillGateBtn()}
 async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-06 14:51';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-06 15:00';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1828,7 +1828,7 @@ Reply with JSON only:
 "grade": "Like new"|"Excellent"|"Good"|"Fair"|"Poor",
 "consumable": true if it is used up over time (sanitizer, lotion, soap, perfume, cologne, body mist, makeup, skincare, candle, food, cleaning product), else false,
 "fill": for consumables, estimated percent of product left 0-100 (100 if sealed), else null,
-"rarity": "Common"|"Uncommon"|"Rare"|"Very rare", "rarity_why": one sentence,
+"rarity": "Common"|"Rare"|"Ultra Rare"|"Grail" (Grail = famous, highly sought pieces), "rarity_why": one sentence,
 "authenticity": {"verdict": "Looks authentic"|"Can't tell"|"Possible fake", "notes": [short strings]},
 "value_low": typical recent eBay SOLD price in USD for this exact item in this condition (number), "value_high": number,
 "evidence": [up to 5 short facts that drove the identification and value],
@@ -1853,7 +1853,7 @@ Reply with JSON only:
   tick(4);if(!live())return;
   const p=makeCustom({name:ai.name,brand:ai.brand||'',cat:CATS_ALL.includes(ai.category)?ai.category:'Other',cost:s.cost||0,est,img:(comps&&comps.items[0]&&comps.items[0].img)||'',src:'Deep Scan: '+basis+(P.condNote?'. '+P.condNote:'')});
   p.comps=comps?comps.items.slice(0,12):null;p.stats=st;CUSTOM[p.id]=p;saveCustom();
-  const rep={ai,st,est,basis,conf,q,newComps:P.newComps,condAdj:P.condNote,state:id.state,ground:P.ground,low:P.low,high:P.high,moved:P.moved,vis:img&&img.items?img.items.slice(0,8):[]};
+  const rep={ai,st,est,basis,conf,q,parts:P.parts,mult:P.mult,newComps:P.newComps,condAdj:P.condNote,state:id.state,ground:P.ground,low:P.low,high:P.high,moved:P.moved,vis:img&&img.items?img.items.slice(0,8):[]};
   // keep the report (with small photo copies) so it shows up in recent scans
   const small={};for(const k of Object.keys(s.shots))small[k]=await shrinkData(s.shots[k],200);
   p.deep={...rep,shots:small};CUSTOM[p.id]=p;saveCustom();
@@ -1866,7 +1866,7 @@ V.deepRes=s=>{header('Deep Scan Report');const a=s.ai,c=a.condition||{},au=a.aut
  return `<div class="hscroll" style="margin-top:6px">${Object.values(s.shots).map(ph=>`<span class="art" style="width:92px;height:92px;flex:none">${art(null,ph)}</span>`).join('')}</div>
  <h1 style="font-size:22px;margin:10px 0 4px">${esc(a.name)}</h1>
  <div class="chips" style="margin-bottom:8px">${[a.brand,a.type,a.size&&('Size '+a.size),a.color,a.era].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>
- <div class="card"><div class="row"><span class="sp"><small class="mute">Estimated value</small><b style="display:block;font-size:34px">${money(s.est)}</b></span><span style="text-align:right"><small class="mute">Confidence</small><b class="${cc}" style="display:block;font-size:22px">${Math.round(s.conf*100)}%</b><span class="small ${cc}">${cl}</span></span></div>
+ <div class="card"><div class="row"><span class="sp"><small class="mute">Estimated value</small><b style="display:block;font-size:34px">${money(s.est)}</b></span><span style="text-align:right"><small class="mute">Confidence</small><b class="${cc}" style="display:block;font-size:22px">${Math.round(s.conf*100)}%</b><span class="small ${cc}">${'●'.repeat(Math.max(1,Math.round(s.conf*5)))}${'○'.repeat(5-Math.max(1,Math.round(s.conf*5)))} ${cl}</span></span></div>
   <div class="dbar"><i style="width:${Math.round(s.conf*100)}%" class="${cc}"></i></div>
   ${s.st?`<div class="hl3" style="margin-top:10px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>${s.newComps?'eBay new low':'eBay low'}</small><b>${money(s.st.low)}</b></div><div><small>Typical</small><b>${money(s.st.med)}</b></div><div><small>High</small><b>${money(s.st.high)}</b></div></div>`:''}
   ${s.ground&&s.ground.median?`<p class="small" style="margin:8px 0 0"><b class="g">Recent sales:</b> ${s.ground.count} seen, ${money(s.ground.low)}–${money(s.ground.high)} (middle ${money(s.ground.median)})${s.ground.note?` · <span class="mute">${esc(s.ground.note)}</span>`:''}</p>${s.ground.src&&s.ground.src.length?`<p class="small dim" style="margin:2px 0 0">Sources: ${s.ground.src.slice(0,4).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener" style="color:var(--dim)">${esc(x.t)}</a>`).join(' · ')}</p>`:''}`:''}
@@ -1877,11 +1877,12 @@ V.deepRes=s=>{header('Deep Scan Report');const a=s.ai,c=a.condition||{},au=a.aut
  <div class="card" style="margin-top:10px"><label class="lbl" for="dcost" style="margin-top:0">Your cost</label><input class="inp" id="dcost" type="number" inputmode="decimal" step="0.01" min="0" value="${s.cost||''}" placeholder="0.00"><div id="dprofit" style="margin-top:8px"></div></div>
  <div class="dgrid2">
   <div class="card"><small class="mute">Era</small><b style="display:block">${esc(a.era||'Unknown')}</b>${a.era_evidence&&a.era_evidence.length?`<ul class="dul">${li(a.era_evidence)}</ul>`:''}</div>
-  <div class="card"><small class="mute">Condition</small><b style="display:block">${esc(c.grade||'Unknown')}</b>${c.flaws&&c.flaws.length?`<ul class="dul">${li(c.flaws)}</ul>`:'<p class="small g" style="margin:4px 0 0">No flaws seen</p>'}</div>
+  <div class="card"><small class="mute">Condition</small><b style="display:block">${esc(condScale(c.grade||a.grade))}</b><span class="small dim">${esc(c.grade||a.grade||'')}</span>${c.flaws&&c.flaws.length?`<ul class="dul">${li(c.flaws)}</ul>`:'<p class="small g" style="margin:4px 0 0">No flaws seen</p>'}</div>
   <div class="card"><small class="mute">Rarity</small><b style="display:block">${esc(a.rarity||'Unknown')}</b>${a.rarity_why?`<p class="small mute" style="margin:4px 0 0">${esc(a.rarity_why)}</p>`:''}</div>
   <div class="card"><small class="mute">Authenticity</small><b class="${/fake/i.test(au.verdict||'')?'r':/authentic/i.test(au.verdict||'')?'g':'y'}" style="display:block">${esc(au.verdict||"Can't tell")}</b>${au.notes&&au.notes.length?`<ul class="dul">${li(au.notes)}</ul>`:''}</div></div>
  ${a.evidence&&a.evidence.length?`<div class="card" style="margin-top:10px"><b>Why this price</b><ul class="dul">${li(a.evidence)}</ul></div>`:''}
  <div class="card" style="margin-top:10px"><b>Selling it</b>${a.best_platform?`<p class="small" style="margin:4px 0">Best place: <b>${esc(a.best_platform)}</b></p>`:''}${[a.material&&'Material: '+a.material].filter(Boolean).map(x=>`<p class="small mute" style="margin:2px 0">${esc(x)}</p>`).join('')}<ul class="dul">${li(a.listing_tips)}</ul></div>
+ ${p&&p.comps&&p.comps.length?`<button class="btn out" data-d="review" style="margin-top:10px">${I('check')}Check the matches (${p.comps.length-(s.excl||[]).length}/${p.comps.length} used)</button>`:''}
  ${p?compsCard(p):''}
  ${s.vis&&s.vis.length?`<div class="card" style="margin-top:10px"><b>Looks like these (eBay photo match)</b><div class="hscroll" style="margin-top:8px">${s.vis.map(c=>`<a class="comp" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(c.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(c.price)}</b><span class="ct">${esc(c.title)}</span></a>`).join('')}</div></div>`:''}
  ${soldLinks(s.q,a.category||'Other')}
@@ -2018,6 +2019,8 @@ async function priceIt(o){const R={src:[],comps:null,st:null,ground:null,moved:n
  if(R.ground&&R.ground.median&&R.ground.count>=2)C.push(['sold',R.ground.median*(tgt&&tgt!=='new'?gs:1)*(R.ground.match===false&&tgt&&tgt!=='new'?(cons?(tgt==='open'?.55:tgt==='parts'?.05:.15+.45*((fill??50)/100)):(tgt==='open'?.8:tgt==='parts'?.3:.65)):1),R.ground.count>=5?.6:.4]);
  if(R.moved)C.push(['moved',R.moved.med*.97*R.cf*gm,R.moved.qty>=20?.3:.22]);
  if(R.st){const ps=R.comps.items.map(i=>i.price+(i.ship||0));C.push(['ask',pctl(ps,R.st.n>=8?.35:.4)*.95*R.cf*gm,C.length?.12:.6])}
+ const mine=inv.filter(i=>i.status==='sold'&&i.sale&&+i.sale.price>0&&!i.sample&&relevant(o.q||o.name,i.name)).map(i=>+i.sale.price);
+ if(mine.length){R.mine={n:mine.length,med:pctl(mine,.5)};C.push(['mine',R.mine.med*(tgt&&tgt!=='new'?gm:1),mine.length>=3?.6:.35])}
  if(+o.ai>0)C.push(['ai',+o.ai,C.length?.05:1]);
  if(!C.length)return{...R,est:0,conf:0,basis:'No price data found'};
  const mid=pctl(C.map(x=>x[1]),.5);const K=C.filter(x=>x[1]<=mid*2.5&&x[1]>=mid*.4);const tw=K.reduce((a,x)=>a+x[2],0);
@@ -2025,10 +2028,10 @@ async function priceIt(o){const R={src:[],comps:null,st:null,ground:null,moved:n
  const lows=[R.ground&&R.ground.low,R.st&&R.st.low].filter(v=>v>0),highs=[R.ground&&R.ground.high,R.st&&R.st.high].filter(v=>v>0);
  R.low=lows.length?Math.min(...lows)*(R.cf*gm<1?R.cf*gm:1):R.est*.8;R.high=highs.length?Math.max(...highs):R.est*1.2;
  const has=k=>K.some(x=>x[0]===k);const spread=K.length>1?Math.max(...K.map(x=>x[1]))/Math.min(...K.map(x=>x[1])):1.6;
- R.conf=Math.min(.97,(has('sold')?.45:0)+(has('moved')?.25:0)+(has('ask')?.15:0)+(has('ai')?.05:0)+(K.length>1?Math.max(0,.25-(spread-1)*.3):0));
- R.basis=[has('sold')&&`${R.ground.count} recent sales found online`,has('moved')&&`${R.moved.qty} units sold on live eBay listings`,has('ask')&&`${R.st.n} live eBay listings`,has('ai')&&'AI appraisal'].filter(Boolean).join(' + ');
+ R.conf=Math.min(.97,(has('mine')?.2:0)+(has('sold')?.45:0)+(has('moved')?.25:0)+(has('ask')?.15:0)+(has('ai')?.05:0)+(K.length>1?Math.max(0,.25-(spread-1)*.3):0));
+ R.basis=[has('mine')&&`${R.mine.n} of your own sales`,has('sold')&&`${R.ground.count} recent sales found online`,has('moved')&&`${R.moved.qty} units sold on live eBay listings`,has('ask')&&`${R.st.n} live eBay listings`,has('ai')&&'AI appraisal'].filter(Boolean).join(' + ');
  R.condNote=tgt?[`priced as ${condTxt}`,R.condMatched&&`compared to ${R.condMatched} listings in the same condition`,R.condFallback&&`no ${tgt==='open'?'opened':tgt} listings found, so new prices were lowered ${Math.round((1-R.cf)*100)}%${cons?' (used-up products resell for much less)':''}`,gm!==1&&`${o.grade} grade ${gm>1?'+':'−'}${Math.round(Math.abs(1-gm)*100)}%`].filter(Boolean).join('; '):'';
- R.newComps=!!R.condFallback;R.parts=K;return R}
+ R.newComps=!!R.condFallback;R.mult=(R.cf||1)*gm;R.parts=K;return R}
 
 function deepCondCard(s){const a=s.ai||{};const st=String(s.state||normState(a)||'').toLowerCase();const k=/sealed|new/.test(st)?'new':/open/.test(st)?'opened':/damag/.test(st)?'damaged':st==='used'?'used':'';
  const gr=s.grade||a.grade||(a.condition&&a.condition.grade)||'Good',cons=a.consumable===true||CONSUMABLE.test((a.name||'')+' '+(a.category||'')),fill=s.fill??(a.fill??(k==='new'?100:60));
@@ -2039,7 +2042,7 @@ function deepCondCard(s){const a=s.ai||{};const st=String(s.state||normState(a)|
  ${s.condAdj?`<p class="small y" style="margin:8px 0 0">${esc(s.condAdj)}</p>`:''}</div>`}
 async function deepReprice(s){const a=s.ai||{};s.repricing=true;render();
  try{const P=await priceIt({name:a.name,q:s.q||a.search||a.name,alt:a.search_alt,cat:a.category||'',state:s.state,grade:s.grade||a.grade,consumable:a.consumable,fill:s.fill??a.fill,groundWait:12000});
-  Object.assign(s,{est:P.est||s.est,st:P.st,newComps:P.newComps,ground:P.ground,moved:P.moved,low:P.low,high:P.high,basis:P.basis||s.basis,condAdj:P.condNote,conf:Math.max(.2,Math.min(.97,(s.conf||.5)*.5+(P.conf||0)*.5+(s.userCond?.08:0)))});
+  Object.assign(s,{est:P.est||s.est,st:P.st,parts:P.parts,mult:P.mult,excl:[],newComps:P.newComps,ground:P.ground,moved:P.moved,low:P.low,high:P.high,basis:P.basis||s.basis,condAdj:P.condNote,conf:Math.max(.2,Math.min(.97,(s.conf||.5)*.5+(P.conf||0)*.5+(s.userCond?.08:0)))});
   const p=byId(s.pid);if(p){p.est=s.est;if(p.deep)Object.assign(p.deep,{est:s.est,st:s.st,ground:s.ground,moved:s.moved,basis:s.basis,condAdj:s.condAdj,state:s.state,grade:s.grade,fill:s.fill,userCond:true,conf:s.conf});CUSTOM[p.id]=p;saveCustom()}}
  catch(e){toast('Could not update the price')}
  s.repricing=false;if(cur()===s)render()}
@@ -2047,6 +2050,23 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-d="dst"],[
  if(t.dataset.d==='dst'){s.state=t.dataset.k==='new'?'new':t.dataset.k;if(t.dataset.k==='new')s.fill=100}else{s.grade=t.dataset.k;s.state='used'}s.userCond=true;deepReprice(s)});
 document.addEventListener('change',e=>{if(e.target.id!=='dfill')return;const s=cur();if(s.v!=='deepRes')return;s.fill=+e.target.value;s.userCond=true;deepReprice(s)});
 document.addEventListener('input',e=>{if(e.target.id==='dfill'){const v=$('#dfillv');if(v)v.textContent=e.target.value+'%'}});
+
+const condScale=g=>{g=String(g||'').toLowerCase();return /tag|like new|pristine|new/.test(g)?'Pristine':/excellent|good/.test(g)?'Good':/fair/.test(g)?'Fair':/poor/.test(g)?'Distressed':/thrash|damag/.test(g)?'Thrashed':(g?g[0].toUpperCase()+g.slice(1):'Unknown')};
+// throw out listings that aren't the same item, then re-blend the value
+function deepReblend(s){const p=byId(s.pid);if(!p||!s.parts)return;const ex=new Set(s.excl||[]);
+ const keep=(p.comps||[]).filter(c=>!ex.has(c.url));const ps=keep.map(c=>c.price+(c.ship||0)).filter(v=>v>0);
+ const K=s.parts.filter(x=>!(x[0]==='sold'&&s.noGround)).map(x=>x[0]==='ask'?(ps.length?['ask',pctl(ps,ps.length>=8?.35:.4)*.95*(s.mult||1),x[2]]:null):x[0]==='moved'&&ex.size?null:x).filter(Boolean);
+ if(!K.length){toast('Keep at least one match');return false}
+ const tw=K.reduce((a,x)=>a+x[2],0);s.est=+(K.reduce((a,x)=>a+x[1]*x[2],0)/tw).toFixed(2);s.st=keep.length?compStats(keep):null;
+ s.basis=[K.some(x=>x[0]==='mine')&&'your own sales',K.some(x=>x[0]==='sold')&&'recent sales online',K.some(x=>x[0]==='ask')&&`${keep.length} checked eBay listings`,K.some(x=>x[0]==='ai')&&'AI appraisal'].filter(Boolean).join(' + ');
+ s.conf=Math.min(.97,(s.conf||.5)+(ex.size||s.noGround?.06:0));
+ p.est=s.est;if(p.deep)Object.assign(p.deep,{est:s.est,st:s.st,basis:s.basis,excl:s.excl,noGround:s.noGround,conf:s.conf});CUSTOM[p.id]=p;saveCustom();return true}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-d="review"]');if(!t)return;const s=cur();const p=byId(s.pid);if(!p)return;const ex=new Set(s.excl||[]);
+ const sh=sheet(`<b style="font-size:18px">Is this the same item?</b><p class="small mute" style="margin:4px 0 10px">Untick anything that isn't the exact same item (wrong size, version, a lot, a different color). The value updates when you tap Done.</p>
+ ${s.ground&&s.ground.median?`<label class="mrow" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-rg="1" ${s.noGround?'':'checked'} style="width:22px;height:22px"><span class="sp"><b style="display:block">Recent sales found online</b><span class="small mute">${s.ground.count} sales, ${money(s.ground.low)}–${money(s.ground.high)}</span></span></label>`:''}
+ <div style="max-height:52vh;overflow:auto">${p.comps.map(c=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-ru="${esc(c.url)}" ${ex.has(c.url)?'':'checked'} style="width:22px;height:22px;flex:none"><span class="art" style="width:52px;height:52px;flex:none"><img class="real" src="${esc(c.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><span class="sp" style="min-width:0"><span class="small" style="display:block;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(c.title)}</span><span class="small mute">${esc(c.cond||'')}</span></span><b class="nw">${money(c.price+(c.ship||0))}</b></label>`).join('')}</div>
+ <button class="btn pri" data-rdone style="margin-top:12px">Done</button>`);
+ sh.addEventListener('click',ev=>{if(!ev.target.closest('[data-rdone]'))return;s.excl=[...sh.querySelectorAll('[data-ru]')].filter(x=>!x.checked).map(x=>x.dataset.ru);const g=sh.querySelector('[data-rg]');s.noGround=g?!g.checked:false;if(deepReblend(s)!==false){sh.remove();render();toast('Value updated')}})});
 applyTheme();
 if(!hashCheck())render();
 }
