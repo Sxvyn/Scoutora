@@ -834,7 +834,7 @@ function renderGate(){document.body.classList.add('gated');const ready=settings.
  if(ready&&!app)fillGateBtn()}
 async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-06 14:23';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-06 14:31';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1575,7 +1575,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-t
  case 'pick':{const p=byId(t.dataset.id);stack.pop();return go('analyzing',{pid:p.id,photo:s.photo,cost:p.shelf})}
  case 'bcChip':$('#bc').value=t.dataset.v;return $('#bcf').requestSubmit();
  case 'product':{const p=byId(t.dataset.id);return go('result',{pid:p.id,cost:t.dataset.cost?+t.dataset.cost:p.shelf})}
- case 'openRecent':{const r=recent.find(x=>x.id===t.dataset.id);return r&&go('result',{pid:r.pid,photo:r.photo,cost:r.cost})}
+ case 'openRecent':{const r=recent.find(x=>x.id===t.dataset.id);if(!r)return;const rp=byId(r.pid);if(rp&&rp.deep)return go('deepRes',{...rp.deep,pid:rp.id,cost:r.cost||0,shots:rp.deep.shots||{front:r.photo}});return go('result',{pid:r.pid,photo:r.photo,cost:r.cost})}
  case 'addInv':return go('addinv',{pid:s.pid,photo:s.photo,cost:s.cost});
  case 'saveLater':watch=[{pid:s.pid,cost:+s.cost,photo:s.photo||null},...watch.filter(w=>w.pid!==s.pid)];store.set('watch',watch);return toast('Saved to Watchlist');
  case 'unwatch':watch=watch.filter(w=>w.pid!==t.dataset.id);store.set('watch',watch);return render();
@@ -1845,7 +1845,12 @@ Reply with JSON only:
   tick(4);if(!live())return;
   const p=makeCustom({name:ai.name,brand:ai.brand||'',cat:CATS_ALL.includes(ai.category)?ai.category:'Other',cost:s.cost||0,est,img:(comps&&comps.items[0]&&comps.items[0].img)||'',src:'Deep Scan: '+basis});
   p.comps=comps?comps.items.slice(0,12):null;p.stats=st;CUSTOM[p.id]=p;saveCustom();
-  stack.pop();go('deepRes',{ai,st,est,basis,conf,q,ground:P.ground,low:P.low,high:P.high,moved:P.moved,pid:p.id,shots:s.shots,cost:s.cost||0,vis:img&&img.items?img.items.slice(0,8):[]})}
+  const rep={ai,st,est,basis,conf,q,ground:P.ground,low:P.low,high:P.high,moved:P.moved,vis:img&&img.items?img.items.slice(0,8):[]};
+  // keep the report (with small photo copies) so it shows up in recent scans
+  const small={};for(const k of Object.keys(s.shots))small[k]=await shrinkData(s.shots[k],200);
+  p.deep={...rep,shots:small};CUSTOM[p.id]=p;saveCustom();
+  recent=[{id:uid(),pid:p.id,photo:small.front,cost:s.cost||0},...recent.filter(r=>r.pid!==p.id)].slice(0,12);store.set('recent',recent);
+  if(!live())return;stack.pop();go('deepRes',{...rep,pid:p.id,shots:s.shots,cost:s.cost||0})}
  catch(e){if(!live())return;const m=$('#amsg');if(m)m.textContent=String(e.message||e).slice(0,240);toast('Deep Scan could not finish');setTimeout(()=>{if(live()){stack.pop();render()}},2600)}}
 const confLbl=c=>c>=.8?['High','g']:c>=.6?['Medium','y']:['Low','r'];
 V.deepRes=s=>{header('Deep Scan Report');const a=s.ai,c=a.condition||{},au=a.authenticity||{},[cl,cc]=confLbl(s.conf),p=byId(s.pid);
