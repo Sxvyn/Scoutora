@@ -502,7 +502,7 @@ V.home=()=>{header();const forSale=inv.filter(i=>i.status==='sale'),val=forSale.
  <div class="stack">${top.map((x,i)=>prodRow(x.p,x.a,i+1)).join('')}</div>${sampleNote()}`};
 const prodRow=(p,a,rank)=>`<button class="it" data-a="detail" data-id="${p.id}"><span class="art">${art(p)}</span><span class="sp"><b>${rank?`#${rank} `:''}${esc(p.name)}</b><span class="ln">Est. profit <span class="g">${money(a.net,1)}</span><br>Buy target ≤ ${money(a.maxBuy)}</span></span><span style="color:${a.m.trend>=0?'var(--grn)':'var(--red)'}">${I(a.m.trend>=0?'up':'down','width="22" height="22"')}</span></button>`;
 
-V.scan=()=>{header();return `<h1 style="text-align:center">Scan an Item</h1><p class="sub" style="text-align:center">Get resale value, profit, and demand in seconds.</p>
+V.scanOld=()=>{header();return `<h1 style="text-align:center">Scan an Item</h1><p class="sub" style="text-align:center">Get resale value, profit, and demand in seconds.</p>
  <div class="frame"><i></i><i></i><i></i><i></i>${I('cam','class="cam"')}</div>
  <div class="stack">
  <button class="opt pri" data-a="cam">${I('cam')}Take Photo<span class="sp"></span>${I('chev')}</button>
@@ -834,7 +834,7 @@ function renderGate(){document.body.classList.add('gated');const ready=settings.
  if(ready&&!app)fillGateBtn()}
 async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-06 14:04';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-06 14:15';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1548,7 +1548,7 @@ function sheet(html,onMount){const el=document.createElement('div');el.className
 
 /* ---------- render ---------- */
 function render(){if(needGate()){privSync(true);return renderGate()}document.body.classList.remove('gated');privSync();const s=cur();navbar();$('#main').innerHTML=V[s.v](s);$('#main').style.animation='none';void $('#main').offsetWidth;$('#main').style.animation='';
- if(s.v==='result')fillResult();if(s.v==='deepRes')fillDeep();if(s.v==='deepRun')deepStart(s);if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='account')fillAccount();if(s.v==='discover'&&s.t==='cal')fillCal();if(s.v==='check')fillCheck();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
+ if(s.v==='scan')lensStart(s);else lensStop();if(s.v==='result')fillResult();if(s.v==='deepRes')fillDeep();if(s.v==='deepRun')deepStart(s);if(s.v==='multi')fillMulti();if(s.v==='super')fillSuper();if(s.v==='account')fillAccount();if(s.v==='discover'&&s.t==='cal')fillCal();if(s.v==='check')fillCheck();if(s.v==='calc'){const tt=s.t||'basic';if(tt==='pct'){fillPct();['pn','pp','pa','pb'].forEach(id=>$('#'+id).oninput=fillPct)}if(tt==='flip'){fillFlip();['fc','fs','ff','fh','ft','fq'].forEach(id=>$('#'+id).oninput=fillFlip)}}if(s.v==='monitor')fillMonitor();if(s.v==='dept')fillDept();if(s.v==='storePage'){fillStoreTrends();fillStore();const q=$('#sq');q.oninput=()=>{s.q=q.value;fillStore()}}if(s.v==='inventory'){fillInv();const q=$('#iq');q.oninput=()=>{s.q=q.value;fillInv()}}if(s.v==='mkt')mktResult();
  if(s.v==='discover'&&(s.t||'top10')==='top500'){fillTop500();const q=$('#dq');q.oninput=()=>{s.q=q.value;s.n=40;fillTop500()}}
  if(chartRO){chartRO.disconnect();chartRO=null}
  if(s.v==='detail'){chartRO=new ResizeObserver(()=>drawChart());chartRO.observe($('#chart'))}}
@@ -1885,7 +1885,7 @@ V.deepRes=s=>{header('Deep Scan Report');const a=s.ai,c=a.condition||{},au=a.aut
  ${p?compsCard(p):''}
  ${s.vis&&s.vis.length?`<div class="card" style="margin-top:10px"><b>Looks like these (eBay photo match)</b><div class="hscroll" style="margin-top:8px">${s.vis.map(c=>`<a class="comp" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="art"><img class="real" src="${esc(c.img||'')}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><b>${money(c.price)}</b><span class="ct">${esc(c.title)}</span></a>`).join('')}</div></div>`:''}
  ${soldLinks(s.q,a.category||'Other')}
- <div class="stack" style="margin-top:12px"><button class="btn pri" data-d="deepOpen">${I('plus')}Add to Inventory / full details</button><button class="btn out" data-d="deepGo">${I('cam')}Deep Scan another</button></div>`};
+ <div class="stack" style="margin-top:12px"><button class="btn pri" data-d="deepOpen">${I('plus')}Add to Inventory / full details</button><button class="btn out" data-tab="scan">${I('cam')}Deep Scan another</button></div>`};
 function fillDeep(){const s=cur(),i=$('#dcost');if(!i)return;const f=()=>{const v=parseFloat(i.value)||0;s.cost=v;const c=calc(s.est,v);
   $('#dprofit').innerHTML=v?`<div class="row"><span class="sp mute small">Profit after ${settings.fee}% fees + ${money(settings.ship)} ship</span><b class="${c.net>=Math.max(10,v*.3)?'g':c.net>0?'y':'r'}" style="font-size:22px">${money(c.net,1)}</b></div><p class="small dim" style="margin:2px 0 0">${c.net>=Math.max(10,v*.3)?'Good buy':c.net>0?'Thin margin':'Skip at this price'} · ROI ${Math.round(c.roi)}%</p>`:`<p class="small mute" style="margin:0">Worth buying under <b class="g">${money(calc(s.est,0).maxBuy)}</b></p>`};i.oninput=f;f()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-d]');if(!t||t.disabled)return;const s=cur(),a=t.dataset.d;
@@ -1905,6 +1905,73 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .dgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.dgrid2 .card{margin:0}
 .dul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute,inherit)}.dul li{margin:2px 0}
 .dbar{height:6px;border-radius:6px;background:var(--card2,rgba(127,127,127,.2));margin-top:10px;overflow:hidden}.dbar i{display:block;height:100%;border-radius:6px;background:currentColor}
+</style>`);
+
+/* ---------- Lens: live camera scan tab (Deep Scan by default, other modes from the top-left switcher) ---------- */
+const LMODES={deep:['Deep Scan','search','Photos of the front and tag. Era, condition, rarity, confidence'],quick:['Quick Scan','cam','One photo, fastest price check'],multi:['Multiple Items','box','A pile, shelf or bulk lot in one photo'],barcode:['Barcode','bar','Point at a barcode, it reads automatically']};
+const LSTEP=[['front','Take a photo of the front of the piece'],['tag','Now the brand tag or label, up close'],['back','The back of the piece (optional)'],['detail','Any details or flaws (optional)']];
+const LENS={st:null,facing:'environment',torch:false,raf:0,busy:false};
+const lmode=()=>LMODES[settings.lensMode]?settings.lensMode:'deep';
+V.scan=s=>{s.shots=s.shots||{};const m=lmode(),[ml,mi]=LMODES[m];const step=LSTEP.findIndex(([k])=>!s.shots[k]),n=Object.keys(s.shots).length;
+ const msg=m==='deep'?(step<0?'All set. Tap Analyze':LSTEP[step][1]):m==='quick'?'Point at the item and snap':m==='multi'?'Fit all the items in the frame':'Line up the barcode';
+ return `<div class="lens" id="lens"><video id="lv" playsinline muted autoplay></video><div class="lnocam" id="lnocam" hidden></div>
+ <div class="ltop"><button class="lbtn lmode" data-l="modes">${I(mi,'width="20" height="20"')}<span>${ml}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button><button class="lbtn sq" data-l="torch" id="ltorch" aria-label="Flash" hidden>${LENS.torch?'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>':'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/><path d="M3 3l18 18"/></svg>'}</button></div>
+ <div class="lframe ${m==='barcode'?'bc':''}"><i></i><i></i><i></i><i></i></div>
+ <div class="lmsg" id="lmsg">${esc(msg)}</div>
+ ${m==='deep'&&n?`<div class="lshots">${LSTEP.map(([k],i)=>s.shots[k]?`<button class="lth" data-l="rm" data-k="${k}"><img src="${s.shots[k]}" alt=""><span>${['Front','Tag','Back','Detail'][i]} ✕</span></button>`:'').join('')}<button class="lbtn go" data-l="analyze">Analyze ${n}</button></div>`:''}
+ <div class="lbot"><button class="lbtn sq" data-l="lib" aria-label="Choose from photos">${I('img','width="24" height="24"')}</button><button class="lshut" data-l="snap" aria-label="Take photo" ${m==='barcode'?'disabled':''}><i></i></button><button class="lbtn sq" data-l="flip" aria-label="Flip camera"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 21v-5h-5"/></svg></button></div>
+ <button class="lscans" data-l="scans"><i></i><b>Scans</b>${recent.length?`<span class="small mute">${recent.length} recent</span>`:''}</button></div>`};
+function lensStop(){cancelAnimationFrame(LENS.raf);LENS.raf=0;if(LENS.st){LENS.st.getTracks().forEach(t=>t.stop());LENS.st=null}document.body.classList.remove('lensOn')}
+async function lensStart(s){document.body.classList.add('lensOn');const nav=$('#nav');const el=$('#lens');if(el&&nav)el.style.bottom=nav.offsetHeight+'px';
+ const v=$('#lv');if(!v)return;
+ try{if(!LENS.st||LENS.st.getVideoTracks()[0].readyState!=='live'){if(LENS.st)LENS.st.getTracks().forEach(t=>t.stop());LENS.st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:LENS.facing},width:{ideal:1920},height:{ideal:1080}}})}
+  if(cur()!==s){return}v.srcObject=LENS.st;await v.play().catch(()=>{});
+  const tr=LENS.st.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};const tb=$('#ltorch');if(tb&&cap.torch)tb.hidden=false;
+  if(LENS.torch&&cap.torch)tr.applyConstraints({advanced:[{torch:true}]}).catch(()=>{});
+  if(lmode()==='barcode')lensBarcode(s,v)}
+ catch(e){const nc=$('#lnocam');if(nc){nc.hidden=false;nc.innerHTML=`<p>Camera isn't available here${/denied|notallowed/i.test(String(e.name||e))?' (permission was blocked)':''}.</p><p class="small">Tap the shutter to use your phone's camera app, or the photo button to pick a picture.</p>`}}}
+function lensBarcode(s,v){if(!('BarcodeDetector' in window)){const m=$('#lmsg');if(m)m.textContent='Live barcode reading is not supported here. Opening the barcode tool…';setTimeout(()=>{if(cur()===s)go('barcode',{})},1200);return}
+ const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});let last=0;
+ const loop=async t=>{if(cur()!==s||lmode()!=='barcode'||!LENS.st)return;if(t-last>250){last=t;try{const r=await det.detect(v);if(r[0]){navigator.vibrate&&navigator.vibrate(40);const code=r[0].rawValue;lensStop();go('barcode',{});const i=$('#bc');if(i){i.value=code;$('#bcf').requestSubmit()}return}}catch(e){}}LENS.raf=requestAnimationFrame(loop)};LENS.raf=requestAnimationFrame(loop)}
+function lensMax(s){const m=lmode();if(m==='multi')return 1280;if(m==='quick')return 800;const step=LSTEP.findIndex(([k])=>!s.shots[k]);return step===1||step===3?1400:1024}
+function lensGrab(max){const v=$('#lv');if(!v||!v.videoWidth)return null;const k=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
+function lensUse(s,ph){const m=lmode();
+ if(m==='quick'){lensStop();return go(settings.gkey||settings.ebayProxy?'auto':'identify',{photo:ph})}
+ if(m==='multi'){lensStop();return go('multi',{photo:ph})}
+ const step=LSTEP.findIndex(([k])=>!s.shots[k]);if(step<0)return;s.shots[LSTEP[step][0]]=ph;render()}
+const lensPick=(()=>{const el=document.createElement('input');el.type='file';el.accept='image/*';el.hidden=true;document.body.appendChild(el);
+ const cam=document.createElement('input');cam.type='file';cam.accept='image/*';cam.setAttribute('capture','environment');cam.hidden=true;document.body.appendChild(cam);
+ [el,cam].forEach(x=>x.addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const s=cur();if(!f||s.v!=='scan')return;try{lensUse(s,await readPhoto(f,lensMax(s)))}catch(err){toast('Could not read that image.')}}));return{lib:el,cam}})();
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-l]');if(!t||t.disabled)return;const s=cur();if(s.v!=='scan')return;const a=t.dataset.l;
+ if(a==='snap'){if(LENS.busy)return;const ph=lensGrab(lensMax(s));if(!ph)return lensPick.cam.click();LENS.busy=true;const f=$('#lens');f&&f.classList.add('flash');setTimeout(()=>{LENS.busy=false;f&&f.classList.remove('flash')},180);navigator.vibrate&&navigator.vibrate(15);return lensUse(s,ph)}
+ if(a==='lib')return lensPick.lib.click();
+ if(a==='flip'){LENS.facing=LENS.facing==='environment'?'user':'environment';if(LENS.st){LENS.st.getTracks().forEach(t=>t.stop());LENS.st=null}return lensStart(s)}
+ if(a==='torch'){LENS.torch=!LENS.torch;const tr=LENS.st&&LENS.st.getVideoTracks()[0];if(tr)tr.applyConstraints({advanced:[{torch:LENS.torch}]}).catch(()=>{});return render()}
+ if(a==='rm'){delete s.shots[t.dataset.k];return render()}
+ if(a==='skip'){const step=LSTEP.findIndex(([k])=>!s.shots[k]);if(step>1)s.shots[LSTEP[step][0]]=null;Object.keys(s.shots).forEach(k=>{if(!s.shots[k])delete s.shots[k]});if(step>=1)return lensAnalyze(s);return}
+ if(a==='analyze')return lensAnalyze(s);
+ if(a==='modes'){const cm=lmode();const sh=sheet(`<b style="font-size:18px">Scan mode</b><div class="stack" style="margin-top:12px">${Object.entries(LMODES).map(([k,[l,ic,d]])=>`<button class="opt ${k===cm?'pri':''}" data-lm="${k}">${I(ic)}<span>${l}<br><span class="small" style="font-weight:500;color:var(--dim)">${d}</span></span><span class="sp"></span>${k===cm?I('check'):''}</button>`).join('')}</div><button class="btn out" data-x style="margin-top:12px">Close</button>`);
+  sh.addEventListener('click',ev=>{const b=ev.target.closest('[data-lm]');if(!b)return;sh.remove();settings.lensMode=b.dataset.lm;store.set('settings',settings);cancelAnimationFrame(LENS.raf);render()});return}
+ if(a==='scans'){sheet(`<b style="font-size:18px">Recent scans</b>${recent.length?`<div class="stack" style="margin-top:12px">${recent.map(r=>{const p=byId(r.pid);return p?`<button class="it" data-x data-a="openRecent" data-id="${esc(r.id)}"><span class="art">${art(p,r.photo)}</span><span class="sp"><b>${esc(p.name)}</b><span class="ln">${money(market(p).avg)} resale${r.cost?' · '+money(r.cost)+' cost':''}</span></span></button>`:''}).join('')}</div>`:'<p class="mute">Nothing scanned yet.</p>'}<button class="btn out" data-x style="margin-top:12px">Close</button>`);return}});
+function lensAnalyze(s){const shots={...s.shots};if(!shots.front)return toast('Take the front photo first');s.shots={};lensStop();go('deepRun',{shots,kind:'auto',cost:0})}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.lens [hidden]{display:none!important}body.lensOn #top{display:none}body.lensOn #main{min-height:0}
+.lens{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;bottom:74px;z-index:5;background:#000;overflow:hidden;color:#fff}
+.lens video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lens.flash::after{content:'';position:absolute;inset:0;background:#fff;opacity:.6}
+.lnocam{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px;color:#ccc;background:#111}
+.lbtn{background:rgba(255,255,255,.92);color:#111;border:0;border-radius:14px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px;padding:0 12px;height:46px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.lbtn.sq{width:56px;height:56px;justify-content:center;padding:0}
+.ltop{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start}
+.lframe{position:absolute;left:7%;right:7%;top:15%;bottom:34%;pointer-events:none}.lframe.bc{top:33%;bottom:46%}
+.lframe i{position:absolute;width:26%;height:24%;border:3px solid #fff}.lframe i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-top-left-radius:22px}.lframe i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-top-right-radius:22px}.lframe i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-bottom-left-radius:22px}.lframe i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-bottom-right-radius:22px}
+.lmsg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:76%;text-align:center;font-size:21px;font-weight:700;line-height:1.25;padding:14px 18px;border-radius:26px;background:rgba(60,60,60,.55);backdrop-filter:blur(8px);pointer-events:none}
+.lbot{position:absolute;left:14px;right:14px;bottom:62px;display:flex;align-items:center;justify-content:space-between}
+.lshut{width:84px;height:84px;border-radius:50%;border:6px solid rgba(255,255,255,.45);background:none;padding:0;display:grid;place-items:center}.lshut i{width:66px;height:66px;border-radius:50%;background:#fff;transition:transform .1s}.lshut:active i{transform:scale(.9)}.lshut:disabled{opacity:.35}
+.lshots{position:absolute;left:12px;right:12px;bottom:160px;display:flex;gap:8px;align-items:center;overflow-x:auto}
+.lth{flex:none;width:58px;border:2px solid #fff;border-radius:12px;overflow:hidden;padding:0;background:#000;color:#fff;font-size:10px;font-weight:700}.lth img{display:block;width:100%;height:54px;object-fit:cover}.lth span{display:block;padding:2px 0}
+.lbtn.go{margin-left:auto;background:var(--acc,#7c5cff);color:#fff;flex:none}.lbtn.skip{flex:none;background:rgba(255,255,255,.8)}
+.lscans{position:absolute;left:0;right:0;bottom:0;height:50px;border:0;border-radius:22px 22px 0 0;background:#fff;color:#111;display:flex;align-items:center;gap:10px;padding:0 22px;font-size:20px}.lscans i{position:absolute;left:50%;top:7px;width:44px;height:5px;border-radius:5px;background:#ddd;transform:translateX(-50%)}.lscans span{color:#666;font-size:14px;margin-left:auto}
 </style>`);
 applyTheme();
 if(!hashCheck())render();
