@@ -861,7 +861,7 @@ function renderGate(){document.body.classList.add('gated');const ready=settings.
  if(ready&&!app)fillGateBtn()}
 async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-06 20:47';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-06 20:52';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -966,7 +966,7 @@ function fillFinds(o){const by={};FINDS.forEach(f=>{(by[f.store]=by[f.store]||[]
 const SS_KEY='scoutora2.ss.';
 function ssGet(k,maxH){try{const v=JSON.parse(localStorage.getItem(SS_KEY+k)||'null');if(v&&Date.now()-v.t<maxH*36e5)return v.d}catch(e){}return null}
 function ssSet(k,d){try{localStorage.setItem(SS_KEY+k,JSON.stringify({t:Date.now(),d}))}catch(e){}}
-async function geminiSearch(prompt){if(!settings.gkey)throw new Error('Add your free Gemini key in More → Settings for super search.');let last='';
+async function geminiSearch(prompt,force){if(!settings.gkey)throw new Error('Add your free Gemini key in More → Settings for super search.');if(!force&&searchBlocked())throw new Error("Google's free search limit is used up for now.");let last='';
  // free Gemini keys get Google Search only on the 2.5 models (Gemini 3 has no free search allowance)
  const models=[...new Set(['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest',(settings.gmodel||'').trim(),'gemini-flash-lite-latest'].filter(Boolean))];
  for(const m of models){for(let a=0;a<2;a++){let r,j;
@@ -976,7 +976,9 @@ async function geminiSearch(prompt){if(!settings.gkey)throw new Error('Add your 
    const g=(c.groundingMetadata&&c.groundingMetadata.groundingChunks)||[];d._src=g.map(x=>x.web).filter(Boolean).map(w=>({u:w.uri,t:w.title||w.domain||''})).slice(0,8);return d}
   last=(j.error&&j.error.message)||('AI error '+r.status);if(r.status===400&&/API key/i.test(last))throw new Error('Your Gemini key was rejected. Check it in More → Settings.');
   if(r.status===429||r.status===404)break;if([500,503].includes(r.status)&&!a){await new Promise(z=>setTimeout(z,2500));continue}break}}
- throw new Error(/quota|exhaust|429/i.test(last)?"Google's free search quota is used up for now. Try again later.":last)}
+ if(/quota|exhaust|429/i.test(last)){try{localStorage.setItem('scoutora2.noSearch',String(Date.now()))}catch(e){}throw new Error(/limit:\s*0\b/i.test(last)?"your free Gemini key doesn't include Google searches.":"Google's free search limit is used up for today.")}
+ throw new Error(last)}
+const searchBlocked=()=>{try{return Date.now()-(+localStorage.getItem('scoutora2.noSearch')||0)<60*60e3}catch(e){return false}};
 V.super=s=>{header('Super Search');if(!s.started){s.started=true;superRun(s)}
  return `<form id="ssf" class="srch" style="margin:8px 0 12px">${I('search')}<input class="inp" id="ssq" type="search" value="${esc(s.q)}" aria-label="Super search" enterkeyhint="search"></form><div id="ssout"></div>`};
 async function superRun(s){const q=s.q.trim(),key=q.toLowerCase();s.web=s.web||null;s.ai=s.ai||ssGet('q:'+key,12);s.aiErr='';
@@ -2020,10 +2022,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 const pctl=(a,q)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y),i=(b.length-1)*q,lo=Math.floor(i);return b[lo]+(b[Math.min(lo+1,b.length-1)]-b[lo])*(i-lo)};
 const wmed=pairs=>{const L=pairs.filter(([v,w])=>v>0&&w>0).sort((a,b)=>a[0]-b[0]);const tot=L.reduce((a,x)=>a+x[1],0);let acc=0;for(const[v,w]of L){acc+=w;if(acc>=tot/2)return v}return 0};
 const SOLD_INFLIGHT={};
-function soldResearch(name,cond,cat){const key='sold2:'+(name+'|'+(cond||'')).toLowerCase();const c=ssGet(key,24);if(c)return Promise.resolve(c);
- if(SOLD_INFLIGHT[key])return SOLD_INFLIGHT[key];const pr=soldResearch0(name,cond,cat,key).finally(()=>{delete SOLD_INFLIGHT[key]});SOLD_INFLIGHT[key]=pr;return pr}
-async function soldResearch0(name,cond,cat,key){
- const d=await geminiSearch(`Find what "${name}"${cond?` in this condition: ${cond}`:''} has actually SOLD for in the last 90 days in the US. Search eBay sold/completed listings, 130point, Terapeak summaries, ${/shoe|sneaker/i.test(cat+name)?'StockX, GOAT, ':''}${/card|pokemon|tcg|game|video/i.test(cat+name)?'PriceCharting, TCGplayer, ':''}${/cloth|shirt|tee|jacket|hoodie|jean|dress|vintage/i.test(cat+name)?'Poshmark sold, Depop, Grailed sold, ':''}Mercari sold. Only use real completed sales of this same item in the SAME condition (sealed vs opened vs used vs damaged matters a lot), same edition/size, not asking prices, not lots. Reply with JSON only: {"sales":[{"price": number incl. shipping if shown, "date": "YYYY-MM-DD", "where": site, "title": the sold listing title (short), "cond": its condition, "url": link to that sale if you have it}] (each real sale you saw, up to 20, newest first), "sold_prices":[the same prices as numbers], "median": number or null, "low": number or null, "high": number or null, "count": how many sales you saw, "condition_match": true only if these sales are in the same condition asked for, "note": one short sentence}`);
+function soldResearch(name,cond,cat,force){const key='sold2:'+(name+'|'+(cond||'')).toLowerCase();const c=ssGet(key,24);if(c)return Promise.resolve(c);
+ if(SOLD_INFLIGHT[key])return SOLD_INFLIGHT[key];const pr=soldResearch0(name,cond,cat,key,force).finally(()=>{delete SOLD_INFLIGHT[key]});SOLD_INFLIGHT[key]=pr;return pr}
+async function soldResearch0(name,cond,cat,key,force){
+ const d=await geminiSearch(`Find what "${name}"${cond?` in this condition: ${cond}`:''} has actually SOLD for in the last 90 days in the US. Search eBay sold/completed listings, 130point, Terapeak summaries, ${/shoe|sneaker/i.test(cat+name)?'StockX, GOAT, ':''}${/card|pokemon|tcg|game|video/i.test(cat+name)?'PriceCharting, TCGplayer, ':''}${/cloth|shirt|tee|jacket|hoodie|jean|dress|vintage/i.test(cat+name)?'Poshmark sold, Depop, Grailed sold, ':''}Mercari sold. Only use real completed sales of this same item in the SAME condition (sealed vs opened vs used vs damaged matters a lot), same edition/size, not asking prices, not lots. Reply with JSON only: {"sales":[{"price": number incl. shipping if shown, "date": "YYYY-MM-DD", "where": site, "title": the sold listing title (short), "cond": its condition, "url": link to that sale if you have it}] (each real sale you saw, up to 20, newest first), "sold_prices":[the same prices as numbers], "median": number or null, "low": number or null, "high": number or null, "count": how many sales you saw, "condition_match": true only if these sales are in the same condition asked for, "note": one short sentence}`,force);
  const now=Date.now();const sales=(Array.isArray(d.sales)?d.sales:[]).filter(x=>+x.price>0&&(!x.date||isNaN(Date.parse(x.date))||now-Date.parse(x.date)<120*864e5));
  const ps=(sales.length>=2?sales.map(x=>+x.price):(d.sold_prices||[]).map(Number)).filter(v=>v>0);if(sales.length>=2){d.median=null;d.low=null;d.high=null;d.count=sales.length}const out={median:+d.median||(ps.length?pctl(ps,.5):0),low:+d.low||(ps.length?Math.min(...ps):0),high:+d.high||(ps.length?Math.max(...ps):0),count:+d.count||ps.length,match:d.condition_match===false?false:true,note:d.note||'',src:d._src||[],sales:sales.slice(0,15).map(x=>({price:+x.price,date:x.date||'',where:String(x.where||'').slice(0,30),title:String(x.title||'').slice(0,90),cond:String(x.cond||'').slice(0,30),url:/^https?:\/\//.test(x.url||'')?x.url:''}))};
  if(out.median)ssSet(key,out);return out}
@@ -2049,7 +2051,7 @@ async function priceIt(o){const R={src:[],comps:null,st:null,ground:null,moved:n
  const cond=tgt==='new'?'&cond=new':tgt==='used'||tgt==='parts'?'&cond=used':'';
  const cons=o.consumable===true||CONSUMABLE.test((o.name||'')+' '+(o.cat||''));const fill=o.fill==null||o.fill===''?null:Math.max(0,Math.min(100,+o.fill));const gm=cons?1:gm0;
  const condTxt=tgt==='new'?(/sealed/.test(st0)?'factory sealed':/tags/.test(st0)?'new with tags':'new'):tgt==='open'?'opened / open box':tgt==='parts'?'for parts or damaged':tgt==='used'?(cons?`used${fill!=null?', about '+Math.round(fill)+'% left':''}`:`used, ${o.grade||'good'} condition`):'';
- R.gArgs=[o.q||o.name,condTxt,o.cat||''];const gP=settings.gkey&&o.ground!==false?Promise.race([soldResearch(o.q||o.name,condTxt,o.cat||'').catch(()=>null),new Promise(z=>setTimeout(()=>z(null),o.groundWait||30000))]):Promise.resolve(null);
+ R.gArgs=[o.q||o.name,condTxt,o.cat||''];const gP=settings.gkey&&o.ground!==false&&!searchBlocked()?Promise.race([soldResearch(o.q||o.name,condTxt,o.cat||'').catch(()=>null),new Promise(z=>setTimeout(()=>z(null),o.groundWait||30000))]):Promise.resolve(null);
  let aucP=Promise.resolve(null);
  if(settings.ebayProxy){const grab=async(qq,c)=>{try{const r=await ebay('/search?q='+encodeURIComponent(qq)+c);return r&&r.items&&r.items.length?r:null}catch(e){return null}};
   aucP=grab(o.q||o.name,(tgt==='new'?'&cond=new':tgt&&tgt!=='new'?'&cond=used':'')+'&auction=1').catch(()=>null);
@@ -2151,9 +2153,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-d="corr"]'
 
 /* ---------- Recent sold card: real sales (online), your own sales, and auctions closing now ---------- */
 function soldRows(p){const R=[];const g=p.ground||(p.deep&&p.deep.ground);
+ // eBay's own sales counts on live listings: real units sold at that price
+ for(const i of (p.comps||[]))if(+i.sold>0)R.push({price:i.price+(i.ship||0),title:i.title,where:`eBay · ${i.sold} sold from this listing`,url:i.url,kind:'sold',n:+i.sold});
  for(const x of (g&&g.sales)||[])R.push({...x,kind:'sold'});
  for(const i of inv)if(i.status==='sold'&&i.sale&&+i.sale.price>0&&!i.sample&&(i.pid===p.id||relevant(p.name,i.name)))R.push({price:+i.sale.price,date:i.sale.date||'',where:'Your sale',title:i.name,kind:'you'});
- R.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
+ R.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)||(b.n||0)-(a.n||0));
  const auc=(p.auctions||(p.deep&&p.deep.aucItems)||[]).filter(i=>i.end&&Date.parse(i.end)>Date.now()).slice(0,4).map(i=>({price:i.bid+(i.ship||0),end:i.end,bids:i.bids,title:i.title,url:i.url,kind:'auction'}));
  return{rows:R.slice(0,12),auc}}
 const soldAgo=d=>{const t=Date.parse(d);if(!t)return '';const days=Math.round((Date.now()-t)/864e5);return days<=0?'today':days===1?'yesterday':days<30?days+'d ago':new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
@@ -2163,15 +2167,16 @@ function soldCard(p){if(!p)return '';const{rows,auc}=soldRows(p);const g=p.groun
  const body=rows.length||auc.length?`${rows.map(row).join('')}${auc.length?`<div class="small dim" style="margin:8px 0 2px">Auctions closing now (current bid)</div>${auc.map(row).join('')}`:''}`:
   g?`<p class="small mute" style="margin:6px 0 0">${g.median?`Sold for about ${money(g.median)} recently${g.count?` (${g.count} sales)`:''}, but no individual sales were listed. Check eBay sold below.`:'No recent sales of this exact item were found online. Check eBay sold below.'}</p>`:
   (settings.gkey||settings.ebayProxy?`<p class="small mute" id="soldwait" style="margin:6px 0 0">${settings.gkey?'Looking up recent sales… (can take up to 30 seconds)':'Add your free Gemini key in Settings to see recent sales.'}</p>`:`<p class="small mute" style="margin:6px 0 0">Add your free Gemini key in Settings to see recent sales.</p>`);
- return `<div class="card" style="margin-top:10px" id="soldcard" data-pid="${esc(p.id)}"><div class="row"><b class="sp">Recent sales</b>${g&&g.median?`<span class="small mute">middle ${money(g.median)}</span>`:''}</div>${body}
+ return `<div class="card" style="margin-top:10px" id="soldcard" data-pid="${esc(p.id)}"><div class="row"><b class="sp">Recent sales</b>${g&&g.median?`<span class="small mute">middle ${money(g.median)}</span>`:''}</div>${body}${(rows.length||auc.length)&&!g&&settings.gkey?`<p class="small mute" id="soldwait" style="margin:8px 0 0">Searching other sites for dated sales…</p>`:''}
  ${g&&g.src&&g.src.length?`<p class="small dim" style="margin:8px 0 0">Found via ${g.src.slice(0,3).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener" style="color:var(--dim)">${esc(x.t)}</a>`).join(' · ')}</p>`:''}</div>`}
 // items that weren't scanned with sold research (price-guide items, older scans): look it up when the page opens
 async function fillSold(p,force){if(!p||!$('#soldwait'))return;const id=p.id;const redraw=()=>{const q=byId(id),c=$('#soldcard');if(q&&c&&c.dataset.pid===id)c.outerHTML=soldCard(q)};
  const q0=byId(id);
  // eBay auctions closing now: no AI needed
  if(settings.ebayProxy&&!q0.auctions){ebay('/search?q='+encodeURIComponent((q0.gArgs&&q0.gArgs[0])||p.name)+'&auction=1').then(r=>{const q=byId(id);if(!q)return;q.auctions=(r&&r.items||[]).filter(i=>i.bid>0&&i.end).slice(0,6);if(q.custom){CUSTOM[q.id]=q;saveCustom()}if(!$('#soldwait')||q.auctions.length)redraw()}).catch(()=>{})}
- if(!settings.gkey)return;
- try{const args=p.gArgs||[p.name,'',p.cat||''];const g=await soldResearch(...args);const q=byId(id);if(!q)return;q.ground=g;if(q.custom){CUSTOM[q.id]=q;saveCustom()}
+ if(settings.ebayProxy&&q0.comps&&q0.comps.length&&!q0.comps.some(i=>'sold' in i)){soldCounts(q0.comps).then(sc=>{if(!sc)return;const q=byId(id);if(!q||!q.comps)return;q.comps.forEach(i=>{i.sold=sc[i.id]||0});if(q.custom){CUSTOM[q.id]=q;saveCustom()}if(q.comps.some(i=>i.sold>0))redraw()}).catch(()=>{})}
+ if(!settings.gkey||(searchBlocked()&&!force)){const w=$('#soldwait');if(w)w.innerHTML=settings.gkey?`Online sales search is paused (Google's free search limit). Showing eBay data. <button class="lnk" data-a="soldRetry" data-id="${esc(id)}" style="font-weight:700">Try anyway</button>`:'';return}
+ try{const args=p.gArgs||[p.name,'',p.cat||''];const g=await soldResearch(args[0],args[1],args[2],force);const q=byId(id);if(!q)return;q.ground=g;if(q.custom){CUSTOM[q.id]=q;saveCustom()}
   if(!(g.sales&&g.sales.length)&&!g.median){const w=$('#soldwait');if(w)w.innerHTML=`No recent sales of this exact item were found online. Check eBay sold below.`;return}
   redraw()}
  catch(e){const w=$('#soldwait');if(w)w.innerHTML=`Couldn't look up recent sales: ${esc(String(e.message||e).slice(0,160))} <button class="lnk" data-a="soldRetry" data-id="${esc(id)}" style="font-weight:700">Try again</button>`}}
