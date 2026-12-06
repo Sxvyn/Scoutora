@@ -861,7 +861,7 @@ function renderGate(){document.body.classList.add('gated');const ready=settings.
  if(ready&&!app)fillGateBtn()}
 async function fillGateBtn(){const el=$('#gbtn');if(!el)return;try{await loadGIS();google.accounts.id.initialize({client_id:gcid(),callback:r=>signinWith(r.credential)});google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',width:280})}catch(e){el.textContent=e.message}}
 /* ---------- UPDATES: tell the user when a newer app version is out ---------- */
-const BUILD='2026-12-06 15:51';let UPD={web:false,apk:null,checked:0};
+const BUILD='2026-12-06 16:28';let UPD={web:false,apk:null,checked:0};
 const apkBuild=()=>((navigator.userAgent.match(/ScoutoraApp\/[\d.]+ build\/(\d+)/)||[])[1])||null;
 async function checkUpdate(manual){
  try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);UPD.web=m&&m[1]!==BUILD?m[1]:false}catch(e){}
@@ -1559,7 +1559,8 @@ async function camScan(){const el=sheet(`<b style="font-size:18px">Point at the 
 let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
 const inApp=/ScoutoraApp/.test(navigator.userAgent);
 const ovOn=()=>{try{return !!(window.ScoutoraAndroid&&ScoutoraAndroid.overlayRunning())}catch(e){return false}};
-function overlayCatalog(){const out=[];for(const p of [...PRODUCTS,...Object.values(CUSTOM)]){const r=market(p).avg;if(r>0)out.push({n:p.name,r:+r.toFixed(2)})}return out}
+function overlayCatalog(){const out=[];// your own sales and corrections first, so they win ties
+ for(const i of inv)if(i.status==='sold'&&i.sale&&+i.sale.price>0&&!i.sample)out.push({n:i.name,r:+i.sale.price,y:true});for(const x of CORR())out.push({n:x.name,r:+x.price,y:true});for(const p of [...PRODUCTS,...Object.values(CUSTOM)]){const r=market(p).avg;if(r>0)out.push({n:p.name,r:+r.toFixed(2)})}return out}
 const isInstalled=()=>inApp||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const APK='https://github.com/Sxvyn/Scoutora/releases/latest/download/Scoutora.apk';
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$|netlify\.app$|pages\.dev$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}

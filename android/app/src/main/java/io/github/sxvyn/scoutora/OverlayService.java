@@ -98,7 +98,7 @@ public class OverlayService extends Service {
     private String ebayUrl = "", ebayKey = "", gKey = "", gModel = "";
     private View panel;
 
-    static class Item { String name; double resale; Set<String> words; }
+    static class Item { String name; double resale; Set<String> words; boolean you; }
     static class Tag { RectF box; String text; int color; String query; TextView view; boolean side; }
     private final List<View> chipViews = new ArrayList<>();
 
@@ -163,7 +163,7 @@ public class OverlayService extends Service {
             for (int i = 0; a != null && i < a.length(); i++) {
                 JSONObject j = a.getJSONObject(i);
                 Item it = new Item();
-                it.name = j.optString("n"); it.resale = j.optDouble("r", 0); it.words = words(it.name);
+                it.name = j.optString("n"); it.resale = j.optDouble("r", 0); it.you = j.optBoolean("y", false); it.words = words(it.name);
                 if (it.resale > 0 && it.words.size() >= 1) fresh.add(it);
             }
             catalog = fresh;
@@ -270,6 +270,7 @@ public class OverlayService extends Service {
         List<Text.Line> lines = new ArrayList<>();
         for (Text.TextBlock b : text.getTextBlocks()) for (Text.Line l : b.getLines()) if (l.getBoundingBox() != null) lines.add(l);
         List<Tag> out = new ArrayList<>();
+        readCondition(screenText(lines));
         List<String> unknownTitles = new ArrayList<>(); List<Tag> unknownTags = new ArrayList<>(); List<Double> unknownPrices = new ArrayList<>();
         int mainCount = 0; double mainPrice = 0; String mainTitle = "";
         for (Text.Line pl : lines) {
@@ -284,7 +285,7 @@ public class OverlayService extends Service {
             Tag t = new Tag(); t.box = new RectF(pb);
             Item best = match(title);
             t.query = best != null ? best.name : title;
-            if (best != null) fill(t, price, best.resale, shortName(best.name));
+            if (best != null) fill(t, price, adj(best), best.you ? "your sales" : shortName(best.name));
             else if (!ebayUrl.isEmpty() && unknownTitles.size() < 8) {
                 t.text = "Checking eBay…"; t.color = Color.parseColor("#4b4560");
                 unknownTitles.add(title); unknownTags.add(t); unknownPrices.add(price);
@@ -311,7 +312,7 @@ public class OverlayService extends Service {
             Tag t = new Tag(); t.box = new RectF(l.getBoundingBox()); t.side = true;
             Item best = match(item);
             t.query = best != null ? best.name : item;
-            if (best != null) fill(t, price, best.resale, shortName(best.name));
+            if (best != null) fill(t, price, adj(best), best.you ? "your sales" : shortName(best.name));
             else if (!ebayUrl.isEmpty() && unknownTitles.size() < 18) {
                 t.text = "Checking eBay…"; t.color = Color.parseColor("#4b4560");
                 unknownTitles.add(item); unknownTags.add(t); unknownPrices.add(price);
@@ -385,6 +386,9 @@ public class OverlayService extends Service {
                 : profit > 0 ? Color.parseColor("#b8860b") : Color.parseColor("#b3343a");
     }
 
+    // Scoutora's price guide is for new/sealed items: a used listing is worth less
+    private double adj(Item it) { return it.you ? it.resale : it.resale * ("used".equals(listingCond) ? 0.7 * gradeMul : 1); }
+
     private Item match(String title) {
         Set<String> q = words(title);
         if (q.isEmpty()) return null;
@@ -400,38 +404,136 @@ public class OverlayService extends Service {
         return bestScore >= 0.75 ? best : null;   // when unsure, let eBay price the listing instead
     }
 
-    private double ebayEstimate(String title) {
-        String clean = title.replaceAll("(\\.\\.\\.|…)$", "").replaceAll("[^A-Za-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
+    // ---------- eBay pricing: same engine as the app's scanner ----------
+    // fixed-price listings (Best Offer and stale listings adjusted) + auctions about to end, condition-matched,
+    // with look-alikes (lots, empty boxes, for-parts, wrong model numbers) thrown out
+    private final java.util.concurrent.ConcurrentHashMap<String, Double> estCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final ExecutorService net = Executors.newFixedThreadPool(6);
+    private volatile String listingCond = "";      // "new", "used", or "" from the listing's Condition line
+    private volatile double gradeMul = 1;          // Used - Like New / Good / Fair
+    private static final Pattern LJUNK = Pattern.compile("(?i)\\b(lots?|bundle|bulk|wholesale|empty box|box only|case only|no cards|for parts|parts only|broken|not working|untested|as is|replica|inspired|dupe|custom|sticker|decal|poster|keychain|proxy|digital code|code only|read description|damaged|repack|mystery|you pick|pick one|choose)\\b");
+    private static final Set<String> QSTOP = new HashSet<>(java.util.Arrays.asList("new the and for with in of a an sealed brand nib nwt nwb authentic genuine official edition set box size".split(" ")));
+    private static final Pattern COND_USED = Pattern.compile("(?i)\\bused\\s*[-–—:]?\\s*(like new|good|fair)\\b");
+    private static final Pattern COND_NEW = Pattern.compile("(?i)\\bcondition\\b[\\s:]*\\n?\\s*new\\b");
+
+    private void readCondition(String screen) {
+        Matcher m = COND_USED.matcher(screen);
+        if (m.find()) { listingCond = "used"; String g = m.group(1).toLowerCase(Locale.US); gradeMul = g.contains("like") ? 1.0 : g.contains("good") ? 0.92 : 0.75; return; }
+        if (COND_NEW.matcher(screen).find() || screen.matches("(?is).*\\b(brand new|sealed|new in box|nib|bnib|nwt|new with tags)\\b.*")) { listingCond = "new"; gradeMul = 1; return; }
+        if (screen.matches("(?is).*\\b(used|pre-?owned|opened|worn)\\b.*")) { listingCond = "used"; gradeMul = 0.92; return; }
+        listingCond = ""; gradeMul = 1;
+    }
+
+    private double ebayEstimate(String title) { return ebayEstimate(title, listingCond); }
+
+    private double ebayEstimate(String title, String cond) {
+        String clean = title.replaceAll("(\\.\\.\\.|…)$", "").replaceAll("[^A-Za-z0-9 .]", " ").replaceAll("\\s+", " ").trim();
         String[] w = clean.split(" ");
-        double r = ebaySearch(String.join(" ", java.util.Arrays.copyOf(w, Math.min(w.length, 9))));
-        if (r == 0 && w.length > 5) r = ebaySearch(String.join(" ", java.util.Arrays.copyOf(w, 5)));
+        String q9 = String.join(" ", java.util.Arrays.copyOf(w, Math.min(w.length, 9)));
+        String key = cond + "|" + q9.toLowerCase(Locale.US);
+        Double hit = estCache.get(key); if (hit != null) return hit;
+        double r = ebayPrice(q9, cond);
+        if (r == 0 && w.length > 5) r = ebayPrice(String.join(" ", java.util.Arrays.copyOf(w, 5)), cond);
+        if (r > 0) estCache.put(key, r);
         return r;
     }
 
-    private double ebaySearch(String q) {
+    private static final class Fetch { int code; JSONArray items; }
+
+    private Fetch fetch(String q, String extra) {
+        Fetch f = new Fetch();
         try {
-            URL u = new URL(ebayUrl + "/search?q=" + URLEncoder.encode(q, "UTF-8"));
-            HttpURLConnection c = (HttpURLConnection) u.openConnection();
+            HttpURLConnection c = (HttpURLConnection) new URL(ebayUrl + "/search?q=" + URLEncoder.encode(q, "UTF-8") + extra).openConnection();
             c.setConnectTimeout(8000); c.setReadTimeout(10000);
             c.setRequestProperty("X-App-Key", ebayKey);
             c.setRequestProperty("Origin", "https://sxvyn.github.io");
-            int code = c.getResponseCode();
-            if (code == 401) return -1;
-            if (code != 200) return -2;
-            InputStream in = c.getInputStream();
-            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] chunk = new byte[8192]; int n; while ((n = in.read(chunk)) > 0) bo.write(chunk, 0, n);
-            JSONArray items = new JSONObject(bo.toString("UTF-8")).optJSONArray("items");
-            List<Double> ps = new ArrayList<>();
-            for (int i = 0; items != null && i < items.length(); i++) {
-                JSONObject it = items.getJSONObject(i);
-                double v = it.optDouble("price", 0) + it.optDouble("ship", 0);
-                if (v > 0) ps.add(v);
+            f.code = c.getResponseCode();
+            if (f.code == 200) f.items = new JSONObject(readAll(c.getInputStream())).optJSONArray("items");
+        } catch (Exception e) { f.code = -2; }
+        return f;
+    }
+
+    private static List<String> qTokens(String q) {
+        List<String> out = new ArrayList<>();
+        for (String w : q.toLowerCase(Locale.US).replaceAll("[^a-z0-9.\\s]", " ").split("\\s+"))
+            if (w.length() > 1 && !QSTOP.contains(w) && !out.contains(w)) out.add(w);
+        return out;
+    }
+
+    // keep only listings that are really the same item
+    private static List<JSONObject> relevant(String q, JSONArray arr) {
+        List<JSONObject> out = new ArrayList<>();
+        if (arr == null) return out;
+        boolean qJunk = LJUNK.matcher(q).find();
+        List<String> qt = qTokens(q);
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject it = arr.optJSONObject(i); if (it == null) continue;
+            String t = " " + it.optString("title", "").toLowerCase(Locale.US).replaceAll("[^a-z0-9.\\s]", " ").replaceAll("\\s+", " ") + " ";
+            if (!qJunk && LJUNK.matcher(t).find()) continue;
+            int hits = 0; boolean ok = true;
+            for (String w : qt) {
+                if (t.contains(" " + w + " ") || t.contains(" " + w.replaceAll("s$", "") + " ") || (w.length() > 4 && t.contains(w))) hits++;
+                else if (w.matches(".*\\d.*")) { ok = false; break; }   // model numbers, sizes and years must match
             }
-            if (ps.size() < 3) return 0;
-            Collections.sort(ps);
-            List<Double> core = ps.subList((int) (ps.size() * .1), Math.max((int) (ps.size() * .9), (int) (ps.size() * .1) + 1));
-            return core.get(core.size() / 2) * 0.85;   // asking prices run above sold prices
-        } catch (Exception e) { return -2; }
+            if (!ok || (!qt.isEmpty() && hits / (double) qt.size() < (qt.size() <= 2 ? 1 : 0.6))) continue;
+            out.add(it);
+        }
+        return out;
+    }
+
+    private static boolean isNewListing(JSONObject it) {
+        String t = (it.optString("cond", "") + " " + it.optString("title", "")).toLowerCase(Locale.US);
+        if (t.matches(".*(pre-?owned|\\bused\\b|open box|new other|opened|refurb|for parts).*")) return false;
+        return t.matches(".*(\\bnew\\b|sealed|nwt|bnib|nib).*");
+    }
+
+    private static double pctl(List<Double> a, double q) {
+        if (a.isEmpty()) return 0;
+        List<Double> b = new ArrayList<>(a); Collections.sort(b);
+        double i = (b.size() - 1) * q; int lo = (int) Math.floor(i);
+        return b.get(lo) + (b.get(Math.min(lo + 1, b.size() - 1)) - b.get(lo)) * (i - lo);
+    }
+
+    private static long ageDays(String iso) { try { return (System.currentTimeMillis() - java.time.Instant.parse(iso).toEpochMilli()) / 86_400_000L; } catch (Exception e) { return -1; } }
+    private static double hoursLeft(String iso) { try { return (java.time.Instant.parse(iso).toEpochMilli() - System.currentTimeMillis()) / 3_600_000.0; } catch (Exception e) { return -1; } }
+
+    private double ebayPrice(String q, String cond) {
+        String c = "new".equals(cond) ? "&cond=new" : "used".equals(cond) ? "&cond=used" : "";
+        Future<Fetch> fixedF = net.submit(() -> fetch(q, c));
+        Future<Fetch> aucF = net.submit(() -> fetch(q, c + "&auction=1"));
+        Fetch fixed, auc;
+        try { fixed = fixedF.get(); auc = aucF.get(); } catch (Exception e) { return -2; }
+        if (fixed.code == 401) return -1;
+        if (fixed.code != 200 && auc.code != 200) return -2;
+        double condFactor = 1;
+        List<JSONObject> L = relevant(q, fixed.items);
+        if (L.size() < 3 && !c.isEmpty()) {          // nothing in this condition: use every condition
+            List<JSONObject> all = relevant(q, fetch(q, "").items);
+            if ("used".equals(cond)) { List<JSONObject> nw = new ArrayList<>(); for (JSONObject it : all) if (isNewListing(it)) nw.add(it); if (nw.size() >= 3 && nw.size() == all.size()) condFactor = 0.7; }
+            if (all.size() > L.size()) L = all;
+        }
+        // fixed price: Best Offer usually closes ~10% under ask; skip listings that sat 90+ days when there are fresh ones
+        List<Double> fresh = new ArrayList<>(), any = new ArrayList<>();
+        for (JSONObject it : L) {
+            double v = (it.optDouble("price", 0) + it.optDouble("ship", 0)) * (it.optBoolean("offer", false) ? 0.9 : 1);
+            if (v <= 0) continue;
+            any.add(v); long age = ageDays(it.optString("created", "")); if (age < 0 || age <= 90) fresh.add(v);
+        }
+        List<Double> ps = fresh.size() >= 5 ? fresh : any;
+        if (ps.size() >= 3) { double m = pctl(ps, .5); List<Double> core = new ArrayList<>(); for (double v : ps) if (v >= m * .35 && v <= m * 3) core.add(v); if (core.size() >= 3) ps = core; }
+        double ask = ps.size() >= 3 ? pctl(ps, ps.size() >= 8 ? .4 : .45) * .95 : 0;
+        // auctions ending within 48h with bids: current bid + a little for last-minute bidding
+        List<Double> au = new ArrayList<>();
+        for (JSONObject it : relevant(q, auc.items)) {
+            double bid = it.optDouble("bid", 0); int bids = it.optInt("bids", 0); double h = hoursLeft(it.optString("end", ""));
+            if (bid <= 0 || bids < 1 || h < 0 || h > 48) continue;
+            au.add((bid + it.optDouble("ship", 0)) * (h < 2 ? 1.03 : h < 12 ? 1.08 : 1.15) * (bids >= 8 ? .98 : 1));
+        }
+        double auction = au.size() >= 2 ? pctl(au, .5) : 0;
+        double est;
+        if (ask > 0 && auction > 0 && auction > ask * .4 && auction < ask * 2.5) { double wa = au.size() >= 4 ? .6 : .45; est = auction * wa + ask * (1 - wa); }
+        else est = ask > 0 ? ask : auction;
+        return est > 0 ? est * condFactor * ("used".equals(cond) ? gradeMul : 1) : 0;
     }
 
     private void done(List<Tag> list, String message) {
@@ -501,10 +603,12 @@ public class OverlayService extends Service {
         }
         if (b.parts.isEmpty()) { main.post(() -> showPanel(null, "No items found in the description.", 0)); return; }
         main.post(() -> showPanel(null, "Pricing " + b.parts.size() + " item" + (b.parts.size() > 1 ? "s" : "") + " on eBay…", 0));
+        final String cl = (b.condition + " " + String.join(" ", b.notes)).toLowerCase(Locale.US);
+        final String partCond = cl.matches(".*(sealed|brand new|new in box|\\bnib\\b|unopened).*") ? "new" : cl.matches(".*(used|pre-?owned|opened|worn|tested|works).*") || b.parts.size() > 1 ? "used" : listingCond;
         if (!ebayUrl.isEmpty()) {
             ExecutorService ex = Executors.newFixedThreadPool(4);
             List<Future<?>> fs = new ArrayList<>();
-            for (Part pt : b.parts) fs.add(ex.submit(() -> { Item known = match(pt.name); pt.est = known != null ? known.resale : Math.max(0, ebayEstimate(pt.name)); }));
+            for (Part pt : b.parts) fs.add(ex.submit(() -> { Item known = match(pt.name); pt.est = known != null ? known.resale : Math.max(0, ebayEstimate(pt.name, partCond)); }));
             for (Future<?> fu : fs) try { fu.get(); } catch (Exception ignored) { }
             ex.shutdown();
         }
